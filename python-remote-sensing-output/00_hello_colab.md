@@ -100,7 +100,20 @@ The coding agent will add a new cell in the notebook below.
 
 We can write the results to the disk as a GeoPackage file. After running the cell, open the **Files** tab from the left-hand panel in Colab and browse to the `output` folder. Locate the `capitals.gpkg` file and click the **⋮** button and select *Download* to download the file locally.
 
-> Make sure you have added a cell using the AI assistant which defines the variable `capitals` before running the cell below.
+> Before proceeding, make sure you have added a cell using the AI assistant which defines the variable `capitals` before running the cell below.
+
+
+```python
+if 'capitals' not in globals():
+    raise RuntimeError('''
+      The `capitals` variable is not defined yet.
+      Open the Gemini chat panel and send this prompt:
+
+      Select all the places from `places` DataFrame which are country capitals and save to a new variable `capitals`.
+
+      Run the cell it adds, then continue from here.
+    ''')
+```
 
 
 ```python
@@ -174,10 +187,10 @@ ls
 
 #### Downloading Data
 
-As we have access to standard Linux commands, we can use `wget` command to download data from the internet.
+As we have access to standard Linux commands, we can use `wget` command to download data from the internet. Let's download a GeoTIFF of rainfall data from [CHIRPS](https://www.chc.ucsb.edu/data/chirps3) - which is a 40+ year, high-resolution rainfall dataset. They have raw and aggregated data for various time-intervals - ranging form daily to annual. We get the annual precipitation for the year 2024.
 
 ```
-wget https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_annual/tifs/chirps-v2.0.2024.tif
+wget https://data.chc.ucsb.edu/products/CHIRPS/v3.0/annual/global/tifs/chirps-v3.0.2024.tif
 ```
 
 #### Running Command-Line Utilities
@@ -188,30 +201,22 @@ While working on cloud-native data analysis, you will often need to convert data
 
 Let's install the [`rio-cogeo`](https://cogeotiff.github.io/rio-cogeo/) package which has features that help validate Cloud Optimized GeoTIFF files.
 
-```
+```bash
 pip install rio-cogeo
 ```
 
 This package installs the [`rio`](https://cogeotiff.github.io/rio-cogeo/CLI/#validate) command line tool that we can use to  check if the downloaded tif is a valid COG.
 
 ```
-rio cogeo validate chirps-v2.0.2024.tif
+rio cogeo validate chirps-v3.0.2024.tif
 ```
 
 *The downloaded file fails the validation as it is not a Cloud-Optimized GeoTIFF.*
 
-Let's convert the file to a proper COG using [GDAL](https://gdal.org/).
-
-Run the following command to install the `gdal-bin` package.
+Let's convert the file to a proper COG using [GDAL](https://gdal.org/). We can use the [`gdal_translate`](https://gdal.org/en/stable/programs/gdal_translate.html) command to convert the downloaded GeoTIFF file to a Cloud-Optimized GeoTIFF.
 
 ```
-apt-get install gdal-bin
-```
-
- We can use the [`gdal_translate`](https://gdal.org/en/stable/programs/gdal_translate.html) command to convert the downloaded GeoTIFF file to a Cloud-Optimized GeoTIFF.
-
-```
-gdal_translate -of COG chirps-v2.0.2024.tif chirps-v2.0.2024_cog.tif
+gdal_translate -of COG chirps-v3.0.2024.tif chirps-v3.0.2024_cog.tif
 ```
 
 > Note: GDAL tools have a new interface starting from v3.11. Colab Runtime currently has GDAL v3.8.
@@ -219,11 +224,11 @@ gdal_translate -of COG chirps-v2.0.2024.tif chirps-v2.0.2024_cog.tif
 Now we run the validator on the converted file. The valiation will now be successful.
 
 ```
-rio cogeo validate chirps-v2.0.2024_cog.tif
+rio cogeo validate chirps-v3.0.2024_cog.tif
 ```
 
 We can copy the resulting file to our Google Drive folder using the Linux `cp` command.
 
 ```
-cp chirps-v2.0.2024_cog.tif /content/drive/MyDrive/python-remote-sensing/
+cp chirps-v3.0.2024_cog.tif /content/drive/MyDrive/python-remote-sensing/
 ```

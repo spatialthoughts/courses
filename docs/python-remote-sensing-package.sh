@@ -5,6 +5,11 @@
 # Relies on zsh's recursive ** globbing to pick up notebooks in nested
 # subfolders (module_XX, solutions/module_XX, projects/*) - do not run with bash.
 # Use --update-release to also upload the downloaded presentations to the GitHub release
+if [ -z "$ZSH_VERSION" ]; then
+    echo "This script requires zsh. Run: zsh $0"
+    exit 1
+fi
+
 UPDATE_RELEASE=false
 for arg in "$@"; do
     if [ "$arg" = "--update-release" ]; then
