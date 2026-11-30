@@ -1,13 +1,15 @@
 ### Overview
 
-We will prepare the data for a static [STAC](https://stacspec.org/) catalog of a district. The catalog will have two collections from two very different sources:
+In this notebook, we will prepare the data for creating a [STAC](https://stacspec.org/) catalog for your chosen region of interest. The catalog will have two collections from two very different sources:
 
-- **ETH Global Canopy Height (2020)**: a 10m canopy height model hosted on Google Earth Engine. We fetch it with [XEE](https://github.com/google/Xee) and export it as a set of 10000 x 10000 pixel tiles.
-- **JRC Global Surface Water Monthly History (2024)**: monthly water maps published by the European Commission Joint Research Centre as Cloud-Optimized GeoTIFFs. We read only the pixels for our district directly from the cloud and save one file per month.
+- **ETH Global Canopy Height (2020)**: a 10m canopy height model hosted on Google Earth Engine. A single band image that we fetch it with [XEE](https://github.com/google/Xee) and export it as a set of 10000 x 10000 pixel tiles.
+- **JRC Global Surface Water Monthly History (2024)**: monthly water maps published by the European Commission Joint Research Centre as individual tiles for each month. We read only the pixels for our district directly from the cloud and save one file per month.
+
+These datasets are representative of a typical workflow of publishing datasets which can be split by space (tiled across a region) and time (tiled by time step). You may replace the above datasets with any other dataset of your choice for this project.
 
 ### Overview of the Task
 
-We first select an Admin2 (district) boundary using the FieldMaps administrative boundaries GeoParquet file. We then export the canopy height tiles and the monthly surface water maps as [Cloud-Optimized GeoTIFFs (COGs)](https://cogeo.org/). For each source, we also save the metadata (dates, resolution, license, etc.) needed to create the STAC catalog in the next notebook.
+We first select an Admin2 (district) boundary using the FieldMaps administrative boundaries GeoParquet file. We then export the canopy height tiles and the monthly surface water maps as COGs. For each source, we also save the metadata (dates, resolution, license, etc.) needed to create the STAC catalog in the next notebook.
 
 *Note: You must have a Google Earth Engine account to complete this section. If you do not have one, [follow our guide](https://courses.spatialthoughts.com/gee-sign-up.html) to sign up.*
 
@@ -79,7 +81,7 @@ from dask.distributed import Client, WorkerPlugin
 from lonboard import viz
 from matplotlib.colors import ListedColormap
 from rioxarray.merge import merge_arrays
-from shapely.geometry import box
+from shapely.geometry import box, mapping
 from xee import helpers
 ```
 
@@ -267,7 +269,7 @@ When splitting a large raster into tiles for a STAC catalog, a few [best practic
 - Keep the native CRS and pixel grid of the source. No resampling means no loss of information, and every tile lines up exactly with its neighbours.
 - Anchor the tiles to a fixed global grid starting at the origin of the dataset. Each tile then gets a stable row/column id. If you later export a neighbouring district, the shared tiles have the same id and never overlap.
 - Use a fixed tile size. Each tile becomes one STAC Item, so the tile size controls how many Items the catalog has.
-- Keep full tiles. We do not clip the tiles to the district boundary. A tile that crosses the boundary keeps all of its pixels.
+- Keep the full tile extent, but clip the data to the district. Every tile covers its complete block of the grid, while the pixels outside the district boundary are set to nodata. The nodata pixels compress very well, so they add little to the file size.
 
 Set the tile size and extract the pixel size and origin from the native grid.
 
@@ -335,9 +337,19 @@ plt.show()
     
 
 
+#### Clip the Image to the District
+
+Convert the district boundary to an Earth Engine geometry and clip the image with [`ee.Image.clip()`](https://developers.google.com/earth-engine/apidocs/ee-image-clip). The clipping is done on the Earth Engine servers. The pixels outside the district are masked and XEE returns them as NaN values.
+
+
+```python
+district_ee = ee.Geometry(mapping(district_geometry))
+canopy_clipped = canopy_image.clip(district_ee)
+```
+
 #### Read the Data with XEE
 
-We now open the image with XEE over the combined extent of all the tiles. The grid parameters use the native pixel size, with the origin at the top-left corner of the first tile, so every tile maps to an exact block of 10000 x 10000 pixels. XEE reads ImageCollections, so we wrap our image in an `ee.ImageCollection`. We use a chunk size of 2500 pixels, so each tile is split into 16 chunks that the Dask workers fetch from Earth Engine in parallel.
+We now open the clipped image with XEE over the combined extent of all the tiles. The grid parameters use the native pixel size, with the origin at the top-left corner of the first tile, so every tile maps to an exact block of 10000 x 10000 pixels. XEE reads ImageCollections, so we wrap our image in an `ee.ImageCollection`. We use a chunk size of 2500 pixels, so each tile is split into 16 chunks that the Dask workers fetch from Earth Engine in parallel.
 
 
 ```python
@@ -353,10 +365,10 @@ grid_params = {
 }
 
 ds = xr.open_dataset(
-    ee.ImageCollection([canopy_image]),
+    ee.ImageCollection([canopy_clipped]),
     engine='ee',
     **grid_params,
-    chunks={'x': 2500, 'y': 2500}
+    chunks={'x': 1024, 'y': 1024}
 )
 ds
 ```
@@ -366,7 +378,7 @@ Select the band and the single time step. XEE returns masked pixels as NaN value
 
 ```python
 canopy_nodata = 255
-canopy_da = ds['b1'].isel(time=0).drop_vars('time')
+canopy_da = ds['b1'].isel(time=0).squeeze()
 canopy_da = canopy_da.fillna(canopy_nodata).astype('uint8')
 canopy_da = canopy_da.rio.write_nodata(canopy_nodata)
 canopy_da
@@ -430,22 +442,61 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_58_0.png)
+![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_60_0.png)
     
 
 
+#### Create Thumbnails
+
+STAC clients such as [STAC Browser](https://radiantearth.github.io/stac-browser/) show a small preview image for each Item and Collection. These are added to the catalog as [thumbnail assets](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#list-of-asset-roles): small PNG or JPEG images, ideally smaller than 600 x 600 pixels, that load quickly in a web browser.
+
+We create a thumbnail for each tile by reading a coarser overview of the COG. Since the tiles are clipped, we crop it to the part of the tile within the district with [`rio.clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) and save it with [`plt.imsave()`](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.imsave.html) using the same colormap as our preview. The nodata pixels are set to NaN, which are saved as transparent pixels. Each thumbnail is saved next to its COG with the same name.
+
+
+```python
+for tile in tiles_gdf.itertuples():
+    item_id = f'eth_canopy_height_2020_{tile.tile_id}'
+    tile_preview = rxr.open_rasterio(
+        os.path.join(canopy_folder, f'{item_id}.tif'), overview_level=3)
+    footprint = tile.geometry.intersection(district_geometry)
+    tile_preview = tile_preview.rio.clip_box(*footprint.bounds)
+    tile_preview = tile_preview.where(tile_preview != canopy_nodata)
+    output_path = os.path.join(canopy_folder, f'{item_id}.png')
+    plt.imsave(output_path, tile_preview.squeeze(), cmap='YlGn', vmin=0, vmax=30)
+    print(f'Saved {output_path}')
+```
+
+Create a thumbnail for the collection from a mosaic of all the tiles. We read the coarsest overview of each tile, merge them and crop the mosaic to the bounding box of the district.
+
+
+```python
+collection_previews = []
+for tile in tiles_gdf.itertuples():
+    path = os.path.join(canopy_folder, f'eth_canopy_height_2020_{tile.tile_id}.tif')
+    collection_previews.append(rxr.open_rasterio(path, overview_level=4))
+
+canopy_mosaic = merge_arrays(collection_previews)
+canopy_mosaic = canopy_mosaic.rio.clip_box(*bbox)
+canopy_mosaic = canopy_mosaic.where(canopy_mosaic != canopy_nodata)
+output_path = os.path.join(canopy_folder, 'thumbnail.png')
+plt.imsave(output_path, canopy_mosaic.squeeze(), cmap='YlGn', vmin=0, vmax=30)
+print(f'Saved {output_path}')
+```
+
 #### Save the Metadata
 
-The next notebook will turn each tile into a STAC Item and the dataset into a STAC Collection. We save the item-level metadata (id, file name, date range and footprint) as a GeoJSON file, with one feature per tile. The file name is stored relative to the collection folder so the catalog stays portable.
+The next notebook will turn each tile into a STAC Item and the dataset into a STAC Collection. We save the item-level metadata (id, file names of the COG and thumbnail, date range and footprint) as a GeoJSON file, with one feature per tile. The file name is stored relative to the collection folder so the catalog stays portable. Since the tiles are clipped, the footprint of each tile is the part of the tile that falls within the district.
 
 
 ```python
 canopy_items = tiles_gdf.copy()
 canopy_items['id'] = 'eth_canopy_height_2020_' + canopy_items['tile_id']
 canopy_items['href'] = canopy_items['id'] + '.tif'
+canopy_items['thumbnail'] = canopy_items['id'] + '.png'
+canopy_items['geometry'] = canopy_items.intersection(district_geometry)
 canopy_items['start_datetime'] = canopy_start
 canopy_items['end_datetime'] = canopy_end
-canopy_items = canopy_items[['id', 'tile_id', 'row', 'col', 'href',
+canopy_items = canopy_items[['id', 'tile_id', 'row', 'col', 'href', 'thumbnail',
                              'start_datetime', 'end_datetime', 'geometry']]
 
 output_path = os.path.join(canopy_folder, 'items.geojson')
@@ -465,11 +516,13 @@ canopy_metadata = {
                     'Sentinel-2 imagery using a deep learning model trained on '
                     'GEDI spaceborne LiDAR data.'),
     'license': 'CC-BY-4.0',
-    'citation': ('Lang, N., Jetz, W., Schindler, K., & Wegner, J. D. (2022). '
+    'citation': ('Lang, N., Jetz, W., Schindler, K., & Wegner, J. D. (2023). '
                  'A high-resolution canopy height model of the Earth. '
-                 'arXiv:2204.08322.'),
+                 'Nature Ecology & Evolution, 7, 1778-1789.'),
+    'doi': '10.1038/s41559-023-02206-6',
     'source_url': 'https://gee-community-catalog.org/projects/canopy/',
     'ee_asset': 'users/nlang/ETH_GlobalCanopyHeight_2020_10m_v1',
+    'thumbnail': 'thumbnail.png',
     'start_datetime': canopy_start,
     'end_datetime': canopy_end,
     'gsd': 10,
@@ -533,7 +586,7 @@ For each month, we read the tiles covering the district and use [`rio.clip_box()
 
 The source files have no nodata value, and 0 is a valid value meaning *No observations*. We set 255 as the nodata value so the pixels outside the district boundary are not confused with real data.
 
-Unlike the canopy height data, the monthly maps are clipped to the district. Every month covers the same small area, so one file per month (one STAC Item per month) is the simplest structure.
+Unlike the canopy height data, the monthly maps are not split into tiles. Every month covers the same small area, so one file per month (one STAC Item per month) is the simplest structure.
 
 
 ```python
@@ -577,7 +630,7 @@ fig, axes = plt.subplots(3, 4)
 fig.set_size_inches(12, 9)
 for month, ax in zip(range(1, 13), axes.flat):
     path = os.path.join(gsw_folder, f'jrc_gsw_monthly_history_{year}_{month:02d}.tif')
-    preview = rxr.open_rasterio(path, overview_level=0, masked=True)
+    preview = rxr.open_rasterio(path, overview_level=3, masked=True)
     preview.squeeze().plot.imshow(
         ax=ax, cmap=gsw_cmap, vmin=-0.5, vmax=2.5, add_colorbar=False)
     ax.set_title(f'{year}-{month:02d}')
@@ -591,9 +644,39 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_72_0.png)
+![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_78_0.png)
     
 
+
+#### Create Thumbnails
+
+Create a thumbnail for each month by reading the fourth overview of the file and saving it with the same colormap as the preview.
+
+
+```python
+for month in range(1, 13):
+    item_id = f'jrc_gsw_monthly_history_{year}_{month:02d}'
+    month_preview = rxr.open_rasterio(
+        os.path.join(gsw_folder, f'{item_id}.tif'), overview_level=3, masked=True)
+    output_path = os.path.join(gsw_folder, f'{item_id}.png')
+    plt.imsave(output_path, month_preview.squeeze(), cmap=gsw_cmap, vmin=-0.5, vmax=2.5)
+    print(f'Saved {output_path}')
+```
+
+For the collection thumbnail, we combine all 12 months to show the maximum water extent of the year. Since the class values are ordered (0: no observations, 1: not water, 2: water), taking the maximum value of each pixel across the months gives *Water* if water was detected in any month, *Not water* if the pixel was observed but never had water, and *No observations* otherwise.
+
+
+```python
+monthly_previews = []
+for month in range(1, 13):
+    path = os.path.join(gsw_folder, f'jrc_gsw_monthly_history_{year}_{month:02d}.tif')
+    monthly_previews.append(rxr.open_rasterio(path, overview_level=3, masked=True))
+
+max_extent = xr.concat(monthly_previews, dim='month').max(dim='month')
+output_path = os.path.join(gsw_folder, 'thumbnail.png')
+plt.imsave(output_path, max_extent.squeeze(), cmap=gsw_cmap, vmin=-0.5, vmax=2.5)
+print(f'Saved {output_path}')
+```
 
 #### Save the Metadata
 
@@ -611,6 +694,7 @@ for month in range(1, 13):
     gsw_items.append({
         'id': item_id,
         'href': f'{item_id}.tif',
+        'thumbnail': f'{item_id}.png',
         'start_datetime': start.strftime('%Y-%m-%dT%H:%M:%SZ'),
         'end_datetime': end.strftime('%Y-%m-%dT%H:%M:%SZ'),
         'geometry': box(*item_da.rio.bounds()),
@@ -644,6 +728,7 @@ gsw_metadata = {
     'doi': '10.1038/nature20584',
     'source_url': 'https://global-surface-water.appspot.com/download',
     'version': '1.5',
+    'thumbnail': 'thumbnail.png',
     'start_datetime': gsw_items['start_datetime'].min(),
     'end_datetime': gsw_items['end_datetime'].max(),
     'gsd': 30,
@@ -656,9 +741,12 @@ gsw_metadata = {
         'description': 'Water detection for the month',
     }],
     'classes': [
-        {'value': 0, 'name': 'no_observations', 'description': 'No observations'},
-        {'value': 1, 'name': 'not_water', 'description': 'Not water'},
-        {'value': 2, 'name': 'water', 'description': 'Water detected'},
+        {'value': 0, 'name': 'no_observations', 'description': 'No observations',
+         'color_hint': 'CCCCCC'},
+        {'value': 1, 'name': 'not_water', 'description': 'Not water',
+         'color_hint': 'F5F0E1'},
+        {'value': 2, 'name': 'water', 'description': 'Water detected',
+         'color_hint': '0000FF'},
     ],
 }
 

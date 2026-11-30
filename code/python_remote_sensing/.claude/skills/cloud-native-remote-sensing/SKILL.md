@@ -40,9 +40,8 @@ client = Client()
 - Order of preference for computations:
     1. Built-in XArray functions — e.g. `median()`, `resample()`
     2. Built-in Dask array functions — e.g. `da.histogram()`
-    3. Custom functions via `map_blocks()` for third-party libraries that work with NumPy arrays. We prefer this over `apply_ufunc()` because of simpler syntax.
-    4. Custom functions via `apply_ufunc()` for third-party libraries that work with NumPy arrays
-    5. Custom functions via `dask.delayed()` for arbitrary Python code (slowest, least efficient)
+    3. Custom functions via `apply_ufunc()` for third-party libraries that work with NumPy arrays
+    4. Custom functions via `dask.delayed()` for arbitrary Python code (slowest, least efficient)
 
 ---
 
@@ -113,6 +112,8 @@ ds = load(
 )
 ```
 
+For most commonly used geospatial datasets, including ones being loaded via XEE `chunks={'x': 1024, 'y': 1024}` is a good starting point.
+
 **Do not use `chunks={}` and then call `.rechunk()` — set explicit chunks in `load()` for large datasets.**
 
 ## rioxarray Loading Pattern
@@ -134,58 +135,6 @@ glad_ds = glad_ds.rio.clip_box(*geometry.bounds)
 glad_ds = glad_ds.odc.reproject('utm')
 glad_ds
 ```
----
-
-## Sentinel-2 Preprocessing
-
-Always apply in this order after loading:
-
-```python
-# 1. Mask nodata (S2 uses 0 as nodata)
-ds = ds.where(ds != 0)
-
-# 2. Apply scale/offset to spectral bands (post Jan 25 2022 scenes)
-scale = 0.0001
-offset = -0.1
-data_bands = [b for b in ds.data_vars if b != 'scl']
-for band in data_bands:
-    ds[band] = ds[band] * scale + offset
-
-# 3. Apply cloud mask using SCL band
-# SCL classes to mask: 3=cloud shadow, 8=cloud medium, 9=cloud high, 10=cirrus
-cloud_mask = ds.scl.isin([3, 8, 9, 10])
-ds = ds[data_bands].where(~cloud_mask)
-```
-
----
-
-## Spectral Indices
-
-```python
-scene_da = ds.to_array('band')  # Dataset -> DataArray with 'band' dim
-
-red    = scene_da.sel(band='red')
-nir    = scene_da.sel(band='nir')
-green  = scene_da.sel(band='green')
-swir16 = scene_da.sel(band='swir16')
-
-ndvi  = (nir - red) / (nir + red)
-mndwi = (green - swir16) / (green + swir16)
-savi  = 1.5 * ((nir - red) / (nir + red + 0.5))
-
-# Add back to dataset as a variable
-ds['ndvi'] = ndvi
-```
-
----
-
-## Median Composite
-
-```python
-median = ds.median(dim='time')          # lazy
-rgb = median[['red', 'green', 'blue']]
-rgb = rgb.compute()                     # triggers Dask computation
-```
 
 ---
 
@@ -198,6 +147,7 @@ aoi_gdf_reprojected = aoi_gdf.to_crs(map_data.rio.crs)
 map_data_clipped = map_data.rio.clip(aoi_gdf_reprojected.geometry)
 ```
 
+As an alternative, `odc.geo.xr.crop()` can be used to clip a raster to a bounding box. It is Dask-aware and lazy.
 
 
 ---
@@ -222,6 +172,11 @@ ax.set_axis_off()
 ax.set_aspect('equal')
 ax.set_title('...')
 plt.show()
+```
+If loading a COG from a file, you can directly load a preview by requesting an overview level
+
+```
+preview = rxr.open_rasterio(path, overview_level=2, masked=True)
 ```
 
 Manual percentile stretch:

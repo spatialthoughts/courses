@@ -4,7 +4,7 @@ A static STAC catalog is just a set of JSON files sitting next to the data, so i
 
 ### Overview of the Task
 
-In the previous notebook, we created a self-contained STAC catalog on our local machine. We will now upload the catalog and its COGs to a Google Cloud Storage (GCS) bucket. We then test the uploaded catalog by reading it from its public URL and loading data into XArray with [odc-stac](https://odc-stac.readthedocs.io/).
+In the previous notebook, we created a self-contained STAC catalog on our local machine. We will now upload the catalog and its COGs to a Google Cloud Storage (GCS) bucket. We then test the uploaded catalog by reading it from its public URL and loading data into XArray.
 
 ### Setup
 
@@ -131,13 +131,15 @@ print(f'Google Cloud Storage client initialized for project: {project_id}')
 print(f'Bucket {bucket_name} selected.')
 ```
 
-Collect the files to upload by walking the catalog: the root catalog, each collection, each item and each asset. This makes sure we upload only the files that are part of the catalog.
+Collect the files to upload by walking the catalog: the root catalog, each collection and its assets, each item and its assets. This makes sure we upload only the files that are part of the catalog.
 
 
 ```python
 catalog_files = [catalog.get_self_href()]
 for collection in catalog.get_collections():
     catalog_files.append(collection.get_self_href())
+    for asset in collection.assets.values():
+        catalog_files.append(asset.get_absolute_href())
     for item in collection.get_items():
         catalog_files.append(item.get_self_href())
         for asset in item.assets.values():
@@ -145,7 +147,7 @@ for collection in catalog.get_collections():
 print(f'{len(catalog_files)} files to upload')
 ```
 
-Upload each file to the same relative path within the bucket. The COGs that already exist in the bucket are skipped. The JSON files are always uploaded so the bucket has the latest version of the catalog.
+Upload each file to the same relative path within the bucket. The COGs that already exist in the bucket are skipped. The JSON files and thumbnails are always uploaded so the bucket has the latest version of the catalog.
 
 
 ```python
@@ -174,6 +176,14 @@ The catalog is now available at a public URL. Anyone can open it with pystac or 
 catalog_url = f'https://storage.googleapis.com/{bucket_name}/{sub_folder}/catalog.json'
 remote_catalog = pystac.Catalog.from_file(catalog_url)
 remote_catalog.describe()
+```
+
+You can also explore the catalog in a web browser with [STAC Browser](https://github.com/radiantearth/stac-browser). Open the link below to browse the collections and items, see their thumbnails and view the COGs on a map.
+
+
+```python
+browser_url = f'https://browser.moregeo.it/external/storage.googleapis.com/{bucket_name}/{sub_folder}/catalog.json'
+print(browser_url)
 ```
 
 The relative links in the catalog now resolve to URLs in the bucket. Get an item from the surface water collection and check the location of its asset.
@@ -221,6 +231,6 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/create_stac_catalog/03_upload_stac_catalog_files/03_upload_stac_catalog_29_0.png)
+![](python-remote-sensing-output/projects/create_stac_catalog/03_upload_stac_catalog_files/03_upload_stac_catalog_31_0.png)
     
 

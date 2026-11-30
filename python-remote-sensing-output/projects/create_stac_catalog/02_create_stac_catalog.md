@@ -152,9 +152,10 @@ We write a function that creates a STAC Item from a row of `items.geojson`. Each
 - A footprint geometry and bounding box in WGS84 latitude/longitude, as required by STAC.
 - A date range using the `start_datetime` and `end_datetime` fields. Both of our datasets cover a time period rather than a single moment, so `datetime` is set to `None`.
 - The ground sample distance (`gsd`) of the data.
-- A single asset pointing to the COG. The [STAC 1.1 band fields](https://github.com/radiantearth/stac-spec/blob/master/commons/common-metadata.md#bands) `data_type`, `nodata` and `unit` tell readers how to interpret the pixel values.
+- A data asset pointing to the COG. The [STAC 1.1 band fields](https://github.com/radiantearth/stac-spec/blob/master/commons/common-metadata.md#bands) `data_type`, `nodata` and `unit` tell readers how to interpret the pixel values.
+- A thumbnail asset pointing to the PNG preview of the COG. The `thumbnail` role tells STAC clients to use it as the preview image of the Item.
 - The [Projection extension](https://github.com/stac-extensions/projection) with the CRS, shape and transform of the file. Tools like odc-stac use these to plan the data loading without opening each file. We read these values from the file using `rioxarray`, which only reads the file header.
-- The [Classification extension](https://github.com/stac-extensions/classification) for categorical data such as the water classes.
+- The [Classification extension](https://github.com/stac-extensions/classification) for categorical data such as the water classes. Each class has a value, a name, a description and a `color_hint` (a hex color without the `#`) that tells clients such as [STAC Browser](https://radiantearth.github.io/stac-browser/) which color to use when displaying it.
 
 
 ```python
@@ -187,6 +188,14 @@ def create_item(row, collection_folder, metadata):
         asset.extra_fields['unit'] = band['unit']
     item.add_asset(band['name'], asset)
 
+    thumbnail = pystac.Asset(
+        href=os.path.abspath(os.path.join(collection_folder, row.thumbnail)),
+        media_type=pystac.MediaType.PNG,
+        roles=['thumbnail'],
+        title='Thumbnail'
+    )
+    item.add_asset('thumbnail', thumbnail)
+
     proj = ProjectionExtension.ext(item, add_if_missing=True)
     proj.code = metadata['crs']
     proj.shape = list(da.rio.shape)
@@ -195,7 +204,8 @@ def create_item(row, collection_folder, metadata):
     if 'classes' in metadata:
         classes = [
             Classification.create(
-                value=c['value'], name=c['name'], description=c['description'])
+                value=c['value'], name=c['name'], description=c['description'],
+                color_hint=c['color_hint'])
             for c in metadata['classes']
         ]
         ClassificationExtension.ext(asset, add_if_missing=True).classes = classes
@@ -213,11 +223,11 @@ item
 
 #### Create a Collection
 
-The Collection is created from `metadata.json`. Its [extent](https://pystac.readthedocs.io/en/stable/api/collection.html#pystac.Extent) covers the footprints and dates of all its items. We add the citation and DOI with the [Scientific Citation extension](https://github.com/stac-extensions/scientific), and a link to the dataset page. When the license is not a standard [SPDX license](https://spdx.org/licenses/), STAC uses `other` and expects a `license` link explaining the terms.
+The Collection is created from `metadata.json`. Its [extent](https://pystac.readthedocs.io/en/stable/api/collection.html#pystac.Extent) covers the footprints and dates of all its items. We add the citation and DOI with the [Scientific Citation extension](https://github.com/stac-extensions/scientific), and a link to the dataset page. The collection thumbnail is added as a collection-level asset. When the license is not a standard [SPDX license](https://spdx.org/licenses/), STAC uses `other` and expects a `license` link explaining the terms.
 
 
 ```python
-def create_collection(metadata, items_gdf):
+def create_collection(metadata, items_gdf, collection_folder):
     extent = pystac.Extent(
         spatial=pystac.SpatialExtent([list(items_gdf.total_bounds)]),
         temporal=pystac.TemporalExtent([[
@@ -252,6 +262,14 @@ def create_collection(metadata, items_gdf):
             rel='license', target=metadata['source_url'],
             media_type='text/html', title=metadata['license_text']))
 
+    thumbnail = pystac.Asset(
+        href=os.path.abspath(os.path.join(collection_folder, metadata['thumbnail'])),
+        media_type=pystac.MediaType.PNG,
+        roles=['thumbnail'],
+        title='Thumbnail'
+    )
+    collection.add_asset('thumbnail', thumbnail)
+
     return collection
 ```
 
@@ -271,7 +289,7 @@ for folder in collection_folders:
         metadata = json.load(f)
     items_gdf = gpd.read_file(os.path.join(collection_folder, 'items.geojson'))
 
-    collection = create_collection(metadata, items_gdf)
+    collection = create_collection(metadata, items_gdf, collection_folder)
     catalog.add_child(collection)
     collection.set_self_href(os.path.join(collection_folder, 'collection.json'))
 
@@ -339,13 +357,14 @@ canopy_items = list(canopy_collection.get_items())
 len(canopy_items)
 ```
 
-Load the items with [`odc.stac.load()`](https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html). The 4 tiles are combined into a single mosaic. Setting `crs='utm'` reprojects the data to the local UTM zone, so the `resolution` is in meters. For a quick preview, we request a coarser resolution of 50m. Since the files are COGs, only the overviews are read instead of the full resolution pixels.
+Load the items with [`odc.stac.load()`](https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html). The 4 tiles are combined into a single mosaic. Setting `crs='utm'` reprojects the data to the local UTM zone, so the `resolution` is in meters. For a quick preview, we request a coarser resolution of 50m. Since the files are COGs, only the overviews are read instead of the full resolution pixels. The tiles are clipped to the district, so we pass the bounding box of the collection to load only the area covered by the data.
 
 
 ```python
 canopy_ds = stac.load(
     canopy_items,
     bands=['canopy_height'],
+    bbox=canopy_collection.extent.spatial.bboxes[0],
     crs='utm',
     resolution=50,
     chunks={'x': 1024, 'y': 1024},
@@ -364,7 +383,8 @@ fig, ax = plt.subplots(1, 1)
 fig.set_size_inches(7, 6)
 canopy_da.plot.imshow(
     ax=ax, cmap='YlGn', vmin=0, vmax=30,
-    cbar_kwargs={'label': 'Canopy height (m)'})
+    cbar_kwargs={'label': 'Canopy height (m)', 'orientation': 'horizontal',
+                 'shrink': 0.5, 'pad': 0.02})
 ax.set_title(canopy_collection.title)
 ax.set_axis_off()
 ax.set_aspect('equal')
@@ -407,7 +427,8 @@ fig, ax = plt.subplots(1, 1)
 fig.set_size_inches(7, 6)
 water_months.plot.imshow(
     ax=ax, cmap='Blues', vmin=0, vmax=12,
-    cbar_kwargs={'label': 'Months with water'})
+    cbar_kwargs={'label': 'Months with water', 'orientation': 'horizontal',
+                 'shrink': 0.5, 'pad': 0.02})
 ax.set_title('Number of Months with Water Detected (2024)')
 ax.set_axis_off()
 ax.set_aspect('equal')
