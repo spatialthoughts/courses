@@ -38,9 +38,9 @@ Google Cloud Storage is a data storage service that allows you to store binary a
 
 To use the Google Cloud Storage service, you must have a Google Cloud Project with billing enabled. See our [Google Cloud Sign-up Guide](google-cloud-sign-up.html){target="_blank"} to learn how to setup a project and enable billing.
 
-## Create a Bucket
+## Create a Public Bucket
 
-A **Bucket** is the top-level container in Google Cloud Storage. It is like a *folder* that can contain other folders and files. Let's create a bucket.
+A **Bucket** is the top-level container in Google Cloud Storage. It is like a *folder* that can contain other folders and files. Let's create a bucket and configure it for public access.
 
 1. Open your [Google Cloud Console](https://console.cloud.google.com/){target="_blank"}. Open the menu from the left-hand panel and go to the **Cloud Storage &rarr; Overview**.
 
@@ -110,6 +110,138 @@ knitr::include_graphics('images/google_cloud_storage/cors3.png')
 
 ```{r echo=FALSE, fig.align='center', out.width='75%'}
 knitr::include_graphics('images/google_cloud_storage/cors4.png')
+```
+
+## Setup Access for a Private Bucket
+
+You may also create private buckets which can only be accessed by authorized users and applications. To access data from private buckets, you will need to supply the credentials with your request. For Google Cloud Storage, there are following methods available:
+
+- **Using the .boto configuration file**: Simple method but it is tied to a specific machine.
+- **Using OAuth2 authentication**: Easy to setup and is portable across different machines.
+- **Using Service Account Credentials**: Most complex to setup but recommended for use by applications.
+
+We have a detailed setup guide to configure these to use with GDAL/rasterio based tooling. See [GDAL and Google Cloud Storage (GCS)](https://spatialthoughts.com/2024/02/26/gdal-google-cloud-storage/)
+
+In this section, we will outline the steps required for yet another access pattern using [HMAC keys](https://docs.cloud.google.com/storage/docs/authentication/hmackeys){target="_blank"} - which offers S3-compatible [XML API](https://docs.cloud.google.com/storage/docs/interoperability){target="_blank"} which is supported by many applications. We will specifically focus on the web application [GeoLibre](https://web.geolibre.app/){target="_blank"} which is used in many of our courses.
+
+### Configure HMAC Keys for a Private Bucket
+
+In this section, we will create an HMAC key for a service account, give the service account read access to a private bucket, update the CORS configuration and connect to the bucket from GeoLibre.
+
+> Note: This section assumes you already have a bucket with *Public access prevention* enforced and a CORS configuration as described in the previous section.
+
+1. In the Google Cloud Console, go to **Cloud Storage &rarr; Settings** and select the *Interoperability* tab.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/hmac1.jpg')
+```
+
+2. The *Request endpoint* section shows the *Storage URI* `https://storage.googleapis.com`. This is the endpoint that S3-compatible tools must use to reach Google Cloud Storage. Make a note of it. Scroll down to the *Service account HMAC* section and click *+ Create a key for a service account*. A service account is a special account used by applications instead of a person. It is recommended over using your own user account because you can limit its access to just the buckets it needs.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/hmac2.jpg')
+```
+
+3. In the *Create service account* panel, enter **GeoLibre HMAC Access** as the *Service account name*. The *Service account ID* is filled in automatically and the full email address of the service account is shown below it. Copy this email address as we will need it later. Enter **Access GCS private buckets in GeoLibre** as the *Service account description*. Click *Create and close*. We skip the *Permissions* step here, because we will grant access on the bucket itself instead of the whole project.
+
+```{r echo=FALSE, fig.align='center', out.width='50%'}
+knitr::include_graphics('images/google_cloud_storage/hmac3.jpg')
+```
+
+4. A *New service account HMAC key* dialog will show the *Access key* and the *Secret*. Copy both and store them in a safe place. As the warning says, the secret cannot be recovered once you close this dialog. Click *Close*.
+
+```{r echo=FALSE, fig.align='center', out.width='50%'}
+knitr::include_graphics('images/google_cloud_storage/hmac4.jpg')
+```
+
+> Warning: Anyone with the access key and secret can read your private data. Treat them like a password and never share them in code, notebooks or screenshots. If a key is exposed, deactivate and delete it from the *Interoperability* tab and create a new one. The keys shown in the screenshot here are already deleted.
+
+### Grant Access to the Bucket
+
+The new service account does not have access to any data yet. We will now give it read-only access to our private bucket.
+
+1. Go to **Cloud Storage &rarr; Buckets** and click the name of your private bucket.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/access1.jpg')
+```
+
+2. In the *Bucket details* page, select the *Permissions* tab.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/access2.jpg')
+```
+
+3. The *Public access* panel confirms that the bucket is *Not public*. Under *Permissions*, click *Grant access*.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/access3.jpg')
+```
+
+4. In the *Grant access* dialog, paste the service account email address in the *New principals* field. Under *Assign roles*, select **Storage Object Viewer** as the *Role*. This role allows the service account to view and list objects in the bucket, but not modify or delete them. You can learn more about other roles in the [IAM roles for Cloud Storage](https://docs.cloud.google.com/storage/docs/access-control/iam-roles){target="_blank"} documentation. Click *Save*.
+
+```{r echo=FALSE, fig.align='center', out.width='50%'}
+knitr::include_graphics('images/google_cloud_storage/access4.jpg')
+```
+
+> Note: Permission changes can take a minute or two to apply.
+
+### Update the CORS Configuration
+
+Requests to a private bucket carry extra headers to prove who is making the request. The CORS configuration must allow these headers, otherwise the browser will block the requests.
+
+1. Select the *Configuration* tab of your bucket. Locate *Cross-origin resource sharing* and click the *Edit* (pencil) button next to it.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/private_cors1.jpg')
+```
+
+2. In the *Edit Cross-Origin Resource Sharing configuration* dialog, expand the existing configuration. Keep **`*`** as the *List of allowed origins* and the **Head** and **Get** methods checked. Enter the following in the *List of allowed response headers* field. In Google Cloud Storage, this list controls both the headers the browser can send and the headers it can read. `Content-Range`, `Content-Length` and `ETag` let GeoLibre read parts of large cloud-optimized files, while `Authorization` and the `x-amz-*` headers carry the request signature. You can learn more in the [CORS configuration](https://docs.cloud.google.com/storage/docs/cors-configurations){target="_blank"} documentation. Click *Done* and then *Save*.
+
+```
+"Content-Range","Content-Length","ETag","Range","Authorization","x-amz-date","x-amz-content-sha256","x-amz-security-token"
+```
+
+```{r echo=FALSE, fig.align='center', out.width='50%'}
+knitr::include_graphics('images/google_cloud_storage/private_cors2.jpg')
+```
+
+### Connect to the Private Bucket from GeoLibre
+
+1. Open GeoLibre and go to **Settings &rarr; Cloud storage**.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/geolibre1.jpg')
+```
+
+2. In the *Settings* dialog, click *+ Add connection* to create a new S3 connection. Enter **GCS Private Bucket** as the *Name* and keep **Access keys** as the *Credentials*. Paste the HMAC access key in *Access key ID* and the secret in *Secret access key*. Leave *Session token*, *Role to assume* and *External ID* empty. These credentials are stored only in your browser and are never saved in GeoLibre projects.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/geolibre2.jpg')
+```
+
+3. Scroll down and enter your bucket name in *Buckets*. GeoLibre will use this connection only for the buckets listed here. Leave *Region* as **Auto-detect** and enter **`https://storage.googleapis.com`** as the *Endpoint*. Keep *Path-style addressing* unchecked. Click *Test connection*. You will see a *Connected: listed bucket ...* message once the connection works. Click *Save settings*.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/geolibre3.jpg')
+```
+
+4. We can now browse the bucket. Go to **Plugins &rarr; Web services &rarr; S3 browser**.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/geolibre4.jpg')
+```
+
+5. In the *S3 browser* panel, select the **GCS Private Bucket** connection. Enter the bucket path as **`s3://<your-bucket-name>/`** and click *Go*. Note that GeoLibre expects an `s3://` path and not a `gs://` path. The contents of the bucket will be listed. Click *Add* next to the file you want to load.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/geolibre5.jpg')
+```
+
+6. The file will be added as a new layer and displayed on the map. GeoLibre streams the data directly from your private bucket.
+
+```{r echo=FALSE, fig.align='center', out.width='75%'}
+knitr::include_graphics('images/google_cloud_storage/geolibre6.jpg')
 ```
 
 ----
