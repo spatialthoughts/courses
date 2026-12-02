@@ -178,6 +178,8 @@ A recent update to Google Colab added support for [Terminal](https://medium.com/
 
 You can open the terminal by clicking on the **Terminal** button in the bottom left of the notebook.
 
+> For pasting commands into the Terminal panel, copy the commands using Ctrl+C and paste using Ctrl+Shift+V
+
 The Terminal opens in the default `/content` directory. As we have created a `data` folder, we can use the `cd` command to navigate to it and `ls` command to list the files.
 
 ```

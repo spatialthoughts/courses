@@ -36,7 +36,7 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing/projects/create_stac_catalog'
+    drive_data_folder = 'python-remote-sensing'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
@@ -81,7 +81,7 @@ from dask.distributed import Client, WorkerPlugin
 from lonboard import viz
 from matplotlib.colors import ListedColormap
 from rioxarray.merge import merge_arrays
-from shapely.geometry import box, mapping
+from shapely.geometry import box
 from xee import helpers
 ```
 
@@ -147,7 +147,7 @@ client.register_plugin(ee_plugin)
 
 ### Select the Target Admin Boundary
 
-[FieldMaps](https://fieldmaps.io/data/) provides open datasets of global administrative boundaries. We use [DuckDB](https://duckdb.org/) to query the Admin2 boundaries GeoParquet file directly from the cloud and select a single district in Karnataka as our target.
+[FieldMaps](https://fieldmaps.io/data/) provides open datasets of global administrative boundaries. We use DuckDB to query the Admin2 boundaries GeoParquet file directly from the cloud and select a single district in Karnataka as our target.
 
 Initialize DuckDB and enable the spatial extension.
 
@@ -297,21 +297,21 @@ Create a polygon for each tile using [`shapely.geometry.box()`](https://shapely.
 
 
 ```python
-tiles = []
-for row in range(row_start, row_end + 1):
-    for col in range(col_start, col_end + 1):
-        tile_xmin = origin_x + col * tile_width
-        tile_ymax = origin_y - row * tile_height
-        tiles.append({
-            'tile_id': f'r{row:04d}_c{col:04d}',
-            'row': row,
-            'col': col,
-            'geometry': box(tile_xmin, tile_ymax - tile_height,
-                            tile_xmin + tile_width, tile_ymax)
-        })
+rows = range(row_start, row_end + 1)
+cols = range(col_start, col_end + 1)
 
-tiles_gdf = gpd.GeoDataFrame(tiles, crs=native_grid['crs'])
+tiles = [
+    box(origin_x + col * tile_width, origin_y - (row + 1) * tile_height,
+        origin_x + (col + 1) * tile_width, origin_y - row * tile_height)
+    for row in rows
+    for col in cols
+]
+tiles_gdf = gpd.GeoDataFrame(geometry=tiles, crs=native_grid['crs'])
+tiles_gdf['row'] = [row for row in rows for col in cols]
+tiles_gdf['col'] = [col for row in rows for col in cols]
 tiles_gdf = tiles_gdf[tiles_gdf.intersects(district_geometry)].reset_index(drop=True)
+tiles_gdf['tile_id'] = [f'r{row:04d}_c{col:04d}'
+                        for row, col in zip(tiles_gdf['row'], tiles_gdf['col'])]
 print(f'{len(tiles_gdf)} tiles intersect the district')
 ```
 
@@ -337,19 +337,9 @@ plt.show()
     
 
 
-#### Clip the Image to the District
-
-Convert the district boundary to an Earth Engine geometry and clip the image with [`ee.Image.clip()`](https://developers.google.com/earth-engine/apidocs/ee-image-clip). The clipping is done on the Earth Engine servers. The pixels outside the district are masked and XEE returns them as NaN values.
-
-
-```python
-district_ee = ee.Geometry(mapping(district_geometry))
-canopy_clipped = canopy_image.clip(district_ee)
-```
-
 #### Read the Data with XEE
 
-We now open the clipped image with XEE over the combined extent of all the tiles. The grid parameters use the native pixel size, with the origin at the top-left corner of the first tile, so every tile maps to an exact block of 10000 x 10000 pixels. XEE reads ImageCollections, so we wrap our image in an `ee.ImageCollection`. We use a chunk size of 2500 pixels, so each tile is split into 16 chunks that the Dask workers fetch from Earth Engine in parallel.
+We now open the image with XEE over the combined extent of all the tiles. The grid parameters use the native pixel size, with the origin at the top-left corner of the first tile, so every tile maps to an exact block of 10000 x 10000 pixels. XEE reads ImageCollections, so we wrap our image in an `ee.ImageCollection`.
 
 
 ```python
@@ -365,10 +355,10 @@ grid_params = {
 }
 
 ds = xr.open_dataset(
-    ee.ImageCollection([canopy_clipped]),
+    ee.ImageCollection([canopy_image]),
     engine='ee',
     **grid_params,
-    chunks={'x': 1024, 'y': 1024}
+    chunks={'x': 1024, 'y': 1024} # Enable dask
 )
 ds
 ```
@@ -384,9 +374,9 @@ canopy_da = canopy_da.rio.write_nodata(canopy_nodata)
 canopy_da
 ```
 
-#### Export the Tiles as COGs
+#### Clip and Export the Tiles
 
-We follow the [STAC catalog layout best practice](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#catalog-layout) of keeping each collection in its own folder. Each tile is selected from the full array by its pixel offsets and written as a COG with [`rio.to_raster()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.to_raster) using the [GDAL COG driver](https://gdal.org/en/stable/drivers/raster/cog.html). The driver adds internal tiling and overviews automatically. Calling `to_raster()` triggers the Dask computation, and the workers fetch the pixels for each tile from Earth Engine in parallel. Tiles that already exist are skipped so you can re-run the cell if it is interrupted.
+We follow the [STAC catalog layout best practice](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#catalog-layout) of keeping each collection in its own folder. Each tile is selected from the full array by its pixel offsets and clipped to the district boundary with [`rio.clip()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip). We set `drop=False` to keep the full tile extent, and the pixels outside the district are set to the nodata value. The tile is then written as a COG with [`rio.to_raster()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.to_raster) using the [GDAL COG driver](https://gdal.org/en/stable/drivers/raster/cog.html). The driver adds internal tiling and overviews automatically. Calling `to_raster()` triggers the Dask computation, and the workers fetch the pixels for each tile from Earth Engine in parallel. Tiles that already exist are skipped so you can re-run the cell if it is interrupted.
 
 
 ```python
@@ -409,6 +399,7 @@ for tile in tiles_gdf.itertuples():
     tile_da = canopy_da.isel(
         y=slice(y_start, y_start + tile_size),
         x=slice(x_start, x_start + tile_size))
+    tile_da = tile_da.rio.clip(target_gdf.geometry, drop=False)
     tile_da.rio.to_raster(output_path, driver='COG', compress='DEFLATE')
     print(f'Saved {output_path}')
 ```
@@ -422,10 +413,9 @@ COGs contain overviews (lower-resolution copies of the data). We can read an ove
 previews = []
 for tile in tiles_gdf.itertuples():
     path = os.path.join(canopy_folder, f'eth_canopy_height_2020_{tile.tile_id}.tif')
-    previews.append(rxr.open_rasterio(path, overview_level=2))
+    previews.append(rxr.open_rasterio(path, overview_level=2, masked=True))
 
 canopy_preview = merge_arrays(previews)
-canopy_preview = canopy_preview.where(canopy_preview != canopy_nodata)
 
 fig, ax = plt.subplots(1, 1)
 fig.set_size_inches(7, 6)
@@ -442,7 +432,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_60_0.png)
+![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_58_0.png)
     
 
 
@@ -580,9 +570,9 @@ for lng in range(math.floor(xmin / 10) * 10, math.ceil(xmax / 10) * 10, 10):
 gsw_tiles
 ```
 
-#### Read, Clip and Export the Monthly Maps
+#### Clip and Export the Monthly Tiles
 
-For each month, we read the tiles covering the district and use [`rio.clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) to read only the pixels within its bounding box. If the district spans multiple tiles, [`merge_arrays()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.merge.merge_arrays) stitches them together. We then clip the result to the district boundary with [`rio.clip()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip) and save it as a COG.
+For each month, we read the tiles covering the district and use [`rio.clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) to read only the pixels within its bounding box. If the district spans multiple tiles, [`merge_arrays()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.merge.merge_arrays) stitches them together. We then clip the result to the district boundary and save it as a COG.
 
 The source files have no nodata value, and 0 is a valid value meaning *No observations*. We set 255 as the nodata value so the pixels outside the district boundary are not confused with real data.
 
@@ -618,7 +608,7 @@ for month in range(1, 13):
     print(f'Saved {output_path}')
 ```
 
-#### Preview the Monthly Maps
+#### Preview the Monthly Tiles
 
 Read the first overview of each file and plot the 12 months side by side. During the monsoon months, many pixels have *No observations* due to persistent cloud cover.
 
@@ -644,7 +634,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_78_0.png)
+![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_76_0.png)
     
 
 
@@ -680,7 +670,7 @@ print(f'Saved {output_path}')
 
 #### Save the Metadata
 
-Each monthly file is one STAC Item covering the full month. We read the footprint and pixel size from the files we saved, and compute the start and end of each month with [`pd.offsets.MonthEnd`](https://pandas.pydata.org/docs/reference/api/pandas.tseries.offsets.MonthEnd.html).
+Each monthly file is one STAC Item covering the full month. We read the footprint and pixel size from the files we saved, and compute the start and end of each month.
 
 
 ```python
