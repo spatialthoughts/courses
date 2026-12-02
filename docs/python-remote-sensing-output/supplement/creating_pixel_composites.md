@@ -4,7 +4,11 @@ The notebook covers the following methods:
 
 1. Median Composites (monthly, seasonal and annual)
 2. Percentile Composites (10th, 25th, 50th and 75th percentile)
-3. Geometric Median Composites
+3. Medoid Composites
+4. Geometric Median Composites
+
+
+![](https://courses.spatialthoughts.com/images/python_remote_sensing/medoid.png)
 
 ### Setup
 
@@ -54,25 +58,22 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 %%capture
 if environment in ['colab', 'colab_enterprise']:
     !pip install pystac-client odc-stac rioxarray \
-        dask['distributed'] jupyter-server-proxy xrscipy odc-algo hdstats
+        dask['distributed'] jupyter-server-proxy xrscipy odc-algo
 ```
 
 Import all required libraries. Make sure to import everything at the beginning as certain Xarray extensions are activated on import and registers certain accesors, like `.rio` and `.odc` for Xarray objects.
 
 
 ```python
-import dask
 import math
-import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
 import os
-import pyproj
 import pystac_client
 import rioxarray as rxr
 import xarray as xr
 from odc.algo import xr_geomedian, xr_quantile
-from odc.stac import configure_s3_access, load
+from odc.stac import load
 ```
 
 Setup a local Dask cluster. This distributes the computation across multiple workers on your computer.
@@ -410,9 +411,64 @@ plt.show()
     
 
 
+#### Medoid
+
+Medoid or Multi Dimensional Median is often used to get a more representative sample from multi-dimensional data. For multispectral satellite images - a medoid composite can result in a better output than a simple median composite. The medoid considers all bands jointly and the resulting pixel is always one of the actual observations. This ensures the spectral relationship between the bands is preserved. The method and its advantages are described in the paper [Seasonal Composite Landsat TM/ETM+ Images Using the Medoid](https://www.mdpi.com/2072-4292/5/12/6481).
+
+
+We use the widely adopted variant described in [Implementation of the LandTrendr Algorithm on Google Earth Engine](https://www.mdpi.com/2072-4292/10/5/691). For each pixel, we first compute the per-band median. Then we calculate the distance of each observation from this median and pick the observation that is closest to it. As we only need to find the closest observation, we use the squared Euclidean distance which gives the same result without needing a square root. All the operations are standard XArray reductions over the `time` dimension, so the same code also works on large Dask-backed datasets.
+
+
+```python
+# Convert the Dataset to a DataArray with a 'band' dimension
+stack = ds.to_array('band')
+median = stack.median(dim='time')
+
+# Squared distance of each observation from the median
+# If any band is NaN (cloud-masked), the distance is NaN
+# so that observation will never be selected
+distance = ((stack - median) ** 2).sum(dim='band', skipna=False)
+
+# Select the observation with the minimum distance
+is_medoid = distance == distance.min(dim='time')
+annual_medoid = stack.where(is_medoid).max(dim='time').to_dataset('band')
+annual_medoid
+```
+
+Preview the medoid composite.
+
+
+```python
+fig, ax = plt.subplots(1, 1, figsize=(8, 8))
+
+date_str = f'{year}'
+rgb_da = annual_medoid[['red', 'green', 'blue']].to_array('band')
+rgb_da.plot.imshow(ax=ax, vmin=0, vmax=0.25)
+ax.set_axis_off()
+ax.set_aspect('equal')
+ax.set_title(date_str)
+
+plt.suptitle('Annual Medoid Composite', fontsize=16, y=0)
+plt.tight_layout()
+output_filename = f'preview_medoid_composite_{year}.png'
+output_filepath = os.path.join(output_folder, output_filename)
+plt.savefig(output_filepath, bbox_inches='tight')
+plt.show()
+```
+
+
+    
+![](python-remote-sensing-output/supplement/creating_pixel_composites_files/creating_pixel_composites_52_0.png)
+    
+
+
 #### Geometric Median
 
-The per-band `.median()` picks each band's median independently, so the output pixel can mix reflectance values from different acquisition dates that never actually occurred together in any single scene. Geometric Median calculates the multi-dimensional median cross all bands jointly, so the resulting pixel is spectrally consistent with the real observations. We use the [`xr_geomedian()`](https://github.com/opendatacube/odc-algo) from `odc-algo` to calculate geometric median. Learn more about the algorithm in the paper [High-Dimensional Pixel Composites From Earth Observation Time Series](https://ieeexplore.ieee.org/document/8004469).
+Geometric Median calculates the multi-dimensional median cross all bands jointly, so the resulting pixel is spectrally consistent with the real observations. It is similar to a medoid but it does not impose the constraint that the values must be from the same observation. In practice, a geometric median results in smoother results compared to medoid and is preferred for creating annual cloud-free composites by several large projects like [Digital Earth Australia](https://knowledge.dea.ga.gov.au/notebooks/How_to_guides/Generating_geomedian_composites/). Learn more about the algorithm and its advantages in the paper [High-Dimensional Pixel Composites From Earth Observation Time Series](https://ieeexplore.ieee.org/document/8004469).
+
+We use the [`xr_geomedian()`](https://github.com/opendatacube/odc-algo) from `odc-algo` to calculate geometric median.
+
+> Note: `xr_geomedian()` requires `odc-algo` version 1.2.2 or higher, which uses the [geomad](https://github.com/GeoscienceAustralia/geomad) package. This works fine in Colab, but if you get an error when running this cell on a local machine, upgrade the package by running `pip install "odc-algo>=1.2.2"` in your environment.
 
 
 ```python
@@ -442,7 +498,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/supplement/creating_pixel_composites_files/creating_pixel_composites_52_0.png)
+![](python-remote-sensing-output/supplement/creating_pixel_composites_files/creating_pixel_composites_56_0.png)
     
 
 
