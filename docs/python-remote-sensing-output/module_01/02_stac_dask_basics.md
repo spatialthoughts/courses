@@ -68,6 +68,8 @@ if environment == 'colab':
     print(output.eval_js(f'google.colab.kernel.proxyPort({port_to_expose})'))
 ```
 
+ > If the link shows a blank page or an authentication error, your browser is probably blocking third-party cookies (the default in Safari, Brave, and Firefox strict mode). Allow cookies for `colab.research.google.com` and `googleusercontent.com`, or open the notebook in Google Chrome.
+
 ### Spatio Temporal Asset Catalog (STAC)
 
 Spatio Temporal Asset Catalog (STAC) is an open standard for specifying and querying geospatial data. Data provider can share catalogs of satellite imagery ,climate datasets, LIDAR data, vector data etc. and specify asset metadata according to the STAC specifications. All STAC catalogs can be queried to find matching assets by time, location or metadata.
@@ -337,7 +339,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/module_01/02_stac_dask_basics_files/02_stac_dask_basics_61_0.png)
+![](python-remote-sensing-output/module_01/02_stac_dask_basics_files/02_stac_dask_basics_62_0.png)
     
 
 
@@ -358,7 +360,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/module_01/02_stac_dask_basics_files/02_stac_dask_basics_63_0.png)
+![](python-remote-sensing-output/module_01/02_stac_dask_basics_files/02_stac_dask_basics_64_0.png)
     
 
 
