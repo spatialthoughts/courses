@@ -68,7 +68,7 @@ if environment == 'colab':
     print(output.eval_js(f'google.colab.kernel.proxyPort({port_to_expose})'))
 ```
 
- > If the link shows a blank page or an authentication error, your browser is probably blocking third-party cookies (the default in Safari, Brave, and Firefox strict mode). Allow cookies for `colab.research.google.com` and `googleusercontent.com`, or open the notebook in Google Chrome.
+ > If the link shows a blank page or an authentication error, your browser is probably blocking third-party cookies (the default in Safari, Brave, and Firefox strict mode). Allow cookies for `colab.dev`, or open the notebook in Google Chrome.
 
 ### Spatio Temporal Asset Catalog (STAC)
 
