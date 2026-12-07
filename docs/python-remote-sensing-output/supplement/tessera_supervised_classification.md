@@ -4,10 +4,7 @@ Embeddings are a way to compress large amounts of information into a smaller set
 
 [TESSERA](https://github.com/ucam-eo/geotessera) is an open foundation model for Earth observation that learns such embeddings from satellite yearly time-series of Sentinel-1 and Sentinel-2 satellite imagery. The resulting embeddings are produced at 10m resolution have 128-dimensions. They represent the pixel's full annual history and can be directly used for downstream tasks. Here we use the precomputed embeddings as input features for supervised land cover classification with a set of labeled Ground Control Points (GCPs).
 
-This notebook uses the [`geotessera`](https://geotessera.readthedocs.io/en/latest/index.html) package for querying and fetching the embeddings. 
-
-> As of July 2026, effort is underway to release these embeddings in a standard cloud-native format, and [processing is underway](https://github.com/ucam-eo/geotessera/issues/303) for them to be released on Source Cooperative. This notebook will be updated to use the cloud-native embeddings once they are available.
-
+The embeddings are available as a cloud-native [Zarr](https://zarr.dev/) store hosted by [dClimate](https://github.com/dClimate/tessera-embeddings). We stream only the pixels covering our region of interest and process them lazily in chunks using XArray and Dask, without downloading entire tiles.
 
 ### Setup
 
@@ -55,7 +52,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 
 ```python
 if environment in ['colab', 'colab_enterprise']:
-    !pip install rioxarray scikit-learn geotessera
+    !pip install rioxarray scikit-learn icechunk numcodecs[pcodec] dask[distributed]
 ```
 
 Import all required libraries. Make sure to import everything at the beginning as certain Xarray extensions are activated on import and registers certain accesors, like `.rio` and `.odc` for Xarray objects.
@@ -63,6 +60,7 @@ Import all required libraries. Make sure to import everything at the beginning a
 
 ```python
 import geopandas as gpd
+import icechunk
 import matplotlib.colors as mcolors
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
@@ -70,13 +68,27 @@ import numpy as np
 import os
 import rasterio
 import rioxarray as rxr
-import tempfile
 import xarray as xr
-from geotessera import GeoTessera
 from sklearn.neighbors import KNeighborsClassifier
-from rasterio.merge import merge
-from rasterio.warp import calculate_default_transform, reproject, Resampling
+```
 
+Setup a local Dask cluster. This distributes the computation across multiple workers on your computer.
+
+
+```python
+from dask.distributed import Client
+client = Client()  # set up local cluster on the machine
+client
+```
+
+If you are running this notebook in Colab, you will need to create and use a proxy URL to see the dashboard running on the local server.
+
+
+```python
+if environment == 'colab':
+    from google.colab import output
+    port_to_expose = 8787  # This is the default port for Dask dashboard
+    print(output.eval_js(f'google.colab.kernel.proxyPort({port_to_expose})'))
 ```
 
 ### Load Area of Interest
@@ -166,58 +178,131 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/supplement/tessera_supervised_classification_files/tessera_supervised_classification_16_0.png)
+![](python-remote-sensing-output/supplement/tessera_supervised_classification_files/tessera_supervised_classification_20_0.png)
     
 
 
 ### Load TESSERA Embeddings
 
-We take the bounding box of our area of interest in geographic coordinates (longitude/latitude). GeoTessera uses this to work out which embedding tiles cover the region.
+The global TESSERA embeddings are stored in an [Icechunk](https://icechunk.io/) repository - a transactional storage engine for Zarr. The repository contains one Zarr group per UTM zone (e.g. `43N` or `17S`), with all years of embeddings for that zone in its native UTM projection.
+
+We first find the UTM zone for our AOI using GeoPandas' [`estimate_utm_crs()`](https://geopandas.org/en/stable/docs/reference/api/geopandas.GeoDataFrame.estimate_utm_crs.html) and build the group name from its EPSG code. WGS 84 UTM zones have codes `326xx` for the northern and `327xx` for the southern hemisphere, where `xx` is the zone number.
 
 
 ```python
-# (min_lon, min_lat, max_lon, max_lat) in EPSG:4326
-bbox = geometry.bounds
-bbox
+utm_crs = aoi_gdf.estimate_utm_crs()
+epsg = utm_crs.to_epsg()
+zone_number = epsg % 100
+hemisphere = 'N' if epsg < 32700 else 'S'
+zone = f'{zone_number:02d}{hemisphere}'
+print(f'{utm_crs.name} -> Zarr group: {zone}')
 ```
 
-We use the `geotessera` package to work with TESSERA embeddings. Rather than loading a full mosaic covering the whole AOI up front, embeddings are fetched only as needed — sparsely, at training points, and tile-by-tile when classifying.
+> Note: This notebook loads embeddings from a single UTM zone. If your AOI crosses a UTM zone boundary, load each zone separately and reproject them to a common grid before combining.
 
-We initialize a `GeoTessera` client and set the `embeddings_dir` to the `data_folder`. Any tile downloaded will be cached in that folder and whenever it is needed again - it is read back from the local cache instead of being re-downloaded.
+Open the Icechunk repository from the public S3 bucket with anonymous access using [`Repository.open()`](https://icechunk.io/en/latest/reference/#icechunk.Repository.open) and start a [`readonly_session()`](https://icechunk.io/en/latest/reference/#icechunk.Repository.readonly_session) on the `main` branch.
+
+
+```python
+storage = icechunk.s3_storage(
+    bucket='tessera-embeddings',
+    prefix='v1.1/dclimate.icechunk',
+    region='us-west-2',
+    anonymous=True,
+)
+repo = icechunk.Repository.open(storage)
+session = repo.readonly_session(branch='main')
+```
+
+Open the group for our UTM zone with [`xarray.open_zarr()`](https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html). A zone covers a very large area and is stored in millions of chunks. We set `chunks=None` so XArray opens the data lazily *without* creating a Dask array for the entire zone. No embedding values are read at this stage. We create the Dask chunks after subsetting to our region.
+
+
+```python
+ds = xr.open_zarr(
+    session.store,
+    group=zone,
+    consolidated=False,
+    decode_coords='all',
+    chunks=None,
+)
+ds
+```
+
+Select the embeddings for our region and year with [`.sel()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.sel.html). The data is in the zone's UTM CRS (stored in the `crs` attribute), so we reproject the AOI to it and select its bounding box using the `northing` and `easting` coordinates. Northing values decrease from top to bottom, so that slice goes from `maxy` to `miny`.
+
+We also rename the dimensions to `y` and `x` and set the CRS with `rio.write_crs()` so the result works with `rioxarray`.
 
 
 ```python
 year = 2023
-gt = GeoTessera(embeddings_dir=data_folder)
+
+aoi_gdf_utm = aoi_gdf.to_crs(ds.attrs['crs'])
+minx, miny, maxx, maxy = aoi_gdf_utm.total_bounds
+
+subset = ds[['embeddings', 'scales']].sel(
+    time=f'{year}-01-01',
+    northing=slice(maxy, miny),
+    easting=slice(minx, maxx),
+)
+subset = subset.rename({'northing': 'y', 'easting': 'x'})
+subset = subset.rio.write_crs(ds.attrs['crs'])
+subset
+```
+
+Convert the subset to Dask arrays with explicit chunk sizes using [`.chunk()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.chunk.html). A 512x512 chunk with 128 bands is 128 MB once converted to 32-bit floats. The `band` dimension must be in a single chunk, since the models need all 128 values for every pixel.
+
+
+```python
+subset = subset.chunk({'y': 512, 'x': 512, 'band': -1})
+```
+
+The embeddings are saved as 8-bit integers with a per-pixel `scales` value to save space. Multiplying the two gives the original 32-bit floating point values. Pixels without embeddings have a `NaN` scale, so they become `NaN`. We also move the `band` dimension to the front to get the `(band, y, x)` order used by `rioxarray`.
+
+
+```python
+embeddings_da = subset['embeddings'] * subset['scales']
+embeddings_da = embeddings_da.transpose('band', 'y', 'x').rename('embeddings')
+embeddings_da
 ```
 
 ### Extract Embeddings at Training Samples
 
-To extract embedding values at the training points, we use GeoTessera's own `sample_embeddings_at_points()` rather than fetching the full mosaic just to index a handful of scattered locations out of it. It groups the points by which tile they fall into and reads values directly from just those tiles.
+We reproject the GCP coordinates from WGS84 to the embeddings CRS, then use vectorized XArray selection to read the embedding values at each training point. Only the chunks containing the training points are read.
 
 
 ```python
-# Sample embeddings directly at the GCP locations. gcp_gdf is
-# already in WGS84, which is what sample_embeddings_at_points()
-# expects, so it can be passed straight in.
-gcp_embeddings_arr = gt.sample_embeddings_at_points(gcp_gdf, year=year)  # (n_points, 128)
-gcp_embeddings_arr
+gcp_gdf_reprojected = gcp_gdf.to_crs(embeddings_da.rio.crs)
+x_coords = gcp_gdf_reprojected.geometry.x.values
+y_coords = gcp_gdf_reprojected.geometry.y.values
 ```
 
-Wrap the sampled values in an `xarray.DataArray` with the `landcover` label attached to each point, so the rest of the notebook (training the classifier below) can use it consistently.
+Extract the pixel values.
 
 
 ```python
-gcp_embeddings = xr.DataArray(
-    gcp_embeddings_arr.T,  # (128, n_points) -> dims ('band', 'gcp_id')
-    dims=('band', 'gcp_id'),
-    coords={
-        'band': np.arange(gcp_embeddings_arr.shape[1]),
-        'landcover': ('gcp_id', gcp_gdf['landcover'].values),
-    },
-    name='embeddings',
+gcp_embeddings = embeddings_da.sel(
+    x=xr.DataArray(x_coords, dims='gcp_id'),
+    y=xr.DataArray(y_coords, dims='gcp_id'),
+    method='nearest'
 )
 gcp_embeddings
+```
+
+We also need to have the `landcover` class values at each extraced sample for training the model.
+
+
+```python
+# Add landcover labels as a coordinate to the extracted embeddings
+gcp_embeddings = gcp_embeddings.assign_coords(
+    landcover=('gcp_id', gcp_gdf_reprojected['landcover'].values)
+)
+gcp_embeddings
+```
+
+
+```python
+%%time
+gcp_embeddings = gcp_embeddings.compute()
 ```
 
 ### Train a Classifier
@@ -240,109 +325,39 @@ classifier.fit(X, y)
 
 ### Classify the Image
 
-We now run the model to predict the class tile by tile. For every TESSERA tile covering the AOI, we fetch its embeddings with `gt.fetch_embedding()`, classify it in batches to keep the kNN distance-matrix memory bounded, and write the result straight to disk. At any point in the loop only a single tile's embeddings are in memory.
+We apply the trained classifier to every pixel using [`xarray.apply_ufunc`](https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html). It lets us wrap any function that works on NumPy arrays, here scikit-learn's `predict`, and run it over a labeled, Dask-backed `DataArray`.
 
 
 ```python
-def classify_pixels(pixels, valid, classifier, batch_size=50_000):
-    predicted = np.full(pixels.shape[0], np.nan, dtype=np.float32)
-    valid_indices = np.where(valid)[0]
-    for start in range(0, len(valid_indices), batch_size):
-        batch_idx = valid_indices[start:start + batch_size]
-        predicted[batch_idx] = classifier.predict(pixels[batch_idx]).astype(np.float32)
-    return predicted
+def predict_pixels(block, model):
+    # block: (y, x, band) - apply_ufunc moves the core dim 'band' to the end
+    *spatial_shape, n_bands = block.shape
+    pixels = block.reshape(-1, n_bands).astype(np.float64)  # (n_pixels, bands)
+    valid = ~np.isnan(pixels).any(axis=1)
+    result = np.full(pixels.shape[0], np.nan)
+    if valid.any():
+        result[valid] = model.predict(pixels[valid]).astype(float)
+    return result.reshape(spatial_shape)
+
+classified = xr.apply_ufunc(
+    predict_pixels,
+    embeddings_da,
+    input_core_dims=[['band']],
+    kwargs={'model': classifier},
+    dask='parallelized',
+    output_dtypes=[np.float64],
+).rename('landcover')
+classified
+```
 
 
-tiles_to_fetch = gt.registry.load_blocks_for_region(bbox, year)
-print(f'{len(tiles_to_fetch)} tiles to classify')
-
-with tempfile.TemporaryDirectory() as tile_dir:
-    tile_paths = []
-
-    for year_val, tile_lon, tile_lat in tiles_to_fetch:
-        embedding, tile_crs, tile_transform = gt.fetch_embedding(tile_lon, tile_lat, year_val)
-        h, w, bands = embedding.shape
-        pixels = embedding.reshape(-1, bands)
-        valid = ~np.isnan(pixels).any(axis=1)
-        predicted = classify_pixels(pixels, valid, classifier).reshape(h, w)
-
-        tile_path = os.path.join(tile_dir, f'tile_{tile_lon:.2f}_{tile_lat:.2f}.tif')
-        tile_profile = {
-            'driver': 'GTiff', 'height': h, 'width': w, 'count': 1,
-            'dtype': 'float32', 'crs': tile_crs, 'transform': tile_transform,
-            'nodata': np.nan, 'compress': 'deflate',
-        }
-        with rasterio.open(tile_path, 'w', **tile_profile) as dst:
-            dst.write(predicted, 1)
-        tile_paths.append(tile_path)
-        del embedding, pixels, predicted
-
-    print(f'Classified {len(tile_paths)} tiles')
-
-    # Merge tiles into a mosaic. rasterio.merge() assumes every input shares
-    # one CRS — it does not reproject. TESSERA tiles for a small AOI are
-    # normally all in the same UTM zone, but if the AOI happened to straddle
-    # a zone boundary, merging mismatched-CRS tiles directly would silently
-    # misalign the mosaic. Before merging, we check each tile's CRS and
-    # reproject only the ones that don't match the majority CRS.
-    tile_crs_list = [rasterio.open(p).crs for p in tile_paths]
-    target_crs = max(set(tile_crs_list), key=tile_crs_list.count)
-
-    if len(set(tile_crs_list)) > 1:
-        print(f'Tiles span {len(set(tile_crs_list))} distinct CRS; reprojecting outliers to {target_crs}')
-
-    normalized_paths = []
-    for path, crs in zip(tile_paths, tile_crs_list):
-        if crs == target_crs:
-            normalized_paths.append(path)
-            continue
-        reproj_path = path.replace('.tif', '_reproj.tif')
-        with rasterio.open(path) as src:
-            transform, width, height = calculate_default_transform(
-                src.crs, target_crs, src.width, src.height, *src.bounds)
-            profile = src.profile.copy()
-            profile.update(crs=target_crs, transform=transform, width=width, height=height)
-            with rasterio.open(reproj_path, 'w', **profile) as dst:
-                reproject(
-                    source=rasterio.band(src, 1),
-                    destination=rasterio.band(dst, 1),
-                    src_transform=src.transform, src_crs=src.crs,
-                    dst_transform=transform, dst_crs=target_crs,
-                    resampling=Resampling.nearest)
-        normalized_paths.append(reproj_path)
-
-    src_files = [rasterio.open(p) for p in normalized_paths]
-    mosaic, out_transform = merge(src_files)
-
-    out_profile = src_files[0].profile.copy()
-    out_profile.update({
-        'height': mosaic.shape[1],
-        'width': mosaic.shape[2],
-        'transform': out_transform,
-    })
-
-    raw_output_path = os.path.join(output_folder, 'classification_embeddings.tif')
-    with rasterio.open(raw_output_path, 'w', **out_profile) as dst:
-        dst.write(mosaic)
-
-    for src in src_files:
-        src.close()
-
-print(f'Wrote {raw_output_path}')
-
+```python
+%%time
+# Compute the predicted landcover map
+classified = classified.compute()
 ```
 
 ### Visualize the Classification
-
-Read the classified image and visualze it.
-
-
-```python
-classified = rxr.open_rasterio(raw_output_path)
-classified = classified.squeeze('band', drop=True)
-classified.name = 'landcover'
-classified
-```
 
 
 ```python
@@ -378,7 +393,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/supplement/tessera_supervised_classification_files/tessera_supervised_classification_36_0.png)
+![](python-remote-sensing-output/supplement/tessera_supervised_classification_files/tessera_supervised_classification_51_0.png)
     
 
 

@@ -1,11 +1,10 @@
 ### Overview
 
-[TESSERA](https://github.com/ucam-eo/geotessera) is an open foundation model for Earth observation that learns such embeddings from satellite yearly time-series of Sentinel-1 and Sentinel-2 satellite imagery. The resulting embeddings are produced at 10m resolution have 128-dimensions. They represent the pixel's full annual history and can be directly used for downstream tasks. Here we use the precomputed embeddings as input features for unsupervised classification task. 
+[TESSERA](https://github.com/ucam-eo/geotessera) is an open foundation model for Earth observation that learns such embeddings from satellite yearly time-series of Sentinel-1 and Sentinel-2 satellite imagery. The resulting embeddings are produced at 10m resolution have 128-dimensions. They represent the pixel's full annual history and can be directly used for downstream tasks. Here we use the precomputed embeddings as input features for unsupervised classification task.
+
+The embeddings are available as a cloud-native [Zarr](https://zarr.dev/) store hosted by [dClimate](https://github.com/dClimate/tessera-embeddings). We stream only the pixels covering our region of interest and process them lazily in chunks using XArray and Dask, without downloading entire tiles.
 
 Instead of using all the 128-bands, we first use Uniform Manifold Approximation and Projection (UMAP) to reduce the dimensions to 3. We train a [Parametric UMAP](https://umap-learn.readthedocs.io/en/latest/transform_landmarked_pumap.html) model on a subset of the input pixels and apply it on the entire dataset. Once we have the representation of the original embeddings in a 3-dimensional space, we apply a clustering model and apply the [WaterDetect algorithm](https://courses.spatialthoughts.com/python-remote-sensing.html#unsupervised-classification) to automatically detect the water cluster.
-
-> As of July 2026, effort is underway to release these embeddings in a standard cloud-native format, and [processing is underway](https://github.com/ucam-eo/geotessera/issues/303) for them to be released on Source Cooperative. This notebook will be updated to use the cloud-native embeddings once they are available.
-
 
 ### Setup
 
@@ -56,15 +55,15 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 %%capture
 if environment in ['colab', 'colab_enterprise']:
     !pip install rioxarray dask['distributed'] scikit-learn \
-      geotessera umap-learn tensorflow
+      icechunk numcodecs[pcodec] umap-learn tensorflow
 ```
 
 Import all required libraries. Make sure to import everything at the beginning as certain Xarray extensions are activated on import and registers certain accesors, like `.rio` and `.odc` for Xarray objects.
 
 
 ```python
-import dask.array as da
 import geopandas as gpd
+import icechunk
 import matplotlib.colors as mcolors
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
@@ -72,14 +71,29 @@ import numpy as np
 import os
 import rasterio
 import rioxarray as rxr
-import tempfile
-from rasterio.merge import merge
-from rasterio.warp import calculate_default_transform, reproject, Resampling
-from umap.parametric_umap import ParametricUMAP
 import xarray as xr
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
-from geotessera.core import GeoTessera
+from umap.parametric_umap import ParametricUMAP
+```
+
+Setup a local Dask cluster. This distributes the computation across multiple workers on your computer.
+
+
+```python
+from dask.distributed import Client
+client = Client()  # set up local cluster on the machine
+client
+```
+
+If you are running this notebook in Colab, you will need to create and use a proxy URL to see the dashboard running on the local server.
+
+
+```python
+if environment == 'colab':
+    from google.colab import output
+    port_to_expose = 8787  # This is the default port for Dask dashboard
+    print(output.eval_js(f'google.colab.kernel.proxyPort({port_to_expose})'))
 ```
 
 ### Load Multiband Composite
@@ -129,57 +143,120 @@ geometry
 
 ### Load TESSERA Embeddings
 
+The global TESSERA embeddings are stored in an [Icechunk](https://icechunk.io/) repository - a transactional storage engine for Zarr. The repository contains one Zarr group per UTM zone (e.g. `43N` or `17S`), with all years of embeddings for that zone in its native UTM projection.
 
-We take the bounding box of our area of interest in geographic coordinates (longitude/latitude). GeoTessera uses this to work out which embedding tiles cover the region.
+We first find the UTM zone for our AOI using GeoPandas' [`estimate_utm_crs()`](https://geopandas.org/en/stable/docs/reference/api/geopandas.GeoDataFrame.estimate_utm_crs.html) and build the group name from its EPSG code. WGS 84 UTM zones have codes `326xx` for the northern and `327xx` for the southern hemisphere, where `xx` is the zone number.
 
 
 ```python
-# (min_lon, min_lat, max_lon, max_lat) in EPSG:4326
-bbox = geometry.bounds
-bbox
+utm_crs = aoi_gdf.estimate_utm_crs()
+epsg = utm_crs.to_epsg()
+zone_number = epsg % 100
+hemisphere = 'N' if epsg < 32700 else 'S'
+zone = f'{zone_number:02d}{hemisphere}'
+print(f'{utm_crs.name} -> Zarr group: {zone}')
 ```
 
-We use the `geotessera` package to work with TESSERA embeddings. Rather than loading a full mosaic covering the whole AOI up front, embeddings are fetched tile-by-tile to avoid running out of memory.
+> Note: This notebook loads embeddings from a single UTM zone. If your AOI crosses a UTM zone boundary, load each zone separately and reproject them to a common grid before combining.
 
-We initialize a `GeoTessera` client and set the `embeddings_dir` to the `data_folder`. Any tile downloaded will be cached in that folder and whenever it is needed again - it is read back from the local cache instead of being re-downloaded.
+Open the Icechunk repository from the public S3 bucket with anonymous access using [`Repository.open()`](https://icechunk.io/en/latest/reference/#icechunk.Repository.open) and start a [`readonly_session()`](https://icechunk.io/en/latest/reference/#icechunk.Repository.readonly_session) on the `main` branch.
+
+
+```python
+storage = icechunk.s3_storage(
+    bucket='tessera-embeddings',
+    prefix='v1.1/dclimate.icechunk',
+    region='us-west-2',
+    anonymous=True,
+)
+repo = icechunk.Repository.open(storage)
+session = repo.readonly_session(branch='main')
+```
+
+Open the group for our UTM zone with [`xarray.open_zarr()`](https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html). A zone covers a very large area and is stored in millions of chunks. We set `chunks=None` so XArray opens the data lazily *without* creating a Dask array for the entire zone. No embedding values are read at this stage. We create the Dask chunks after subsetting to our region.
+
+
+```python
+ds = xr.open_zarr(
+    session.store,
+    group=zone,
+    consolidated=False,
+    decode_coords='all',
+    chunks=None,
+)
+ds
+```
+
+Select the embeddings for our region and year with [`.sel()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.sel.html). The data is in the zone's UTM CRS (stored in the `crs` attribute), so we reproject the AOI to it and select its bounding box using the `northing` and `easting` coordinates. Northing values decrease from top to bottom, so that slice goes from `maxy` to `miny`.
+
+We also rename the dimensions to `y` and `x` and set the CRS with `rio.write_crs()` so the result works with `rioxarray`.
 
 
 ```python
 year = 2023
-gt = GeoTessera(embeddings_dir=data_folder)
+
+aoi_gdf_utm = aoi_gdf.to_crs(ds.attrs['crs'])
+minx, miny, maxx, maxy = aoi_gdf_utm.total_bounds
+
+subset = ds[['embeddings', 'scales']].sel(
+    time=f'{year}-01-01',
+    northing=slice(maxy, miny),
+    easting=slice(minx, maxx),
+)
+subset = subset.rename({'northing': 'y', 'easting': 'x'})
+subset = subset.rio.write_crs(ds.attrs['crs'])
+subset
 ```
 
-We use the `load_blocks_for_region()` function to find all intersecting tiles.
+Convert the subset to Dask arrays with explicit chunk sizes using [`.chunk()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.chunk.html). A 512x512 chunk with 128 bands is 128 MB once converted to 32-bit floats. The `band` dimension must be in a single chunk, since the models need all 128 values for every pixel.
 
 
 ```python
-tiles_to_fetch = gt.registry.load_blocks_for_region(bbox, year)
-tiles_to_fetch
+subset = subset.chunk({'y': 512, 'x': 512, 'band': -1})
+```
+
+The embeddings are saved as 8-bit integers with a per-pixel `scales` value to save space. Multiplying the two gives the original 32-bit floating point values. Pixels without embeddings have a `NaN` scale, so they become `NaN`. We also move the `band` dimension to the front to get the `(band, y, x)` order used by `rioxarray`.
+
+
+```python
+embeddings_da = subset['embeddings'] * subset['scales']
+embeddings_da = embeddings_da.transpose('band', 'y', 'x').rename('embeddings')
+embeddings_da
 ```
 
 ### Reduce Dimensionality with UMAP
 
 TESSERA embeddings have 128 dimensions. We reduce them to 3 dimensions with UMAP before clustering, standardizing first with scikit-learn's [StandardScaler](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html) since UMAP relies on distances between points.
 
-Sample a small subset of pixels from each tile to train the dimensionality reduction and clustering models. This will download the tiles locally and cache them for subsequent use.
+First, we draw a random sample of pixels to train the dimensionality reduction and clustering models.
+
+
+```python
+sample_size = 5000
+
+# Stack spatial dims into a single point dimension
+stacked = embeddings_da.stack(point=['y', 'x'])
+
+# Oversample to account for NaN pixels at the data boundary
+random_generator = np.random.default_rng(seed=42)
+random_indices = random_generator.choice(
+    len(stacked.point), size=sample_size * 2, replace=False)
+random_pixels = stacked.isel(point=random_indices)
+```
 
 
 ```python
 %%time
-sample_rate = 0.0005  # 0.05% of pixels per tile
+random_pixels = random_pixels.compute()
+```
 
-sampled_pixels = []
-for year_val, tile_lon, tile_lat in tiles_to_fetch:
-    embedding_tile, _, _ = gt.fetch_embedding(tile_lon, tile_lat, year_val)
-    data_reshaped = embedding_tile.reshape(-1, embedding_tile.shape[-1])
-    valid_data = data_reshaped[~np.isnan(data_reshaped).any(axis=1)]
+Scikit-Learn requires a 2D array of values. We transform the extracted random subset into an array of shape `(n_pixels, 128)`. We then remove the null values and get our training set.
 
-    n_samples = int(len(valid_data) * sample_rate)
-    indices = np.random.choice(len(valid_data), size=n_samples, replace=False)
-    sampled_pixels.append(valid_data[indices])
 
-sample = np.vstack(sampled_pixels)
-print(f'Sampled {len(sample)} pixels from {len(tiles_to_fetch)} tiles')
+```python
+transposed = random_pixels.T.astype(np.float64)  # (n, 128)
+valid = ~np.isnan(transposed).any(axis=1)
+sample = transposed[valid][:sample_size]
 sample
 ```
 
@@ -211,118 +288,114 @@ sample_reduced = reducer.fit_transform(sample_scaled)
 sample_reduced
 ```
 
-### Fetch Tiles and Apply UMAP Projection
+Apply the trained scaler and UMAP model to all pixels using [`xarray.apply_ufunc`](https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html). It lets us wrap any function that works on NumPy arrays and run it over a labeled, Dask-backed `DataArray`.
 
-For every TESSERA tile covering the AOI, fetch the raw embeddings and apply the trained scaler and Parametric UMAP model to reduce each tile to 3 bands, writing the result straight to disk as we go. At any point in the loop only a single tile's embeddings are in memory.
+`input_core_dims=[['band']]` tells XArray that our function operates along the `band` dimension, so `reduce_pixels` receives one `(y, x, band)` block at a time. The function replaces the 128 bands with 3 UMAP components, so we declare the new dimension with `output_core_dims=[['component']]` and give its size in `output_sizes`.
+
+Parametric UMAP learns a small neural network, called the *encoder*, that maps the 128 embedding values to the 3 UMAP components. Dask needs to send the function arguments to each worker, and the full `ParametricUMAP` object cannot be serialized, so we pass only the trained `reducer.encoder` and call its `predict()` method.
 
 
 ```python
-umap_bands_path = os.path.join(output_folder, 'umap_bands.tif')
+def reduce_pixels(block, scaler, encoder, n_components):
+    # block: (y, x, band) - apply_ufunc moves the core dim 'band' to the end
+    *spatial_shape, n_bands = block.shape
+    pixels = block.reshape(-1, n_bands)  # (n_pixels, bands)
+    valid = ~np.isnan(pixels).any(axis=1)
+    result = np.full((pixels.shape[0], n_components), np.nan, dtype='float32')
+    if valid.any():
+        result[valid] = encoder.predict(
+            scaler.transform(pixels[valid]), batch_size=4096, verbose=0)
+    return result.reshape(*spatial_shape, n_components)
 
-with tempfile.TemporaryDirectory() as tile_dir:
-    tile_paths = []
+umap_da = xr.apply_ufunc(
+    reduce_pixels,
+    embeddings_da,
+    input_core_dims=[['band']],
+    output_core_dims=[['component']],
+    kwargs={
+        'scaler': scaler,
+        'encoder': reducer.encoder,
+        'n_components': umap_n_components
+    },
+    dask='parallelized',
+    output_dtypes=[np.float32],
+    dask_gufunc_kwargs={'output_sizes': {'component': umap_n_components}},
+).rename('umap')
 
-    for year_val, tile_lon, tile_lat in tiles_to_fetch:
-        print(f'Fetching {tile_lon}, {tile_lat}')
-        embedding_tile, tile_crs, tile_transform = gt.fetch_embedding(tile_lon, tile_lat, year_val)
+umap_da
+```
 
-        # embedding shape: (height, width, 128)
-        height, width, channels = embedding_tile.shape
-        data_reshaped = embedding_tile.reshape(-1, channels)
+### Train a Clusterer
 
-        # Remove NaN/invalid values
-        valid_mask = ~np.isnan(data_reshaped).any(axis=1)
-        valid_data = data_reshaped[valid_mask]
+Here we use scikit-learn's [KMeans](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html) with a fixed `n_clusters`. We train it on the UMAP-reduced sample. Adjust this value if water bodies are split across multiple clusters or merged with other land cover types.
 
-        reduced = np.full((height * width, umap_n_components), np.nan, dtype='float32')
-        if valid_data.size > 0:
-            # UMAP-reduce once; the mosaicked result is reused later for both
-            # the RGB visualization and the clustering step
-            print(f'Transforming {tile_lon}, {tile_lat}')
 
-            reduced[valid_mask] = reducer.transform(scaler.transform(valid_data))
+```python
+n_clusters = 6
 
-        # Reshape back to the tile's spatial grid, bands first
-        reduced = reduced.reshape(height, width, umap_n_components).transpose(2, 0, 1)
+model = KMeans(n_clusters=n_clusters, random_state=42, n_init='auto')
+model.fit(sample_reduced.astype(np.float64))
+print(f'Trained KMeans with {n_clusters} clusters')
+```
 
-        tile_path = os.path.join(tile_dir, f'tile_{tile_lon:.2f}_{tile_lat:.2f}.tif')
-        tile_profile = {
-            'driver': 'GTiff', 'height': height, 'width': width, 'count': umap_n_components,
-            'dtype': 'float32', 'crs': tile_crs, 'transform': tile_transform,
-            'nodata': np.nan, 'compress': 'deflate',
-        }
-        with rasterio.open(tile_path, 'w', **tile_profile) as dst:
-            dst.write(reduced)
-        tile_paths.append(tile_path)
+Apply the trained clusterer to the UMAP bands, again using `xarray.apply_ufunc`. This time the function operates along the `component` dimension and returns a single cluster label for each pixel.
 
-    print(f'Wrote {len(tile_paths)} UMAP-transformed tiles')
 
-    # rasterio.merge() assumes every input shares one CRS — it does not reproject.
-    # TESSERA tiles for a small AOI are normally all in the same UTM zone, but if
-    # the AOI happened to straddle a zone boundary, merging mismatched-CRS tiles
-    # directly would silently misalign the mosaic. Before merging, we check each
-    # tile's CRS and reproject only the ones that don't match the majority CRS.
-    tile_crs_list = [rasterio.open(p).crs for p in tile_paths]
-    target_crs = max(set(tile_crs_list), key=tile_crs_list.count)
+```python
+def predict_pixels(block, model):
+    # block: (y, x, component) - apply_ufunc moves the core dim to the end
+    *spatial_shape, n_bands = block.shape
+    pixels = block.reshape(-1, n_bands).astype(np.float64)  # (n_pixels, bands)
+    valid = ~np.isnan(pixels).any(axis=1)
+    result = np.full(pixels.shape[0], np.nan)
+    if valid.any():
+        result[valid] = model.predict(pixels[valid]).astype(float)
+    return result.reshape(spatial_shape)
 
-    if len(set(tile_crs_list)) > 1:
-        print(f'Tiles span {len(set(tile_crs_list))} distinct CRS; reprojecting outliers to {target_crs}')
+clustered = xr.apply_ufunc(
+    predict_pixels,
+    umap_da,
+    input_core_dims=[['component']],
+    kwargs={'model': model},
+    dask='parallelized',
+    output_dtypes=[np.float64],
+).rename('cluster')
 
-    normalized_paths = []
-    for path, crs in zip(tile_paths, tile_crs_list):
-        if crs == target_crs:
-            normalized_paths.append(path)
-            continue
-        reproj_path = path.replace('.tif', '_reproj.tif')
-        with rasterio.open(path) as src:
-            transform, dst_width, dst_height = calculate_default_transform(
-                src.crs, target_crs, src.width, src.height, *src.bounds)
-            profile = src.profile.copy()
-            profile.update(crs=target_crs, transform=transform, width=dst_width, height=dst_height)
-            with rasterio.open(reproj_path, 'w', **profile) as dst:
-                for band in range(1, src.count + 1):
-                    reproject(
-                        source=rasterio.band(src, band),
-                        destination=rasterio.band(dst, band),
-                        src_transform=src.transform, src_crs=src.crs,
-                        dst_transform=transform, dst_crs=target_crs,
-                        # bilinear since these are continuous UMAP components,
-                        # not class labels
-                        resampling=Resampling.bilinear)
-        normalized_paths.append(reproj_path)
+clustered
+```
 
-    src_files = [rasterio.open(p) for p in normalized_paths]
-    mosaic, out_transform = merge(src_files)
+Before we compute the clusters, let's also extract the MNDWI band from the composite. We will need the MNDWI values to identify the water cluster, and the UMAP bands for visualization, so we compute all of them together. We use [`reindex_like()`](https://docs.xarray.dev/en/stable/generated/xarray.DataArray.reindex_like.html) to match the MNDWI pixels to the embeddings grid.
 
-    out_profile = src_files[0].profile.copy()
-    out_profile.update({
-        'driver': 'COG',
-        'height': mosaic.shape[1],
-        'width': mosaic.shape[2],
-        'transform': out_transform,
-    })
 
-    with rasterio.open(umap_bands_path, 'w', **out_profile) as dst:
-        dst.write(mosaic)
+```python
+mndwi_da = composite['mndwi'].reindex_like(clustered, method='nearest')
+stacked = xr.Dataset({
+    'umap': umap_da,
+    'clustered': clustered,
+    'mndwi': mndwi_da
+})
+stacked
+```
 
-    for src in src_files:
-        src.close()
+Run the computation to reduce the embeddings and predict the clusters.
 
-print(f'Wrote {umap_bands_path}')
+
+```python
+%%time
+stacked = stacked.compute()
+```
+
+Clip the results to the AOI.
+
+
+```python
+aoi_gdf_reprojected = aoi_gdf.to_crs(stacked.rio.crs)
+stacked = stacked.rio.clip(aoi_gdf_reprojected.geometry)
 ```
 
 ### Visualize the UMAP RGB Composite
 
-Load the mosaicked UMAP bands and clip to the AOI.
-
-
-```python
-umap_ds = rxr.open_rasterio(umap_bands_path)
-aoi_gdf_reprojected = aoi_gdf.to_crs(umap_ds.rio.crs)
-umap_clipped = umap_ds.rio.clip(aoi_gdf_reprojected.geometry)
-```
-
-Display as a false-color RGB image using the percentile stretch computed from the training sample.
+Display the 3 UMAP components as a false-color RGB image using the percentile stretch computed from the training sample.
 
 
 ```python
@@ -337,7 +410,8 @@ rgb_p_high = np.percentile(sample_reduced, 98, axis=0)
 
 
 ```python
-preview_umap = umap_clipped.rio.reproject(umap_clipped.rio.crs, resolution=100).compute()
+preview_umap = stacked['umap'].transpose('component', 'y', 'x').rio.reproject(
+    stacked.rio.crs, resolution=100)
 
 # Pixels outside the AOI are NaN after clipping. normalize_to_rgb() cannot
 # represent NaN in uint8, so add an alpha band and make those pixels
@@ -356,56 +430,18 @@ preview_rgb_umap = xr.DataArray(
 fig, ax = plt.subplots(1, 1)
 fig.set_size_inches(6, 6)
 preview_rgb_umap.plot.imshow(ax=ax, rgb='band')
-ax.set_title('UMAP RGB Mosaic')
+ax.set_title('UMAP RGB Composite')
 ax.set_axis_off()
 ax.set_aspect('equal')
 plt.tight_layout()
 plt.show()
 ```
 
-    /var/folders/19/9zfvytrj1gbc3sgt0xnm_sdr0000gn/T/ipykernel_53336/2725346385.py:4: RuntimeWarning: invalid value encountered in cast
-      return (scaled * 255).astype('uint8')
-
-
 
     
-![](python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_31_1.png)
+![](python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_52_0.png)
     
 
-
-### Train a Clusterer
-
-Here we use scikit-learn's `KMeans` with a fixed `n_clusters`. Adjust this value if water bodies are split across multiple clusters or merged with other land cover types.
-
-
-```python
-n_clusters = 6
-
-model = KMeans(n_clusters=n_clusters, random_state=42, n_init='auto')
-model.fit(sample_reduced)
-print(f'Trained KMeans with {n_clusters} clusters')
-```
-
-Run the KMeans model on the mosaiced UMAP bands to assign every pixel a cluster label, and write the result to disk.
-
-
-```python
-umap_arr = umap_clipped.compute()
-channels, height, width = umap_arr.shape
-pixels = umap_arr.values.transpose(1, 2, 0).reshape(-1, channels)
-valid_mask = ~np.isnan(pixels).any(axis=1)
-
-clusters_flat = np.full(pixels.shape[0], np.nan, dtype='float32')
-clusters_flat[valid_mask] = model.predict(pixels[valid_mask]).astype('float32')
-
-clusters_da = xr.DataArray(
-    clusters_flat.reshape(height, width),
-    dims=('y', 'x'),
-    coords={'y': umap_clipped.y, 'x': umap_clipped.x},
-    name='clusters',
-).rio.write_crs(umap_clipped.rio.crs).rio.write_nodata(np.nan)
-
-```
 
 Visualize the clusters.
 
@@ -415,8 +451,8 @@ Visualize the clusters.
 rng_colors = np.random.default_rng(0)
 cluster_colors = rng_colors.random((n_clusters, 3))
 cmap_clusters = mcolors.ListedColormap(cluster_colors)
-preview_clusters = clusters_da.rio.reproject(
-    clusters_da.rio.crs, resolution=50)
+preview_clusters = stacked['clustered'].rio.reproject(
+    stacked.rio.crs, resolution=50)
 
 
 fig, ax = plt.subplots(1, 1)
@@ -440,7 +476,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_37_0.png)
+![](python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_54_0.png)
     
 
 
@@ -450,17 +486,11 @@ We compute the mean MNDWI for every cluster. Water bodies have distinctively hig
 
 
 ```python
-mndwi_da = composite['mndwi'].compute()
-mndwi_da
-```
+mndwi = stacked['mndwi']
+clustered = stacked['clustered']
 
-
-```python
-mndwi = mndwi_da.reindex_like(clusters_da, method='nearest')
-
-# Group MNDWI by cluster label and compute mean per cluster, skipping NaN values
-cluster_mndwi_mean = mndwi.groupby(clusters_da).mean(skipna=True)
-cluster_mndwi_mean
+# Group MNDWI by cluster label and compute mean per cluster
+cluster_mndwi_mean = mndwi.groupby(clustered).mean()
 ```
 
 
@@ -468,7 +498,7 @@ cluster_mndwi_mean
 water_cluster = int(cluster_mndwi_mean.idxmax())
 
 print('Mean MNDWI per cluster:')
-for label, value in zip(cluster_mndwi_mean.clusters.values, cluster_mndwi_mean.values):
+for label, value in zip(cluster_mndwi_mean.clustered.values, cluster_mndwi_mean.values):
     marker = ' <-- water' if label == water_cluster else ''
     print(f'  Cluster {int(label)}: {float(value):+.4f}{marker}')
 
@@ -479,10 +509,9 @@ Select all pixels belonging to the water cluster.
 
 
 ```python
-water_mask = (clusters_da == water_cluster).astype('uint8')
+water_mask = (clustered == water_cluster).astype('uint8')
 water_mask = water_mask.rio.write_nodata(0)
 water_mask
-
 ```
 
 ### Visualize Results
@@ -518,7 +547,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_45_0.png)
+![](python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_61_0.png)
     
 
 
@@ -530,7 +559,7 @@ Save the result as a paletted Cloud-Optimized GeoTIFF to the configured output f
 ```python
 clusters_file = f'clusters_{n_clusters}.tif'
 clusters_path = os.path.join(output_folder, clusters_file)
-clusters_da.rio.to_raster(clusters_path, driver='COG')
+clustered.rio.to_raster(clusters_path, driver='COG')
 print(f'Wrote {clusters_path}')
 ```
 
