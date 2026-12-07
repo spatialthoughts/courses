@@ -7454,6 +7454,14 @@ Time-Series</a></li>
 <p>These are meant to be run sequentially. Each generates an output
 which is used in the subsequent notebook. You can start from the first
 notebook below.</p>
+<blockquote>
+<p>Note: We have also provided an alternative workflow in the <a
+href="https://colab.research.google.com/github/spatialthoughts/courses/blob/master/code/python_remote_sensing/projects/ndvi_time_series/03_extract_ndvi_time_series_gee.ipynb"
+target="_blank">03. Extract NDVI Time-Series (GEE)</a> notebook. It
+shows how the same workflow can be run using the Google Earth Engine
+Python API. This finishes faster, but uses paid Earth Engine
+compute.</p>
+</blockquote>
 <div id="extract-field-boundaries" class="section level3">
 <h3>01. Extract Field Boundaries</h3>
 <p><a
@@ -10452,10 +10460,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb613-1"><a 
 <span id="cb613-9"><a href="#cb613-9" tabindex="-1"></a><span class="im">import</span> rioxarray <span class="im">as</span> rxr</span>
 <span id="cb613-10"><a href="#cb613-10" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb613-11"><a href="#cb613-11" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
-<span id="cb613-12"><a href="#cb613-12" tabindex="-1"></a><span class="im">from</span> datetime <span class="im">import</span> datetime</span>
-<span id="cb613-13"><a href="#cb613-13" tabindex="-1"></a><span class="im">from</span> odc <span class="im">import</span> stac</span>
-<span id="cb613-14"><a href="#cb613-14" tabindex="-1"></a><span class="im">from</span> osgeo <span class="im">import</span> gdal</span>
-<span id="cb613-15"><a href="#cb613-15" tabindex="-1"></a><span class="im">from</span> shapely.geometry <span class="im">import</span> box</span></code></pre></div>
+<span id="cb613-12"><a href="#cb613-12" tabindex="-1"></a><span class="im">from</span> odc <span class="im">import</span> stac</span>
+<span id="cb613-13"><a href="#cb613-13" tabindex="-1"></a><span class="im">from</span> osgeo <span class="im">import</span> gdal</span>
+<span id="cb613-14"><a href="#cb613-14" tabindex="-1"></a><span class="im">from</span> shapely.geometry <span class="im">import</span> box</span></code></pre></div>
 <div class="sourceCode" id="cb614"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb614-1"><a href="#cb614-1" tabindex="-1"></a>data_folder <span class="op">=</span> <span class="st">&#39;data&#39;</span></span>
 <span id="cb614-2"><a href="#cb614-2" tabindex="-1"></a>output_folder <span class="op">=</span> <span class="st">&#39;output&#39;</span></span>
@@ -10532,30 +10539,32 @@ imagery.</p>
 <div class="sourceCode" id="cb622"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb622-1"><a href="#cb622-1" tabindex="-1"></a>bbox <span class="op">=</span> geometry.total_bounds</span>
 <span id="cb622-2"><a href="#cb622-2" tabindex="-1"></a>year <span class="op">=</span> <span class="dv">2023</span></span></code></pre></div>
-<p>Search the catalog for matching tiles for the selected year.</p>
+<p>Search the catalog for matching tiles for the selected year. Note
+that there are several different collections. The
+<code>sentinel2-temporal-mosaics</code> collection has calendar-year
+mosaics (January to January). <code>sentinel2-yearly-mosaics-v6</code>
+and <code>sentinel2-yearly-mosaics-v7</code> are newer versions with
+mosaics that run from August to August (v7 starts on 16 August). <a
+href="https://browser.stac.earthgenome.org/">Browse the collections</a>
+to pick the one suited for your time period and region.</p>
 <div class="sourceCode" id="cb623"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb623-1"><a href="#cb623-1" tabindex="-1"></a>search <span class="op">=</span> catalog.search(</span>
-<span id="cb623-2"><a href="#cb623-2" tabindex="-1"></a>    collections<span class="op">=</span>[<span class="st">&#39;sentinel2-temporal-mosaics&#39;</span>],</span>
-<span id="cb623-3"><a href="#cb623-3" tabindex="-1"></a>    bbox<span class="op">=</span>bbox,</span>
-<span id="cb623-4"><a href="#cb623-4" tabindex="-1"></a>    datetime<span class="op">=</span><span class="ss">f&#39;</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">&#39;</span></span>
-<span id="cb623-5"><a href="#cb623-5" tabindex="-1"></a>)</span>
-<span id="cb623-6"><a href="#cb623-6" tabindex="-1"></a>items <span class="op">=</span> search.item_collection()</span>
-<span id="cb623-7"><a href="#cb623-7" tabindex="-1"></a></span>
-<span id="cb623-8"><a href="#cb623-8" tabindex="-1"></a><span class="co"># The annual mosaics have a date range that goes from</span></span>
-<span id="cb623-9"><a href="#cb623-9" tabindex="-1"></a><span class="co"># 1-Jan-{year} to 1-jan-{year+1}</span></span>
-<span id="cb623-10"><a href="#cb623-10" tabindex="-1"></a><span class="co"># This matches items for 2 years in the above query</span></span>
-<span id="cb623-11"><a href="#cb623-11" tabindex="-1"></a><span class="co"># We filter these using the start_datetime and end_datetime</span></span>
-<span id="cb623-12"><a href="#cb623-12" tabindex="-1"></a><span class="co"># properties in the item metadata</span></span>
-<span id="cb623-13"><a href="#cb623-13" tabindex="-1"></a></span>
-<span id="cb623-14"><a href="#cb623-14" tabindex="-1"></a><span class="co"># Create a start and end datetime strings</span></span>
-<span id="cb623-15"><a href="#cb623-15" tabindex="-1"></a>start_date <span class="op">=</span> datetime(year, <span class="dv">1</span>, <span class="dv">1</span>).strftime(<span class="st">&#39;%Y-%m-</span><span class="sc">%d</span><span class="st">T%H:%M:%SZ&#39;</span>)</span>
-<span id="cb623-16"><a href="#cb623-16" tabindex="-1"></a>end_date <span class="op">=</span> datetime(year <span class="op">+</span> <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>).strftime(<span class="st">&#39;%Y-%m-</span><span class="sc">%d</span><span class="st">T%H:%M:%SZ&#39;</span>)</span>
-<span id="cb623-17"><a href="#cb623-17" tabindex="-1"></a></span>
-<span id="cb623-18"><a href="#cb623-18" tabindex="-1"></a>items_filtered <span class="op">=</span> [</span>
-<span id="cb623-19"><a href="#cb623-19" tabindex="-1"></a>    item <span class="cf">for</span> item <span class="kw">in</span> items</span>
-<span id="cb623-20"><a href="#cb623-20" tabindex="-1"></a>    <span class="cf">if</span> item.properties[<span class="st">&#39;start_datetime&#39;</span>] <span class="op">==</span> start_date</span>
-<span id="cb623-21"><a href="#cb623-21" tabindex="-1"></a>    <span class="kw">and</span> item.properties[<span class="st">&#39;end_datetime&#39;</span>] <span class="op">==</span> end_date</span>
-<span id="cb623-22"><a href="#cb623-22" tabindex="-1"></a>]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb623-1"><a href="#cb623-1" tabindex="-1"></a>collection <span class="op">=</span> <span class="st">&#39;sentinel2-temporal-mosaics&#39;</span></span>
+<span id="cb623-2"><a href="#cb623-2" tabindex="-1"></a></span>
+<span id="cb623-3"><a href="#cb623-3" tabindex="-1"></a>search <span class="op">=</span> catalog.search(</span>
+<span id="cb623-4"><a href="#cb623-4" tabindex="-1"></a>    collections<span class="op">=</span>[collection],</span>
+<span id="cb623-5"><a href="#cb623-5" tabindex="-1"></a>    bbox<span class="op">=</span>bbox,</span>
+<span id="cb623-6"><a href="#cb623-6" tabindex="-1"></a>    datetime<span class="op">=</span><span class="ss">f&#39;</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">&#39;</span></span>
+<span id="cb623-7"><a href="#cb623-7" tabindex="-1"></a>)</span>
+<span id="cb623-8"><a href="#cb623-8" tabindex="-1"></a>items <span class="op">=</span> search.item_collection()</span>
+<span id="cb623-9"><a href="#cb623-9" tabindex="-1"></a></span>
+<span id="cb623-10"><a href="#cb623-10" tabindex="-1"></a><span class="co"># Each mosaic covers 12 months, but the start date differs by collection</span></span>
+<span id="cb623-11"><a href="#cb623-11" tabindex="-1"></a><span class="co"># (1-Jan for temporal-mosaics, 1-Aug for v6, 16-Aug for v7).</span></span>
+<span id="cb623-12"><a href="#cb623-12" tabindex="-1"></a><span class="co"># A search for a year also matches mosaics that end in that year,</span></span>
+<span id="cb623-13"><a href="#cb623-13" tabindex="-1"></a><span class="co"># so we keep only the mosaics that start in the selected year.</span></span>
+<span id="cb623-14"><a href="#cb623-14" tabindex="-1"></a>items_filtered <span class="op">=</span> [</span>
+<span id="cb623-15"><a href="#cb623-15" tabindex="-1"></a>    item <span class="cf">for</span> item <span class="kw">in</span> items</span>
+<span id="cb623-16"><a href="#cb623-16" tabindex="-1"></a>    <span class="cf">if</span> item.properties[<span class="st">&#39;start_datetime&#39;</span>].startswith(<span class="bu">str</span>(year))</span>
+<span id="cb623-17"><a href="#cb623-17" tabindex="-1"></a>]</span></code></pre></div>
 </div>
 <div id="load-stac-images-to-xarray-1" class="section level3">
 <h3>Load STAC Images to XArray</h3>
@@ -12031,7 +12040,7 @@ src="python-remote-sensing-output/supplement/glc_fcs30d_landcover_files/glc_fcs3
 class="section level2">
 <h2>Calculating Zonal Stats for Landcover Area</h2>
 <p><a
-href="https://colab.research.google.com/github/spatialthoughts/courses/blob/master/code/python_remote_sensing/supplement/s2_cloudfree_mosaics.ipynb"
+href="https://colab.research.google.com/github/spatialthoughts/courses/blob/master/code/python_remote_sensing/supplement/zonal_histogram.ipynb"
 target="_blank"><img
 src="https://colab.research.google.com/assets/colab-badge.svg"
 alt="Open In Colab" /></a></p>

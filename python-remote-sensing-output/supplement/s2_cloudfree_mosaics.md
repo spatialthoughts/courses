@@ -28,7 +28,6 @@ import pystac_client
 import rioxarray as rxr
 import tempfile
 import xarray as xr
-from datetime import datetime
 from odc import stac
 from osgeo import gdal
 from shapely.geometry import box
@@ -133,31 +132,26 @@ bbox = geometry.total_bounds
 year = 2023
 ```
 
-Search the catalog for matching tiles for the selected year.
+Search the catalog for matching tiles for the selected year. Note that there are several different collections. The `sentinel2-temporal-mosaics` collection has calendar-year mosaics (January to January). `sentinel2-yearly-mosaics-v6` and `sentinel2-yearly-mosaics-v7` are newer versions with mosaics that run from August to August (v7 starts on 16 August). [Browse the collections](https://browser.stac.earthgenome.org/) to pick the one suited for your time period and region.
 
 
 ```python
+collection = 'sentinel2-temporal-mosaics'
+
 search = catalog.search(
-    collections=['sentinel2-temporal-mosaics'],
+    collections=[collection],
     bbox=bbox,
     datetime=f'{year}'
 )
 items = search.item_collection()
 
-# The annual mosaics have a date range that goes from
-# 1-Jan-{year} to 1-jan-{year+1}
-# This matches items for 2 years in the above query
-# We filter these using the start_datetime and end_datetime
-# properties in the item metadata
-
-# Create a start and end datetime strings
-start_date = datetime(year, 1, 1).strftime('%Y-%m-%dT%H:%M:%SZ')
-end_date = datetime(year + 1, 1, 1).strftime('%Y-%m-%dT%H:%M:%SZ')
-
+# Each mosaic covers 12 months, but the start date differs by collection
+# (1-Jan for temporal-mosaics, 1-Aug for v6, 16-Aug for v7).
+# A search for a year also matches mosaics that end in that year,
+# so we keep only the mosaics that start in the selected year.
 items_filtered = [
     item for item in items
-    if item.properties['start_datetime'] == start_date
-    and item.properties['end_datetime'] == end_date
+    if item.properties['start_datetime'].startswith(str(year))
 ]
 ```
 
