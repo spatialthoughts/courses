@@ -59,6 +59,7 @@ Import all required libraries. Make sure to import everything at the beginning a
 
 
 ```python
+import dask.array as da
 import geopandas as gpd
 import matplotlib.colors as mcolors
 import matplotlib.patches as mpatches
@@ -225,34 +226,35 @@ model.predict(np.array([
   ]))
 ```
 
-Apply the trained clusterer to all pixels using [`xarray.apply_ufunc`](https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html). It lets us wrap any function that works on NumPy arrays, here scikit-learn's `predict`, and run it over a labeled, Dask-backed `DataArray`.
-
-The key argument is `input_core_dims=[['band']]`. It tells XArray that our function operates along the `band` dimension. XArray moves `band` to the last axis, so `predict_pixels` receives one `(y, x, band)` tile at a time. The `band` dimension is consumed by the function, so the output has dimensions `(y, x)`. Setting `dask='parallelized'` runs the function on each chunk in parallel.
-
-Unlike `dask.array.map_blocks`, we never leave XArray. The `y` and `x` coordinates and the CRS (stored in the `spatial_ref` coordinate) carry through to the output, so there is no need to rebuild the `DataArray` by hand.
-
-Note that the `band` dimension must be in a single chunk, since the model needs all bands for every pixel. We ensured this earlier with `.chunk({'band': -1, ...})`.
+Apply the trained clusterer to all pixels using [`map_blocks`](https://docs.dask.org/en/stable/generated/dask.array.map_blocks.html).
 
 
 ```python
-def predict_pixels(block, model):
-    # block: (y, x, band) - apply_ufunc moves the core dim 'band' to the end
-    *spatial_shape, n_bands = block.shape
-    pixels = block.reshape(-1, n_bands).astype(np.float64)  # (n_pixels, bands)
+feature_dask = feature_da.data  # (bands, y, x)
+
+def predict_block(block, model):
+    bands, h, w = block.shape
+    pixels = block.reshape(bands, -1).T.astype(float)
     valid = ~np.isnan(pixels).any(axis=1)
-    result = np.full(pixels.shape[0], np.nan)
+    result = np.full(h * w, np.nan)
     if valid.any():
         result[valid] = model.predict(pixels[valid]).astype(float)
-    return result.reshape(spatial_shape)
+    return result.reshape(h, w)
 
-clustered = xr.apply_ufunc(
-    predict_pixels,
-    feature_da,
-    input_core_dims=[['band']],
-    kwargs={'model': model},
-    dask='parallelized',
-    output_dtypes=[np.float64],
-).rename('cluster')
+predicted_2d = da.map_blocks(
+    predict_block,
+    feature_dask,
+    model=model,
+    dtype=np.float64,
+    drop_axis=0,
+)
+
+clustered = xr.DataArray(
+    predicted_2d,
+    coords={'y': composite.y, 'x': composite.x},
+    dims=['y', 'x'],
+    name='cluster'
+).rio.write_crs(composite.rio.crs)
 
 clustered
 ```
@@ -306,6 +308,12 @@ ax.set_aspect('equal')
 plt.tight_layout()
 plt.show()
 ```
+
+
+    
+![](python-remote-sensing-output/module_04/02_unsupervised_classification_mapblocks_files/02_unsupervised_classification_mapblocks_37_0.png)
+    
+
 
 ### Identify the Water Cluster
 
@@ -397,6 +405,12 @@ for ax in axes:
 plt.tight_layout()
 plt.show()
 ```
+
+
+    
+![](python-remote-sensing-output/module_04/02_unsupervised_classification_mapblocks_files/02_unsupervised_classification_mapblocks_44_0.png)
+    
+
 
 ### Save the Water Mask
 

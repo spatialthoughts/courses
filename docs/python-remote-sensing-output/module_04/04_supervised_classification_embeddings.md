@@ -63,7 +63,6 @@ Import all required libraries. Make sure to import everything at the beginning a
 
 ```python
 import asyncio
-import dask.array as da
 import geopandas as gpd
 import matplotlib.colors as mcolors
 import matplotlib.patches as mpatches
@@ -190,12 +189,6 @@ ax.set_axis_off()
 plt.show()
 ```
 
-
-    
-![](python-remote-sensing-output/module_04/04_supervised_classification_embeddings_files/04_supervised_classification_embeddings_20_0.png)
-    
-
-
 ### Load the Satellite Embeddings
 
 
@@ -320,34 +313,33 @@ classifier.fit(X, y)
 
 ### Classify the Image
 
+We apply the trained classifier to every pixel using [`xarray.apply_ufunc`](https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html). It lets us wrap any function that works on NumPy arrays, here scikit-learn's `predict`, and run it over a labeled, Dask-backed `DataArray`.
+
+The key argument is `input_core_dims=[['band']]`. It tells XArray that our function operates along the `band` dimension. XArray moves `band` to the last axis, so `predict_pixels` receives one `(y, x, band)` tile at a time. The `band` dimension is consumed by the function, so the output has dimensions `(y, x)`. Setting `dask='parallelized'` runs the function on each chunk in parallel.
+
+Note that the `band` dimension must be in a single chunk, since the model needs all 64 embedding bands for every pixel. We ensure this with `.chunk({'band': -1})`.
+
 
 
 ```python
-emb_dask = embeddings_da.chunk({'band': -1}).data  # (bands, y, x)
-
-def predict_block(block, model):
-    bands, h, w = block.shape
-    pixels = block.reshape(bands, -1).T.astype(np.float64)  # (n_pixels, bands)
+def predict_pixels(block, model):
+    # block: (y, x, band) - apply_ufunc moves the core dim 'band' to the end
+    h, w, bands = block.shape
+    pixels = block.reshape(-1, bands).astype(float)
     valid = ~np.isnan(pixels).any(axis=1)
     result = np.full(h * w, np.nan)
     if valid.any():
         result[valid] = model.predict(pixels[valid]).astype(float)
     return result.reshape(h, w)
 
-predicted_2d = da.map_blocks(
-    predict_block,
-    emb_dask,
-    model=classifier,
-    dtype=np.float64,
-    drop_axis=0,
-)
-
-classified = xr.DataArray(
-    predicted_2d,
-    coords={'y': embeddings_float.y, 'x': embeddings_float.x},
-    dims=['y', 'x'],
-    name='landcover'
-).rio.write_crs(embeddings_float.rio.crs)
+classified = xr.apply_ufunc(
+    predict_pixels,
+    embeddings_da.chunk({'band': -1}),
+    input_core_dims=[['band']],
+    kwargs={'model': classifier},
+    dask='parallelized',
+    output_dtypes=[np.float64],
+).rename('landcover')
 classified
 ```
 
@@ -391,12 +383,6 @@ ax.set_axis_off()
 ax.set_aspect('equal')
 plt.show()
 ```
-
-
-    
-![](python-remote-sensing-output/module_04/04_supervised_classification_embeddings_files/04_supervised_classification_embeddings_45_0.png)
-    
-
 
 ### Save Classified Image
 

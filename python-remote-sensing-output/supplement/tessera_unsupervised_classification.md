@@ -298,14 +298,14 @@ Parametric UMAP learns a small neural network, called the *encoder*, that maps t
 ```python
 def reduce_pixels(block, scaler, encoder, n_components):
     # block: (y, x, band) - apply_ufunc moves the core dim 'band' to the end
-    *spatial_shape, n_bands = block.shape
-    pixels = block.reshape(-1, n_bands)  # (n_pixels, bands)
+    h, w, bands = block.shape
+    pixels = block.reshape(-1, bands)
     valid = ~np.isnan(pixels).any(axis=1)
-    result = np.full((pixels.shape[0], n_components), np.nan, dtype='float32')
+    result = np.full((h * w, n_components), np.nan, dtype='float32')
     if valid.any():
         result[valid] = encoder.predict(
             scaler.transform(pixels[valid]), batch_size=4096, verbose=0)
-    return result.reshape(*spatial_shape, n_components)
+    return result.reshape(h, w, n_components)
 
 umap_da = xr.apply_ufunc(
     reduce_pixels,
@@ -344,13 +344,13 @@ Apply the trained clusterer to the UMAP bands, again using `xarray.apply_ufunc`.
 ```python
 def predict_pixels(block, model):
     # block: (y, x, component) - apply_ufunc moves the core dim to the end
-    *spatial_shape, n_bands = block.shape
-    pixels = block.reshape(-1, n_bands).astype(np.float64)  # (n_pixels, bands)
+    h, w, bands = block.shape
+    pixels = block.reshape(-1, bands).astype(float)
     valid = ~np.isnan(pixels).any(axis=1)
-    result = np.full(pixels.shape[0], np.nan)
+    result = np.full(h * w, np.nan)
     if valid.any():
         result[valid] = model.predict(pixels[valid]).astype(float)
-    return result.reshape(spatial_shape)
+    return result.reshape(h, w)
 
 clustered = xr.apply_ufunc(
     predict_pixels,
