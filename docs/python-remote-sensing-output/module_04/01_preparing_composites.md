@@ -257,6 +257,8 @@ chunks = dict(zip(composite['red'].dims, composite['red'].data.chunksize))
 chunks
 ```
 
+As the source data will get resampled to the target grid of the composite, we specify the `bilinear` resampling method which will be used to calculate the new pixel values.
+
 
 ```python
 # Load to XArray
@@ -264,6 +266,7 @@ dem_ds = load(
     items,
     geobox=geobox, # <--- Match pixel grid
     chunks=chunks,  # <-- Match dask chunks
+    resampling='bilinear', # <-- suited for continuous data
     patch_url=pc.sign,
     groupby='solar_day',
     preserve_original_order=True

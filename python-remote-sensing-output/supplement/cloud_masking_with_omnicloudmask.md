@@ -57,12 +57,10 @@ Import all required libraries. Make sure to import everything at the beginning a
 
 
 ```python
-import dask
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
 import os
-import pandas as pd
 import pyproj
 import pystac_client
 import rioxarray as rxr
@@ -107,10 +105,11 @@ Setup a local Dask cluster. This distributes the computation across multiple wor
 ```python
 from dask.distributed import Client
 
-# As we are using GPU inference, we use a single worker client
+# As we are using GPU inference, we use a single worker with a single thread
+# so only one prediction runs on the GPU at a time
 client = Client(
     n_workers=1,
-    threads_per_worker=2,
+    threads_per_worker=1,
 )
 client
 ```
@@ -393,6 +392,10 @@ ds
 
 Unlike SCL, OmniCloudMask cannot be broadcast over `time`, as it needs to run the model on each scene array. The model requires at least a `50px x 50px` of spatial context for prediction - with the recommended array size being `1000px x 1000px`. We can chunk our input data cube and run the prediction on each chunk independently. This will ensure that only the chunks intersecting our area of interest gets processed and not the whole scene.
 
+We use [`xarray.apply_ufunc`](https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html) to run the prediction on each chunk. The argument `input_core_dims=[['band']]` tells XArray that our function operates along the `band` dimension. XArray moves `band` to the last axis, so `ocm_predict_block` receives one `(time, y, x, band)` chunk at a time. The `band` dimension is consumed by the function, so the output has dimensions `(time, y, x)`. Setting `dask='parallelized'` runs the function on each chunk in parallel.
+
+Note that the `band` dimension must be in a single chunk, since the model needs all bands for every pixel, and each chunk must have a single time step, since the model predicts one scene at a time.
+
 
 ```python
 ocm_input = ds[['red', 'green', 'nir']] \
@@ -403,30 +406,21 @@ ocm_input = ds[['red', 'green', 'nir']] \
     })
 
 def ocm_predict_block(block):
-  # block arrives as (band=3, time=1, y, x)
-  # drop the time dimension to get (band=3, y, x)
-  ocm_input =  block[:, 0]
-  ocm_prediction = predict_from_array(ocm_input,  inference_device=inference_device)
+  # block: (time=1, y, x, band) - apply_ufunc moves the core dim 'band' to the end
+  # predict_from_array expects (band, y, x)
+  scene = block[0].transpose(2, 0, 1)
+  # The prediction has shape (1, y, x), which matches the (time=1, y, x) output
+  ocm_prediction = predict_from_array(scene, inference_device=inference_device)
   return ocm_prediction
 
-# map_blocks runs the per-chunk prediction on the Data array
-ocm_mask_data = ocm_input.data.map_blocks(
+ocm_prediction_ts = xr.apply_ufunc(
     ocm_predict_block,
-    drop_axis=0,  # band axis is consumed by the prediction
-    dtype=np.uint8,
+    ocm_input,
+    input_core_dims=[['band']],
+    dask='parallelized',
+    output_dtypes=[np.uint8],
 )
-
-# Reconstruct the DataArray with the same coordinates
-# and dimensions as the original input
-ocm_prediction_ts = xr.DataArray(
-    ocm_mask_data,
-    dims=('time', 'y', 'x'),
-    coords={'time': ocm_input.time,
-             'y': ocm_input.y,
-             'x': ocm_input.x,
-             'spatial_ref': ocm_input.spatial_ref
-            },
-)
+ocm_prediction_ts
 ```
 
 Keep only the clear pixels form the predicted mask.

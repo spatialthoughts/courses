@@ -5359,17 +5359,21 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb315-1"><a 
 <div class="sourceCode" id="cb316"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb316-1"><a href="#cb316-1" tabindex="-1"></a>chunks <span class="op">=</span> <span class="bu">dict</span>(<span class="bu">zip</span>(composite[<span class="st">&#39;red&#39;</span>].dims, composite[<span class="st">&#39;red&#39;</span>].data.chunksize))</span>
 <span id="cb316-2"><a href="#cb316-2" tabindex="-1"></a>chunks</span></code></pre></div>
+<p>As the source data will get resampled to the target grid of the
+composite, we specify the <code>bilinear</code> resampling method which
+will be used to calculate the new pixel values.</p>
 <div class="sourceCode" id="cb317"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb317-1"><a href="#cb317-1" tabindex="-1"></a><span class="co"># Load to XArray</span></span>
 <span id="cb317-2"><a href="#cb317-2" tabindex="-1"></a>dem_ds <span class="op">=</span> load(</span>
 <span id="cb317-3"><a href="#cb317-3" tabindex="-1"></a>    items,</span>
 <span id="cb317-4"><a href="#cb317-4" tabindex="-1"></a>    geobox<span class="op">=</span>geobox, <span class="co"># &lt;--- Match pixel grid</span></span>
 <span id="cb317-5"><a href="#cb317-5" tabindex="-1"></a>    chunks<span class="op">=</span>chunks,  <span class="co"># &lt;-- Match dask chunks</span></span>
-<span id="cb317-6"><a href="#cb317-6" tabindex="-1"></a>    patch_url<span class="op">=</span>pc.sign,</span>
-<span id="cb317-7"><a href="#cb317-7" tabindex="-1"></a>    groupby<span class="op">=</span><span class="st">&#39;solar_day&#39;</span>,</span>
-<span id="cb317-8"><a href="#cb317-8" tabindex="-1"></a>    preserve_original_order<span class="op">=</span><span class="va">True</span></span>
-<span id="cb317-9"><a href="#cb317-9" tabindex="-1"></a>)</span>
-<span id="cb317-10"><a href="#cb317-10" tabindex="-1"></a>dem_ds</span></code></pre></div>
+<span id="cb317-6"><a href="#cb317-6" tabindex="-1"></a>    resampling<span class="op">=</span><span class="st">&#39;bilinear&#39;</span>, <span class="co"># &lt;-- suited for continuous data</span></span>
+<span id="cb317-7"><a href="#cb317-7" tabindex="-1"></a>    patch_url<span class="op">=</span>pc.sign,</span>
+<span id="cb317-8"><a href="#cb317-8" tabindex="-1"></a>    groupby<span class="op">=</span><span class="st">&#39;solar_day&#39;</span>,</span>
+<span id="cb317-9"><a href="#cb317-9" tabindex="-1"></a>    preserve_original_order<span class="op">=</span><span class="va">True</span></span>
+<span id="cb317-10"><a href="#cb317-10" tabindex="-1"></a>)</span>
+<span id="cb317-11"><a href="#cb317-11" tabindex="-1"></a>dem_ds</span></code></pre></div>
 <p>We remove the extra <code>time</code> dimension to create a 2D
 DataArray.</p>
 <div class="sourceCode" id="cb318"><pre
@@ -10968,20 +10972,18 @@ beginning as certain Xarray extensions are activated on import and
 registers certain accesors, like <code>.rio</code> and <code>.odc</code>
 for Xarray objects.</p>
 <div class="sourceCode" id="cb650"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb650-1"><a href="#cb650-1" tabindex="-1"></a><span class="im">import</span> dask</span>
-<span id="cb650-2"><a href="#cb650-2" tabindex="-1"></a><span class="im">import</span> matplotlib.dates <span class="im">as</span> mdates</span>
-<span id="cb650-3"><a href="#cb650-3" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb650-4"><a href="#cb650-4" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb650-5"><a href="#cb650-5" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb650-6"><a href="#cb650-6" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
-<span id="cb650-7"><a href="#cb650-7" tabindex="-1"></a><span class="im">import</span> pyproj</span>
-<span id="cb650-8"><a href="#cb650-8" tabindex="-1"></a><span class="im">import</span> pystac_client</span>
-<span id="cb650-9"><a href="#cb650-9" tabindex="-1"></a><span class="im">import</span> rioxarray <span class="im">as</span> rxr</span>
-<span id="cb650-10"><a href="#cb650-10" tabindex="-1"></a><span class="im">import</span> torch</span>
-<span id="cb650-11"><a href="#cb650-11" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
-<span id="cb650-12"><a href="#cb650-12" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> ListedColormap</span>
-<span id="cb650-13"><a href="#cb650-13" tabindex="-1"></a><span class="im">from</span> odc.stac <span class="im">import</span> configure_s3_access, load</span>
-<span id="cb650-14"><a href="#cb650-14" tabindex="-1"></a><span class="im">from</span> omnicloudmask <span class="im">import</span> predict_from_array</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb650-1"><a href="#cb650-1" tabindex="-1"></a><span class="im">import</span> matplotlib.dates <span class="im">as</span> mdates</span>
+<span id="cb650-2"><a href="#cb650-2" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb650-3"><a href="#cb650-3" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb650-4"><a href="#cb650-4" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb650-5"><a href="#cb650-5" tabindex="-1"></a><span class="im">import</span> pyproj</span>
+<span id="cb650-6"><a href="#cb650-6" tabindex="-1"></a><span class="im">import</span> pystac_client</span>
+<span id="cb650-7"><a href="#cb650-7" tabindex="-1"></a><span class="im">import</span> rioxarray <span class="im">as</span> rxr</span>
+<span id="cb650-8"><a href="#cb650-8" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb650-9"><a href="#cb650-9" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
+<span id="cb650-10"><a href="#cb650-10" tabindex="-1"></a><span class="im">from</span> matplotlib.colors <span class="im">import</span> ListedColormap</span>
+<span id="cb650-11"><a href="#cb650-11" tabindex="-1"></a><span class="im">from</span> odc.stac <span class="im">import</span> configure_s3_access, load</span>
+<span id="cb650-12"><a href="#cb650-12" tabindex="-1"></a><span class="im">from</span> omnicloudmask <span class="im">import</span> predict_from_array</span></code></pre></div>
 <p>OmniCloudMask uses a pre-trained neural network to predict the mask
 and hence is it best run on a machine with a GPU. We first check and
 configure the backend available and download the model.</p>
@@ -11014,12 +11016,13 @@ multiple workers on your computer.</p>
 <div class="sourceCode" id="cb652"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb652-1"><a href="#cb652-1" tabindex="-1"></a><span class="im">from</span> dask.distributed <span class="im">import</span> Client</span>
 <span id="cb652-2"><a href="#cb652-2" tabindex="-1"></a></span>
-<span id="cb652-3"><a href="#cb652-3" tabindex="-1"></a><span class="co"># As we are using GPU inference, we use a single worker client</span></span>
-<span id="cb652-4"><a href="#cb652-4" tabindex="-1"></a>client <span class="op">=</span> Client(</span>
-<span id="cb652-5"><a href="#cb652-5" tabindex="-1"></a>    n_workers<span class="op">=</span><span class="dv">1</span>,</span>
-<span id="cb652-6"><a href="#cb652-6" tabindex="-1"></a>    threads_per_worker<span class="op">=</span><span class="dv">2</span>,</span>
-<span id="cb652-7"><a href="#cb652-7" tabindex="-1"></a>)</span>
-<span id="cb652-8"><a href="#cb652-8" tabindex="-1"></a>client</span></code></pre></div>
+<span id="cb652-3"><a href="#cb652-3" tabindex="-1"></a><span class="co"># As we are using GPU inference, we use a single worker with a single thread</span></span>
+<span id="cb652-4"><a href="#cb652-4" tabindex="-1"></a><span class="co"># so only one prediction runs on the GPU at a time</span></span>
+<span id="cb652-5"><a href="#cb652-5" tabindex="-1"></a>client <span class="op">=</span> Client(</span>
+<span id="cb652-6"><a href="#cb652-6" tabindex="-1"></a>    n_workers<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb652-7"><a href="#cb652-7" tabindex="-1"></a>    threads_per_worker<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb652-8"><a href="#cb652-8" tabindex="-1"></a>)</span>
+<span id="cb652-9"><a href="#cb652-9" tabindex="-1"></a>client</span></code></pre></div>
 <p>If you are running this notebook in Colab, you will need to create
 and use a proxy URL to see the dashboard running on the local
 server.</p>
@@ -11293,6 +11296,21 @@ with the recommended array size being <code>1000px x 1000px</code>. We
 can chunk our input data cube and run the prediction on each chunk
 independently. This will ensure that only the chunks intersecting our
 area of interest gets processed and not the whole scene.</p>
+<p>We use <a
+href="https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html"><code>xarray.apply_ufunc</code></a>
+to run the prediction on each chunk. The argument
+<code>input_core_dims=[['band']]</code> tells XArray that our function
+operates along the <code>band</code> dimension. XArray moves
+<code>band</code> to the last axis, so <code>ocm_predict_block</code>
+receives one <code>(time, y, x, band)</code> chunk at a time. The
+<code>band</code> dimension is consumed by the function, so the output
+has dimensions <code>(time, y, x)</code>. Setting
+<code>dask='parallelized'</code> runs the function on each chunk in
+parallel.</p>
+<p>Note that the <code>band</code> dimension must be in a single chunk,
+since the model needs all bands for every pixel, and each chunk must
+have a single time step, since the model predicts one scene at a
+time.</p>
 <div class="sourceCode" id="cb666"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb666-1"><a href="#cb666-1" tabindex="-1"></a>ocm_input <span class="op">=</span> ds[[<span class="st">&#39;red&#39;</span>, <span class="st">&#39;green&#39;</span>, <span class="st">&#39;nir&#39;</span>]] <span class="op">\</span></span>
 <span id="cb666-2"><a href="#cb666-2" tabindex="-1"></a>    .to_array(<span class="st">&#39;band&#39;</span>) <span class="op">\</span></span>
@@ -11302,30 +11320,21 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb666-1"><a 
 <span id="cb666-6"><a href="#cb666-6" tabindex="-1"></a>    })</span>
 <span id="cb666-7"><a href="#cb666-7" tabindex="-1"></a></span>
 <span id="cb666-8"><a href="#cb666-8" tabindex="-1"></a><span class="kw">def</span> ocm_predict_block(block):</span>
-<span id="cb666-9"><a href="#cb666-9" tabindex="-1"></a>  <span class="co"># block arrives as (band=3, time=1, y, x)</span></span>
-<span id="cb666-10"><a href="#cb666-10" tabindex="-1"></a>  <span class="co"># drop the time dimension to get (band=3, y, x)</span></span>
-<span id="cb666-11"><a href="#cb666-11" tabindex="-1"></a>  ocm_input <span class="op">=</span>  block[:, <span class="dv">0</span>]</span>
-<span id="cb666-12"><a href="#cb666-12" tabindex="-1"></a>  ocm_prediction <span class="op">=</span> predict_from_array(ocm_input,  inference_device<span class="op">=</span>inference_device)</span>
-<span id="cb666-13"><a href="#cb666-13" tabindex="-1"></a>  <span class="cf">return</span> ocm_prediction</span>
-<span id="cb666-14"><a href="#cb666-14" tabindex="-1"></a></span>
-<span id="cb666-15"><a href="#cb666-15" tabindex="-1"></a><span class="co"># map_blocks runs the per-chunk prediction on the Data array</span></span>
-<span id="cb666-16"><a href="#cb666-16" tabindex="-1"></a>ocm_mask_data <span class="op">=</span> ocm_input.data.map_blocks(</span>
+<span id="cb666-9"><a href="#cb666-9" tabindex="-1"></a>  <span class="co"># block: (time=1, y, x, band) - apply_ufunc moves the core dim &#39;band&#39; to the end</span></span>
+<span id="cb666-10"><a href="#cb666-10" tabindex="-1"></a>  <span class="co"># predict_from_array expects (band, y, x)</span></span>
+<span id="cb666-11"><a href="#cb666-11" tabindex="-1"></a>  scene <span class="op">=</span> block[<span class="dv">0</span>].transpose(<span class="dv">2</span>, <span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb666-12"><a href="#cb666-12" tabindex="-1"></a>  <span class="co"># The prediction has shape (1, y, x), which matches the (time=1, y, x) output</span></span>
+<span id="cb666-13"><a href="#cb666-13" tabindex="-1"></a>  ocm_prediction <span class="op">=</span> predict_from_array(scene, inference_device<span class="op">=</span>inference_device)</span>
+<span id="cb666-14"><a href="#cb666-14" tabindex="-1"></a>  <span class="cf">return</span> ocm_prediction</span>
+<span id="cb666-15"><a href="#cb666-15" tabindex="-1"></a></span>
+<span id="cb666-16"><a href="#cb666-16" tabindex="-1"></a>ocm_prediction_ts <span class="op">=</span> xr.apply_ufunc(</span>
 <span id="cb666-17"><a href="#cb666-17" tabindex="-1"></a>    ocm_predict_block,</span>
-<span id="cb666-18"><a href="#cb666-18" tabindex="-1"></a>    drop_axis<span class="op">=</span><span class="dv">0</span>,  <span class="co"># band axis is consumed by the prediction</span></span>
-<span id="cb666-19"><a href="#cb666-19" tabindex="-1"></a>    dtype<span class="op">=</span>np.uint8,</span>
-<span id="cb666-20"><a href="#cb666-20" tabindex="-1"></a>)</span>
-<span id="cb666-21"><a href="#cb666-21" tabindex="-1"></a></span>
-<span id="cb666-22"><a href="#cb666-22" tabindex="-1"></a><span class="co"># Reconstruct the DataArray with the same coordinates</span></span>
-<span id="cb666-23"><a href="#cb666-23" tabindex="-1"></a><span class="co"># and dimensions as the original input</span></span>
-<span id="cb666-24"><a href="#cb666-24" tabindex="-1"></a>ocm_prediction_ts <span class="op">=</span> xr.DataArray(</span>
-<span id="cb666-25"><a href="#cb666-25" tabindex="-1"></a>    ocm_mask_data,</span>
-<span id="cb666-26"><a href="#cb666-26" tabindex="-1"></a>    dims<span class="op">=</span>(<span class="st">&#39;time&#39;</span>, <span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>),</span>
-<span id="cb666-27"><a href="#cb666-27" tabindex="-1"></a>    coords<span class="op">=</span>{<span class="st">&#39;time&#39;</span>: ocm_input.time,</span>
-<span id="cb666-28"><a href="#cb666-28" tabindex="-1"></a>             <span class="st">&#39;y&#39;</span>: ocm_input.y,</span>
-<span id="cb666-29"><a href="#cb666-29" tabindex="-1"></a>             <span class="st">&#39;x&#39;</span>: ocm_input.x,</span>
-<span id="cb666-30"><a href="#cb666-30" tabindex="-1"></a>             <span class="st">&#39;spatial_ref&#39;</span>: ocm_input.spatial_ref</span>
-<span id="cb666-31"><a href="#cb666-31" tabindex="-1"></a>            },</span>
-<span id="cb666-32"><a href="#cb666-32" tabindex="-1"></a>)</span></code></pre></div>
+<span id="cb666-18"><a href="#cb666-18" tabindex="-1"></a>    ocm_input,</span>
+<span id="cb666-19"><a href="#cb666-19" tabindex="-1"></a>    input_core_dims<span class="op">=</span>[[<span class="st">&#39;band&#39;</span>]],</span>
+<span id="cb666-20"><a href="#cb666-20" tabindex="-1"></a>    dask<span class="op">=</span><span class="st">&#39;parallelized&#39;</span>,</span>
+<span id="cb666-21"><a href="#cb666-21" tabindex="-1"></a>    output_dtypes<span class="op">=</span>[np.uint8],</span>
+<span id="cb666-22"><a href="#cb666-22" tabindex="-1"></a>)</span>
+<span id="cb666-23"><a href="#cb666-23" tabindex="-1"></a>ocm_prediction_ts</span></code></pre></div>
 <p>Keep only the clear pixels form the predicted mask.</p>
 <div class="sourceCode" id="cb667"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb667-1"><a href="#cb667-1" tabindex="-1"></a>ocm_mask_ts <span class="op">=</span> ocm_prediction_ts.isin([<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>])</span></code></pre></div>
