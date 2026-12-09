@@ -336,11 +336,11 @@ print(f'DataSet size: {composite.nbytes/1e6:.2f} MB.')
 
 ### Clip and Export the Composite
 
-We first convert it to a DataArray using the `to_array()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as band.
+We first convert it to a DataArray using the `to_dataarray()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as band.
 
 
 ```python
-composite_da = composite.to_array('band')
+composite_da = composite.to_dataarray('band')
 composite_da = composite_da.rio.write_nodata(np.nan)
 composite_da
 ```

@@ -277,11 +277,11 @@ rgb_composite = rgb_composite.compute()
 
 The composite is created from all the pixels within the bounding box of the geometry. We can use `rioxarray` to clip the image to the AOI boundary to remove pixels outside the polygon.
 
-To visualize our Dataset, we first convert it to a DataArray using the `to_array()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the new dimension the name `band`.
+To visualize our Dataset, we first convert it to a DataArray using the `to_dataarray()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the new dimension the name `band`.
 
 
 ```python
-rgb_composite_da = rgb_composite.to_array('band')
+rgb_composite_da = rgb_composite.to_dataarray('band')
 image_crs = rgb_composite_da.rio.crs
 aoi_gdf_reprojected = aoi_gdf.to_crs(image_crs)
 rgb_composite_clipped = rgb_composite_da.rio.clip(aoi_gdf_reprojected.geometry)

@@ -298,12 +298,12 @@ preview = scene.rio.reproject(
 preview
 ```
 
-To visualize our Dataset, we first convert it to a DataArray using the `to_array()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as band.
+To visualize our Dataset, we first convert it to a DataArray using the `to_dataarray()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as band.
 
 
 
 ```python
-preview_da = preview.to_array('band')
+preview_da = preview.to_dataarray('band')
 preview_da
 ```
 

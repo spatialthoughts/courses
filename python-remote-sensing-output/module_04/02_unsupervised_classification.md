@@ -169,7 +169,7 @@ First, we extract all valid (non-NaN) pixels and draw a random sample to train o
 
 ```python
 # Convert the feature stack to a Dask array
-feature_da = composite[clustering_bands].to_array('band')
+feature_da = composite[clustering_bands].to_dataarray('band')
 feature_da = feature_da.chunk({'band': -1, 'y': 1024, 'x': 1024})
 feature_da
 ```
@@ -305,6 +305,12 @@ plt.tight_layout()
 plt.show()
 ```
 
+
+    
+![](python-remote-sensing-output/module_04/02_unsupervised_classification_files/02_unsupervised_classification_37_0.png)
+    
+
+
 ### Identify the Water Cluster
 
 We compute the mean MNDWI for every cluster. Water bodies have distinctively high MNDWI values (typically > 0), so the cluster with the highest mean MNDWI is the water cluster.
@@ -352,7 +358,7 @@ cluster_colors = rng_colors.random((n_clusters, 3))
 cmap_clusters = mcolors.ListedColormap(cluster_colors)
 
 # Low-resolution previews
-preview_rgb = composite[['red', 'green', 'blue']].to_array('band').rio.reproject(
+preview_rgb = composite[['red', 'green', 'blue']].to_dataarray('band').rio.reproject(
     composite.rio.crs, resolution=100)
 preview_clusters = clustered.rio.reproject(clustered.rio.crs, resolution=100)
 preview_water    = water_mask.rio.reproject(water_mask.rio.crs, resolution=100)
@@ -395,6 +401,12 @@ for ax in axes:
 plt.tight_layout()
 plt.show()
 ```
+
+
+    
+![](python-remote-sensing-output/module_04/02_unsupervised_classification_files/02_unsupervised_classification_44_0.png)
+    
+
 
 ### Save the Water Mask
 

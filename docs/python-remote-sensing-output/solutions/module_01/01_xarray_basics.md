@@ -14,7 +14,7 @@ monthly
 
 
 ```python
-selected = monthly.sel(month=5).to_array('band')
+selected = monthly.sel(month=5).to_dataarray('band')
 fig, ax = plt.subplots(1, 1)
 fig.set_size_inches(5,5)
 selected.sel(band=['red', 'green', 'blue']).plot.imshow(
@@ -27,7 +27,7 @@ plt.show()
 
 
 ```python
-monthly_da = monthly.to_array('band')
+monthly_da = monthly.to_dataarray('band')
 
 fig, axes = plt.subplots(4, 3)
 fig.set_size_inches(9, 12)

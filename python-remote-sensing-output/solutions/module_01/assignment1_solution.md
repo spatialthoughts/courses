@@ -192,7 +192,7 @@ rgb_composite = rgb_composite.compute()
 
 
 ```python
-rgb_composite_da = rgb_composite.to_array('band')
+rgb_composite_da = rgb_composite.to_dataarray('band')
 image_crs = rgb_composite_da.rio.crs
 aoi_gdf_reprojected = aoi_gdf.to_crs(image_crs)
 rgb_composite_clipped = rgb_composite_da.rio.clip(aoi_gdf_reprojected.geometry)

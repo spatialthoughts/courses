@@ -198,7 +198,7 @@ This call triggers Dask computation.
 ```python
 %%time
 aggregated = map_data.xvec.zonal_stats(
-    admin2_reproj.geometry,
+    admin2_reprojected.geometry,
     x_coords='x',
     y_coords='y',
     stats=['frac', 'unique', 'count'],

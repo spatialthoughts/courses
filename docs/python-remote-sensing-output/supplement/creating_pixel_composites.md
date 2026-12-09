@@ -191,7 +191,7 @@ ds = ds.compute()
 Xarray has a `plot()` function that can render multiple scenes at once in a grid using something like below.
 
 ```
-ds.to_array().plot.imshow(col='time', col_wrap=5, vmin=0, vmax=0.25)
+ds.to_dataarray().plot.imshow(col='time', col_wrap=5, vmin=0, vmax=0.25)
 ```
 
 We render each scene manually to have more control on the visualization.
@@ -209,7 +209,7 @@ for i, ax in enumerate(axes.flat):
         scene = ds.isel(time=i)
         date_str = scene.time.dt.strftime('%Y-%m-%d').item()
 
-        rgb_da = scene[['red', 'green', 'blue']].to_array('band')
+        rgb_da = scene[['red', 'green', 'blue']].to_dataarray('band')
         rgb_da.plot.imshow(ax=ax, vmin=0, vmax=0.25)
         ax.set_title(date_str, fontsize=8)
     ax.set_axis_off()
@@ -263,7 +263,7 @@ for i, ax in enumerate(axes.flat):
     scene = monthly.isel(month=i)
     date_str = f'{year}-{scene.month.item():02d}'
 
-    rgb_da = scene[['red', 'green', 'blue']].to_array('band')
+    rgb_da = scene[['red', 'green', 'blue']].to_dataarray('band')
     rgb_da.plot.imshow(ax=ax, vmin=0, vmax=0.25)
     ax.set_axis_off()
     ax.set_aspect('equal')
@@ -318,7 +318,7 @@ for i, ax in enumerate(axes.flat):
     scene = seasonal.isel(season=i).squeeze()
     date_str = f'{year}-{scene.season.item()}'
 
-    rgb_da = scene[['red', 'green', 'blue']].to_array('band')
+    rgb_da = scene[['red', 'green', 'blue']].to_dataarray('band')
     rgb_da.plot.imshow(ax=ax, vmin=0, vmax=0.25)
     ax.set_axis_off()
     ax.set_aspect('equal')
@@ -350,7 +350,7 @@ annual = ds.median(dim='time')
 fig, ax = plt.subplots(1, 1, figsize=(8, 8))
 
 date_str = f'{year}'
-rgb_da = annual[['red', 'green', 'blue']].to_array('band')
+rgb_da = annual[['red', 'green', 'blue']].to_dataarray('band')
 rgb_da.plot.imshow(ax=ax, vmin=0, vmax=0.25)
 ax.set_axis_off()
 ax.set_aspect('equal')
@@ -391,7 +391,7 @@ fig, axes = plt.subplots(2, 2, figsize=(8, 8))
 for p, ax in zip(percentiles, axes.flat):
     label = f'{int(p * 100)}-percentile'
 
-    rgb_da = annual_percentiles.sel(quantile=p)[['red', 'green', 'blue']].to_array('band')
+    rgb_da = annual_percentiles.sel(quantile=p)[['red', 'green', 'blue']].to_dataarray('band')
     rgb_da.plot.imshow(ax=ax, vmin=0, vmax=0.25)
     ax.set_axis_off()
     ax.set_aspect('equal')
@@ -421,7 +421,7 @@ We use the widely adopted variant described in [Implementation of the LandTrendr
 
 ```python
 # Convert the Dataset to a DataArray with a 'band' dimension
-stack = ds.to_array('band')
+stack = ds.to_dataarray('band')
 median = stack.median(dim='time')
 
 # Squared distance of each observation from the median
@@ -442,7 +442,7 @@ Preview the medoid composite.
 fig, ax = plt.subplots(1, 1, figsize=(8, 8))
 
 date_str = f'{year}'
-rgb_da = annual_medoid[['red', 'green', 'blue']].to_array('band')
+rgb_da = annual_medoid[['red', 'green', 'blue']].to_dataarray('band')
 rgb_da.plot.imshow(ax=ax, vmin=0, vmax=0.25)
 ax.set_axis_off()
 ax.set_aspect('equal')
@@ -482,7 +482,7 @@ Preview the median and geomedian composites side-by-side.
 fig, ax = plt.subplots(1, 1, figsize=(8, 8))
 
 date_str = f'{year}'
-rgb_da = annual_geomedian[['red', 'green', 'blue']].to_array('band')
+rgb_da = annual_geomedian[['red', 'green', 'blue']].to_dataarray('band')
 rgb_da.plot.imshow(ax=ax, vmin=0, vmax=0.25)
 ax.set_axis_off()
 ax.set_aspect('equal')

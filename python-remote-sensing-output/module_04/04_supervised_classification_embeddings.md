@@ -189,6 +189,12 @@ ax.set_axis_off()
 plt.show()
 ```
 
+
+    
+![](python-remote-sensing-output/module_04/04_supervised_classification_embeddings_files/04_supervised_classification_embeddings_20_0.png)
+    
+
+
 ### Load the Satellite Embeddings
 
 
@@ -383,6 +389,12 @@ ax.set_axis_off()
 ax.set_aspect('equal')
 plt.show()
 ```
+
+
+    
+![](python-remote-sensing-output/module_04/04_supervised_classification_embeddings_files/04_supervised_classification_embeddings_45_0.png)
+    
+
 
 ### Save Classified Image
 

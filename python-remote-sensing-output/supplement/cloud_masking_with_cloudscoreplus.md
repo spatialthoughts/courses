@@ -288,7 +288,7 @@ Let's visualize and compare both the masks.
 
 
 ```python
-scene_preview = scene[['red', 'green', 'blue']].to_array('band')\
+scene_preview = scene[['red', 'green', 'blue']].to_dataarray('band')\
   .rio.reproject(
     scene.rio.crs, resolution=100
 )
@@ -332,7 +332,7 @@ plt.show()
 ```python
 cs_mask_file = f'scene_cs_masked.tif'
 cs_mask_path = os.path.join(output_folder, cs_mask_file)
-scene_masked_csplus.to_array(dim='band').rio.to_raster(cs_mask_path, driver='COG')
+scene_masked_csplus.to_dataarray(dim='band').rio.to_raster(cs_mask_path, driver='COG')
 ```
 
 ### Masking a Time-Series

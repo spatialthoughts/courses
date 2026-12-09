@@ -218,11 +218,11 @@ XArray provides a `plot.imshow()` method based on Matplotlib to plot DataArrays.
 
 Reference : [xarray.plot.imshow ](https://docs.xarray.dev/en/stable/generated/xarray.plot.imshow.html)
 
-To visualize our Dataset, we first convert it to a DataArray using the `to_array()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as `band`.
+To visualize our Dataset, we first convert it to a DataArray using the `to_dataarray()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as `band`.
 
 
 ```python
-median_da = median.to_array('band')
+median_da = median.to_dataarray('band')
 median_da
 ```
 

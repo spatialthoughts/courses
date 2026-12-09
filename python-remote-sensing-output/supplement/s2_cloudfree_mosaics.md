@@ -193,7 +193,7 @@ Convert to a DataArray.
 
 
 ```python
-scene_da = scene.to_array('band')
+scene_da = scene.to_dataarray('band')
 scene_da
 ```
 

@@ -132,12 +132,12 @@ scene = scene.compute()
 
 ### Visualize the Scene
 
-To visualize our Dataset, we first convert it to a DataArray using the `to_array()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as band.
+To visualize our Dataset, we first convert it to a DataArray using the `to_dataarray()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as band.
 
 
 
 ```python
-scene_da = scene.to_array('band')
+scene_da = scene.to_dataarray('band')
 ```
 
 Let's visualize a nature color band combination (RGB).

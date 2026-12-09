@@ -99,18 +99,24 @@ predict_from_array(
 
 ```
 
-Setup a local Dask cluster. This distributes the computation across multiple workers on your computer.
+Setup a local Dask cluster. This distributes the computation across multiple threads on your computer. We use a single worker with multiple threads. Data loading tasks can run in parallel on all threads, but we only want one prediction running on the GPU at a time. We use Dask [Worker Resources](https://distributed.dask.org/en/latest/resources.html) for this: the worker declares that it has 1 `GPU` and later we will tag the prediction tasks as needing 1 `GPU`. Dask then runs only one prediction task at a time.
 
 
 ```python
+import dask
 from dask.distributed import Client
 
-# As we are using GPU inference, we use a single worker with a single thread
-# so only one prediction runs on the GPU at a time
+# A single worker with 1 GPU resource
+# so only one prediction task runs on the GPU at a time
 client = Client(
     n_workers=1,
-    threads_per_worker=1,
+    threads_per_worker=4,
+    resources={'GPU': 1}
 )
+
+# Dask fuses tasks to optimize the graph which drops the resource annotations
+# Disable task fusion so the GPU resource restriction is applied
+dask.config.set({'optimization.fuse.active': False})
 client
 ```
 
@@ -228,7 +234,7 @@ scene_masked_scl = scene[data_bands].where(~scl_mask)
 
 ```python
 ocm_input = scene[['red', 'green', 'nir']] \
-    .to_array('band') \
+    .to_dataarray('band') \
     .values
 ```
 
@@ -277,7 +283,7 @@ Let's visualize and compare both the masks.
 
 
 ```python
-scene_preview = scene[['red', 'green', 'blue']].to_array('band')\
+scene_preview = scene[['red', 'green', 'blue']].to_dataarray('band')\
   .rio.reproject(
     scene.rio.crs, resolution=100
 )
@@ -330,8 +336,8 @@ ocm_mask_file = f'scene_ocm_masked.tif'
 scl_mask_path = os.path.join(output_folder, scl_mask_file)
 ocm_mask_path = os.path.join(output_folder, ocm_mask_file)
 
-scene_masked_scl.to_array(dim='band').rio.to_raster(scl_mask_path, driver='COG')
-scene_masked_ocm.to_array(dim='band').rio.to_raster(ocm_mask_path, driver='COG')
+scene_masked_scl.to_dataarray(dim='band').rio.to_raster(scl_mask_path, driver='COG')
+scene_masked_ocm.to_dataarray(dim='band').rio.to_raster(ocm_mask_path, driver='COG')
 ```
 
 ### Masking a Time-Series
@@ -392,14 +398,14 @@ ds
 
 Unlike SCL, OmniCloudMask cannot be broadcast over `time`, as it needs to run the model on each scene array. The model requires at least a `50px x 50px` of spatial context for prediction - with the recommended array size being `1000px x 1000px`. We can chunk our input data cube and run the prediction on each chunk independently. This will ensure that only the chunks intersecting our area of interest gets processed and not the whole scene.
 
-We use [`xarray.apply_ufunc`](https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html) to run the prediction on each chunk. The argument `input_core_dims=[['band']]` tells XArray that our function operates along the `band` dimension. XArray moves `band` to the last axis, so `ocm_predict_block` receives one `(time, y, x, band)` chunk at a time. The `band` dimension is consumed by the function, so the output has dimensions `(time, y, x)`. Setting `dask='parallelized'` runs the function on each chunk in parallel.
+We use [`xarray.apply_ufunc`](https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html) to run the prediction on each chunk. The argument `input_core_dims=[['band']]` tells XArray that our function operates along the `band` dimension. XArray moves `band` to the last axis, so `ocm_predict_block` receives one `(time, y, x, band)` chunk at a time. The `band` dimension is consumed by the function, so the output has dimensions `(time, y, x)`. Setting `dask='parallelized'` runs the function on each chunk in parallel. We wrap the call in [`dask.annotate()`](https://docs.dask.org/en/stable/api.html#dask.annotate) to tag these tasks as requiring the `GPU` resource, so only one chunk is predicted at a time while the other tasks continue to run in parallel.
 
 Note that the `band` dimension must be in a single chunk, since the model needs all bands for every pixel, and each chunk must have a single time step, since the model predicts one scene at a time.
 
 
 ```python
 ocm_input = ds[['red', 'green', 'nir']] \
-    .to_array('band') \
+    .to_dataarray('band') \
     .chunk({
       'time': 1, # One time step per chunk
       'band': -1 # All bands in a single chunk
@@ -413,13 +419,15 @@ def ocm_predict_block(block):
   ocm_prediction = predict_from_array(scene, inference_device=inference_device)
   return ocm_prediction
 
-ocm_prediction_ts = xr.apply_ufunc(
-    ocm_predict_block,
-    ocm_input,
-    input_core_dims=[['band']],
-    dask='parallelized',
-    output_dtypes=[np.uint8],
-)
+# Tag the prediction tasks as requiring 1 GPU
+with dask.annotate(resources={'GPU': 1}):
+    ocm_prediction_ts = xr.apply_ufunc(
+        ocm_predict_block,
+        ocm_input,
+        input_core_dims=[['band']],
+        dask='parallelized',
+        output_dtypes=[np.uint8],
+    )
 ocm_prediction_ts
 ```
 

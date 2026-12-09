@@ -265,12 +265,12 @@ rgb_composite = rgb_composite.compute()
 
 The composite is creating from all the pixels within the bounding box of the geometry. We can use `rioxarray` to clip the image to the city boundary to remove pixels outside the polygon.
 
-To visualize our Dataset, we first convert it to a DataArray using the `to_array()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as band.
+To visualize our Dataset, we first convert it to a DataArray using the `to_dataarray()` method. All the variables will be converted to a new dimension. Since our variables are image bands, we give the name of the new dimesion as band.
 
 
 
 ```python
-rgb_composite_da = rgb_composite.to_array('band')
+rgb_composite_da = rgb_composite.to_dataarray('band')
 rgb_composite_da
 ```
 

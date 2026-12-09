@@ -136,6 +136,15 @@ geometry = aoi_gdf.geometry.union_all()
 geometry
 ```
 
+
+
+
+    
+![](python-remote-sensing-output/module_04/03_supervised_classification_files/03_supervised_classification_15_0.svg)
+    
+
+
+
 ### Load Training Data
 
 The training data is a set of Ground Control Points (GCPs) — point features, each labeled with a land cover class. We load the GeoJSON file with GeoPandas.
@@ -203,6 +212,12 @@ ax.set_axis_off()
 plt.show()
 ```
 
+
+    
+![](python-remote-sensing-output/module_04/03_supervised_classification_files/03_supervised_classification_22_0.png)
+    
+
+
 ### Select Features
 
 We select which of the input bands we want to use for the training the classification model.
@@ -211,8 +226,7 @@ We select which of the input bands we want to use for the training the classific
 ```python
 feature_bands = [
     'red', 'green', 'blue', 'nir', 'swir16', 'swir22',
-    'ndvi', 'ndbi', 'bsi', 'mndwi', 'ndwi', 'elevation', 'slope',
-    'x_coord', 'y_coord'
+    'ndvi', 'ndbi', 'bsi', 'mndwi', 'ndwi', 'elevation', 'slope'
 ]
 features_da = composite_da.sel(band=feature_bands)
 # we chunk the input so all the bands are in the same chunk.
@@ -358,6 +372,12 @@ ax.set_axis_off()
 ax.set_aspect('equal')
 plt.show()
 ```
+
+
+    
+![](python-remote-sensing-output/module_04/03_supervised_classification_files/03_supervised_classification_42_0.png)
+    
+
 
 ### Save Classified Image
 

@@ -170,7 +170,7 @@ First, we extract all valid (non-NaN) pixels and draw a random sample to train o
 
 ```python
 # Convert the feature stack to a Dask array
-feature_da = composite[clustering_bands].to_array('band')
+feature_da = composite[clustering_bands].to_dataarray('band')
 feature_da = feature_da.chunk({'band': -1, 'y': 1024, 'x': 1024})
 feature_da
 ```
@@ -362,7 +362,7 @@ cluster_colors = rng_colors.random((n_clusters, 3))
 cmap_clusters = mcolors.ListedColormap(cluster_colors)
 
 # Low-resolution previews
-preview_rgb = composite[['red', 'green', 'blue']].to_array('band').rio.reproject(
+preview_rgb = composite[['red', 'green', 'blue']].to_dataarray('band').rio.reproject(
     composite.rio.crs, resolution=100)
 preview_clusters = clustered.rio.reproject(clustered.rio.crs, resolution=100)
 preview_water    = water_mask.rio.reproject(water_mask.rio.crs, resolution=100)
