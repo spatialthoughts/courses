@@ -12403,8 +12403,10 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb736-1"><a 
 <p>If we are on Google Colab, install the required packages. Local
 runtimes are expected to have the packages already installed.</p>
 <div class="sourceCode" id="cb737"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb737-1"><a href="#cb737-1" tabindex="-1"></a><span class="cf">if</span> environment <span class="kw">in</span> [<span class="st">&#39;colab&#39;</span>, <span class="st">&#39;colab_enterprise&#39;</span>]:</span>
-<span id="cb737-2"><a href="#cb737-2" tabindex="-1"></a>    <span class="op">!</span>pip install rioxarray scikit<span class="op">-</span>learn icechunk numcodecs[pcodec] dask[distributed]</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb737-1"><a href="#cb737-1" tabindex="-1"></a><span class="op">%%</span>capture</span>
+<span id="cb737-2"><a href="#cb737-2" tabindex="-1"></a><span class="cf">if</span> environment <span class="kw">in</span> [<span class="st">&#39;colab&#39;</span>, <span class="st">&#39;colab_enterprise&#39;</span>]:</span>
+<span id="cb737-3"><a href="#cb737-3" tabindex="-1"></a>    <span class="op">!</span>pip install rioxarray scikit<span class="op">-</span>learn icechunk numcodecs[pcodec] <span class="op">\</span></span>
+<span id="cb737-4"><a href="#cb737-4" tabindex="-1"></a>        dask[distributed] odc<span class="op">-</span>stac</span></code></pre></div>
 <p>Import all required libraries. Make sure to import everything at the
 beginning as certain Xarray extensions are activated on import and
 registers certain accesors, like <code>.rio</code> and <code>.odc</code>
@@ -12422,7 +12424,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb738-1"><a 
 <span id="cb738-10"><a href="#cb738-10" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
 <span id="cb738-11"><a href="#cb738-11" tabindex="-1"></a><span class="im">from</span> odc.geo.geobox <span class="im">import</span> GeoBox</span>
 <span id="cb738-12"><a href="#cb738-12" tabindex="-1"></a><span class="im">from</span> odc.geo.xr <span class="im">import</span> xr_reproject</span>
-<span id="cb738-13"><a href="#cb738-13" tabindex="-1"></a><span class="im">from</span> sklearn.neighbors <span class="im">import</span> KNeighborsClassifier</span></code></pre></div>
+<span id="cb738-13"><a href="#cb738-13" tabindex="-1"></a><span class="im">from</span> pyproj.aoi <span class="im">import</span> AreaOfInterest</span>
+<span id="cb738-14"><a href="#cb738-14" tabindex="-1"></a><span class="im">from</span> pyproj.database <span class="im">import</span> query_utm_crs_info</span>
+<span id="cb738-15"><a href="#cb738-15" tabindex="-1"></a><span class="im">from</span> sklearn.neighbors <span class="im">import</span> KNeighborsClassifier</span></code></pre></div>
 <p>Setup a local Dask cluster. This distributes the computation across
 multiple workers on your computer.</p>
 <div class="sourceCode" id="cb739"><pre
@@ -12515,140 +12519,91 @@ src="python-remote-sensing-output/supplement/tessera_supervised_classification_f
 <h3>Load TESSERA Embeddings</h3>
 <p>The global TESSERA embeddings are stored in an <a
 href="https://icechunk.io/">Icechunk</a> repository - a transactional
-storage engine for Zarr. The repository contains one Zarr group per UTM
-zone (e.g. <code>43N</code> or <code>17S</code>), with all years of
-embeddings for that zone in its native UTM projection.</p>
-<p>Our AOI may span more than one UTM zone. We find all the zones that
-cover the AOI from its bounding box. UTM zones are 6 degrees wide and
-are numbered from 1 starting at 180°W, so the zone number for a
-longitude is <code>(longitude + 180) // 6 + 1</code>. Zones north of the
-equator end in <code>N</code> and zones south of it end in
-<code>S</code>.</p>
+storage engine for Zarr. We write a function
+<code>get_tessera_embeddings()</code> that returns the embeddings for a
+given year and AOI as a single <code>DataArray</code>.</p>
+<p>This function replicates the workflow of the <a
+href="https://aef-loader.readthedocs.io/en/latest/"><code>aef-loader</code></a>
+used in the notebooks that use AEF embeddings. It opens the TESSERA
+repository, finds the UTM zones covering the AOI, loads the embeddings
+from each zone, and reprojects and merges them onto a unified grid for
+the representative UTM CRS.</p>
 <div class="sourceCode" id="cb746"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb746-1"><a href="#cb746-1" tabindex="-1"></a>minlon, minlat, maxlon, maxlat <span class="op">=</span> aoi_gdf.total_bounds</span>
-<span id="cb746-2"><a href="#cb746-2" tabindex="-1"></a></span>
-<span id="cb746-3"><a href="#cb746-3" tabindex="-1"></a>first_zone <span class="op">=</span> <span class="bu">int</span>((minlon <span class="op">+</span> <span class="dv">180</span>) <span class="op">//</span> <span class="dv">6</span>) <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb746-4"><a href="#cb746-4" tabindex="-1"></a>last_zone <span class="op">=</span> <span class="bu">int</span>((maxlon <span class="op">+</span> <span class="dv">180</span>) <span class="op">//</span> <span class="dv">6</span>) <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb746-5"><a href="#cb746-5" tabindex="-1"></a></span>
-<span id="cb746-6"><a href="#cb746-6" tabindex="-1"></a>zones <span class="op">=</span> []</span>
-<span id="cb746-7"><a href="#cb746-7" tabindex="-1"></a><span class="cf">for</span> zone_number <span class="kw">in</span> <span class="bu">range</span>(first_zone, last_zone <span class="op">+</span> <span class="dv">1</span>):</span>
-<span id="cb746-8"><a href="#cb746-8" tabindex="-1"></a>    <span class="cf">if</span> maxlat <span class="op">&gt;=</span> <span class="dv">0</span>:</span>
-<span id="cb746-9"><a href="#cb746-9" tabindex="-1"></a>        zones.append(<span class="ss">f&#39;</span><span class="sc">{</span>zone_number<span class="sc">:02d}</span><span class="ss">N&#39;</span>)</span>
-<span id="cb746-10"><a href="#cb746-10" tabindex="-1"></a>    <span class="cf">if</span> minlat <span class="op">&lt;</span> <span class="dv">0</span>:</span>
-<span id="cb746-11"><a href="#cb746-11" tabindex="-1"></a>        zones.append(<span class="ss">f&#39;</span><span class="sc">{</span>zone_number<span class="sc">:02d}</span><span class="ss">S&#39;</span>)</span>
-<span id="cb746-12"><a href="#cb746-12" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;UTM zones covering the AOI: </span><span class="sc">{</span>zones<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
-<p>Open the Icechunk repository from the public S3 bucket with anonymous
-access using <a
-href="https://icechunk.io/en/latest/reference/#icechunk.Repository.open"><code>Repository.open()</code></a>
-and start a <a
-href="https://icechunk.io/en/latest/reference/#icechunk.Repository.readonly_session"><code>readonly_session()</code></a>
-on the <code>main</code> branch.</p>
+class="sourceCode python"><code class="sourceCode python"><span id="cb746-1"><a href="#cb746-1" tabindex="-1"></a><span class="kw">def</span> get_tessera_embeddings(year, aoi):</span>
+<span id="cb746-2"><a href="#cb746-2" tabindex="-1"></a>    <span class="co"># Open the TESSERA Icechunk repository</span></span>
+<span id="cb746-3"><a href="#cb746-3" tabindex="-1"></a>    storage <span class="op">=</span> icechunk.s3_storage(</span>
+<span id="cb746-4"><a href="#cb746-4" tabindex="-1"></a>        bucket<span class="op">=</span><span class="st">&#39;tessera-embeddings&#39;</span>,</span>
+<span id="cb746-5"><a href="#cb746-5" tabindex="-1"></a>        prefix<span class="op">=</span><span class="st">&#39;v1.1/dclimate.icechunk&#39;</span>,</span>
+<span id="cb746-6"><a href="#cb746-6" tabindex="-1"></a>        region<span class="op">=</span><span class="st">&#39;us-west-2&#39;</span>,</span>
+<span id="cb746-7"><a href="#cb746-7" tabindex="-1"></a>        anonymous<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb746-8"><a href="#cb746-8" tabindex="-1"></a>    )</span>
+<span id="cb746-9"><a href="#cb746-9" tabindex="-1"></a>    repo <span class="op">=</span> icechunk.Repository.<span class="bu">open</span>(storage)</span>
+<span id="cb746-10"><a href="#cb746-10" tabindex="-1"></a>    session <span class="op">=</span> repo.readonly_session(branch<span class="op">=</span><span class="st">&#39;main&#39;</span>)</span>
+<span id="cb746-11"><a href="#cb746-11" tabindex="-1"></a></span>
+<span id="cb746-12"><a href="#cb746-12" tabindex="-1"></a>    <span class="co"># Find all UTM zones covering the AOI</span></span>
+<span id="cb746-13"><a href="#cb746-13" tabindex="-1"></a>    minlon, minlat, maxlon, maxlat <span class="op">=</span> aoi.total_bounds</span>
+<span id="cb746-14"><a href="#cb746-14" tabindex="-1"></a></span>
+<span id="cb746-15"><a href="#cb746-15" tabindex="-1"></a>    utm_crs_list <span class="op">=</span> query_utm_crs_info(</span>
+<span id="cb746-16"><a href="#cb746-16" tabindex="-1"></a>        datum_name<span class="op">=</span><span class="st">&#39;WGS 84&#39;</span>,</span>
+<span id="cb746-17"><a href="#cb746-17" tabindex="-1"></a>        area_of_interest<span class="op">=</span>AreaOfInterest(minlon, minlat, maxlon, maxlat),</span>
+<span id="cb746-18"><a href="#cb746-18" tabindex="-1"></a>    )</span>
+<span id="cb746-19"><a href="#cb746-19" tabindex="-1"></a></span>
+<span id="cb746-20"><a href="#cb746-20" tabindex="-1"></a>    zones <span class="op">=</span> []</span>
+<span id="cb746-21"><a href="#cb746-21" tabindex="-1"></a>    <span class="cf">for</span> crs_info <span class="kw">in</span> utm_crs_list:</span>
+<span id="cb746-22"><a href="#cb746-22" tabindex="-1"></a>        zone <span class="op">=</span> crs_info.name.split(<span class="st">&#39;zone &#39;</span>)[<span class="op">-</span><span class="dv">1</span>]  <span class="co"># e.g. &#39;43N&#39;</span></span>
+<span id="cb746-23"><a href="#cb746-23" tabindex="-1"></a>        zones.append(zone.zfill(<span class="dv">3</span>))              <span class="co"># pad to 2 digits, e.g. &#39;09N&#39;</span></span>
+<span id="cb746-24"><a href="#cb746-24" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;UTM zones covering the AOI: </span><span class="sc">{</span>zones<span class="sc">}</span><span class="ss">&#39;</span>)</span>
+<span id="cb746-25"><a href="#cb746-25" tabindex="-1"></a></span>
+<span id="cb746-26"><a href="#cb746-26" tabindex="-1"></a>    geobox <span class="op">=</span> GeoBox.from_bbox(</span>
+<span id="cb746-27"><a href="#cb746-27" tabindex="-1"></a>        bbox<span class="op">=</span>aoi.total_bounds,</span>
+<span id="cb746-28"><a href="#cb746-28" tabindex="-1"></a>        crs<span class="op">=</span><span class="st">&#39;utm&#39;</span>,</span>
+<span id="cb746-29"><a href="#cb746-29" tabindex="-1"></a>        resolution<span class="op">=</span><span class="dv">10</span>,</span>
+<span id="cb746-30"><a href="#cb746-30" tabindex="-1"></a>    )</span>
+<span id="cb746-31"><a href="#cb746-31" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;Representative UTM zone: </span><span class="sc">{</span>geobox<span class="sc">.</span>crs<span class="sc">}</span><span class="ss">&#39;</span>)</span>
+<span id="cb746-32"><a href="#cb746-32" tabindex="-1"></a></span>
+<span id="cb746-33"><a href="#cb746-33" tabindex="-1"></a>    <span class="co"># Load the embeddings for each zone</span></span>
+<span id="cb746-34"><a href="#cb746-34" tabindex="-1"></a>    zone_datasets <span class="op">=</span> {}</span>
+<span id="cb746-35"><a href="#cb746-35" tabindex="-1"></a>    <span class="cf">for</span> zone <span class="kw">in</span> zones:</span>
+<span id="cb746-36"><a href="#cb746-36" tabindex="-1"></a>        ds <span class="op">=</span> xr.open_zarr(</span>
+<span id="cb746-37"><a href="#cb746-37" tabindex="-1"></a>            session.store,</span>
+<span id="cb746-38"><a href="#cb746-38" tabindex="-1"></a>            group<span class="op">=</span>zone,</span>
+<span id="cb746-39"><a href="#cb746-39" tabindex="-1"></a>            consolidated<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb746-40"><a href="#cb746-40" tabindex="-1"></a>            decode_coords<span class="op">=</span><span class="st">&#39;all&#39;</span>,</span>
+<span id="cb746-41"><a href="#cb746-41" tabindex="-1"></a>            chunks<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb746-42"><a href="#cb746-42" tabindex="-1"></a>        )</span>
+<span id="cb746-43"><a href="#cb746-43" tabindex="-1"></a></span>
+<span id="cb746-44"><a href="#cb746-44" tabindex="-1"></a>        aoi_utm <span class="op">=</span> aoi.to_crs(ds.attrs[<span class="st">&#39;crs&#39;</span>])</span>
+<span id="cb746-45"><a href="#cb746-45" tabindex="-1"></a>        minx, miny, maxx, maxy <span class="op">=</span> aoi_utm.total_bounds</span>
+<span id="cb746-46"><a href="#cb746-46" tabindex="-1"></a></span>
+<span id="cb746-47"><a href="#cb746-47" tabindex="-1"></a>        subset <span class="op">=</span> ds[[<span class="st">&#39;embeddings&#39;</span>, <span class="st">&#39;scales&#39;</span>]].sel(</span>
+<span id="cb746-48"><a href="#cb746-48" tabindex="-1"></a>            time<span class="op">=</span><span class="ss">f&#39;</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">-01-01&#39;</span>,</span>
+<span id="cb746-49"><a href="#cb746-49" tabindex="-1"></a>            northing<span class="op">=</span><span class="bu">slice</span>(maxy, miny),</span>
+<span id="cb746-50"><a href="#cb746-50" tabindex="-1"></a>            easting<span class="op">=</span><span class="bu">slice</span>(minx, maxx),</span>
+<span id="cb746-51"><a href="#cb746-51" tabindex="-1"></a>        )</span>
+<span id="cb746-52"><a href="#cb746-52" tabindex="-1"></a>        subset <span class="op">=</span> subset.rename({<span class="st">&#39;northing&#39;</span>: <span class="st">&#39;y&#39;</span>, <span class="st">&#39;easting&#39;</span>: <span class="st">&#39;x&#39;</span>})</span>
+<span id="cb746-53"><a href="#cb746-53" tabindex="-1"></a>        subset <span class="op">=</span> subset.rio.write_crs(ds.attrs[<span class="st">&#39;crs&#39;</span>])</span>
+<span id="cb746-54"><a href="#cb746-54" tabindex="-1"></a>        subset <span class="op">=</span> subset.chunk({<span class="st">&#39;y&#39;</span>: <span class="dv">512</span>, <span class="st">&#39;x&#39;</span>: <span class="dv">512</span>, <span class="st">&#39;band&#39;</span>: <span class="op">-</span><span class="dv">1</span>})</span>
+<span id="cb746-55"><a href="#cb746-55" tabindex="-1"></a></span>
+<span id="cb746-56"><a href="#cb746-56" tabindex="-1"></a>        embeddings <span class="op">=</span> subset[<span class="st">&#39;embeddings&#39;</span>] <span class="op">*</span> subset[<span class="st">&#39;scales&#39;</span>]</span>
+<span id="cb746-57"><a href="#cb746-57" tabindex="-1"></a>        embeddings <span class="op">=</span> embeddings.transpose(<span class="st">&#39;band&#39;</span>, <span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>).rename(<span class="st">&#39;embeddings&#39;</span>)</span>
+<span id="cb746-58"><a href="#cb746-58" tabindex="-1"></a>        zone_datasets[zone] <span class="op">=</span> embeddings.to_dataset()</span>
+<span id="cb746-59"><a href="#cb746-59" tabindex="-1"></a></span>
+<span id="cb746-60"><a href="#cb746-60" tabindex="-1"></a>    tree <span class="op">=</span> xr.DataTree.from_dict(zone_datasets)</span>
+<span id="cb746-61"><a href="#cb746-61" tabindex="-1"></a></span>
+<span id="cb746-62"><a href="#cb746-62" tabindex="-1"></a>    <span class="co"># Reproject each zone to the GeoBox and merge them</span></span>
+<span id="cb746-63"><a href="#cb746-63" tabindex="-1"></a>    combined <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb746-64"><a href="#cb746-64" tabindex="-1"></a>    <span class="cf">for</span> zone <span class="kw">in</span> tree.children:</span>
+<span id="cb746-65"><a href="#cb746-65" tabindex="-1"></a>        reprojected <span class="op">=</span> xr_reproject(tree[zone].ds, geobox, resampling<span class="op">=</span><span class="st">&#39;nearest&#39;</span>)</span>
+<span id="cb746-66"><a href="#cb746-66" tabindex="-1"></a>        <span class="cf">if</span> combined <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb746-67"><a href="#cb746-67" tabindex="-1"></a>            combined <span class="op">=</span> reprojected</span>
+<span id="cb746-68"><a href="#cb746-68" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb746-69"><a href="#cb746-69" tabindex="-1"></a>            combined <span class="op">=</span> combined.combine_first(reprojected)</span>
+<span id="cb746-70"><a href="#cb746-70" tabindex="-1"></a></span>
+<span id="cb746-71"><a href="#cb746-71" tabindex="-1"></a>    <span class="cf">return</span> combined[<span class="st">&#39;embeddings&#39;</span>]</span></code></pre></div>
 <div class="sourceCode" id="cb747"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb747-1"><a href="#cb747-1" tabindex="-1"></a>storage <span class="op">=</span> icechunk.s3_storage(</span>
-<span id="cb747-2"><a href="#cb747-2" tabindex="-1"></a>    bucket<span class="op">=</span><span class="st">&#39;tessera-embeddings&#39;</span>,</span>
-<span id="cb747-3"><a href="#cb747-3" tabindex="-1"></a>    prefix<span class="op">=</span><span class="st">&#39;v1.1/dclimate.icechunk&#39;</span>,</span>
-<span id="cb747-4"><a href="#cb747-4" tabindex="-1"></a>    region<span class="op">=</span><span class="st">&#39;us-west-2&#39;</span>,</span>
-<span id="cb747-5"><a href="#cb747-5" tabindex="-1"></a>    anonymous<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb747-6"><a href="#cb747-6" tabindex="-1"></a>)</span>
-<span id="cb747-7"><a href="#cb747-7" tabindex="-1"></a>repo <span class="op">=</span> icechunk.Repository.<span class="bu">open</span>(storage)</span>
-<span id="cb747-8"><a href="#cb747-8" tabindex="-1"></a>session <span class="op">=</span> repo.readonly_session(branch<span class="op">=</span><span class="st">&#39;main&#39;</span>)</span></code></pre></div>
-<p>We now load the embeddings for each zone. For every zone we:</p>
-<ol style="list-style-type: decimal">
-<li>Open its group with <a
-href="https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html"><code>xarray.open_zarr()</code></a>.
-A zone covers a very large area and is stored in millions of chunks. We
-set <code>chunks=None</code> so XArray opens the data lazily
-<em>without</em> creating a Dask array for the entire zone. No embedding
-values are read at this stage.</li>
-<li>Select the embeddings for our region and year with <a
-href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.sel.html"><code>.sel()</code></a>.
-The data is in the zone’s UTM CRS (stored in the <code>crs</code>
-attribute), so we reproject the AOI to it and select its bounding box
-using the <code>northing</code> and <code>easting</code> coordinates.
-Northing values decrease from top to bottom, so that slice goes from
-<code>maxy</code> to <code>miny</code>. We rename the dimensions to
-<code>y</code> and <code>x</code> and set the CRS with
-<code>rio.write_crs()</code> so the result works with
-<code>rioxarray</code>.</li>
-<li>Convert the subset to Dask arrays with explicit chunk sizes using <a
-href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.chunk.html"><code>.chunk()</code></a>.
-A 512x512 chunk with 128 bands is 128 MB once converted to 32-bit
-floats. The <code>band</code> dimension must be in a single chunk, since
-the models need all 128 values for every pixel.</li>
-<li>Convert the 8-bit embeddings to the original 32-bit floating point
-values by multiplying them with the per-pixel <code>scales</code> value.
-Pixels without embeddings have a <code>NaN</code> scale, so they become
-<code>NaN</code>. We also move the <code>band</code> dimension to the
-front to get the <code>(band, y, x)</code> order used by
-<code>rioxarray</code>.</li>
-</ol>
-<p>Each zone has a different CRS, so the results cannot be stored in a
-single <code>DataArray</code>. Instead, we store them in an <a
-href="https://docs.xarray.dev/en/stable/user-guide/hierarchical-data.html"><code>xarray.DataTree</code></a>
-- a tree of datasets with one child node per zone.</p>
-<div class="sourceCode" id="cb748"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb748-1"><a href="#cb748-1" tabindex="-1"></a>year <span class="op">=</span> <span class="dv">2023</span></span>
-<span id="cb748-2"><a href="#cb748-2" tabindex="-1"></a></span>
-<span id="cb748-3"><a href="#cb748-3" tabindex="-1"></a>zone_datasets <span class="op">=</span> {}</span>
-<span id="cb748-4"><a href="#cb748-4" tabindex="-1"></a><span class="cf">for</span> zone <span class="kw">in</span> zones:</span>
-<span id="cb748-5"><a href="#cb748-5" tabindex="-1"></a>    ds <span class="op">=</span> xr.open_zarr(</span>
-<span id="cb748-6"><a href="#cb748-6" tabindex="-1"></a>        session.store,</span>
-<span id="cb748-7"><a href="#cb748-7" tabindex="-1"></a>        group<span class="op">=</span>zone,</span>
-<span id="cb748-8"><a href="#cb748-8" tabindex="-1"></a>        consolidated<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb748-9"><a href="#cb748-9" tabindex="-1"></a>        decode_coords<span class="op">=</span><span class="st">&#39;all&#39;</span>,</span>
-<span id="cb748-10"><a href="#cb748-10" tabindex="-1"></a>        chunks<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb748-11"><a href="#cb748-11" tabindex="-1"></a>    )</span>
-<span id="cb748-12"><a href="#cb748-12" tabindex="-1"></a></span>
-<span id="cb748-13"><a href="#cb748-13" tabindex="-1"></a>    aoi_gdf_utm <span class="op">=</span> aoi_gdf.to_crs(ds.attrs[<span class="st">&#39;crs&#39;</span>])</span>
-<span id="cb748-14"><a href="#cb748-14" tabindex="-1"></a>    minx, miny, maxx, maxy <span class="op">=</span> aoi_gdf_utm.total_bounds</span>
-<span id="cb748-15"><a href="#cb748-15" tabindex="-1"></a></span>
-<span id="cb748-16"><a href="#cb748-16" tabindex="-1"></a>    subset <span class="op">=</span> ds[[<span class="st">&#39;embeddings&#39;</span>, <span class="st">&#39;scales&#39;</span>]].sel(</span>
-<span id="cb748-17"><a href="#cb748-17" tabindex="-1"></a>        time<span class="op">=</span><span class="ss">f&#39;</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">-01-01&#39;</span>,</span>
-<span id="cb748-18"><a href="#cb748-18" tabindex="-1"></a>        northing<span class="op">=</span><span class="bu">slice</span>(maxy, miny),</span>
-<span id="cb748-19"><a href="#cb748-19" tabindex="-1"></a>        easting<span class="op">=</span><span class="bu">slice</span>(minx, maxx),</span>
-<span id="cb748-20"><a href="#cb748-20" tabindex="-1"></a>    )</span>
-<span id="cb748-21"><a href="#cb748-21" tabindex="-1"></a>    subset <span class="op">=</span> subset.rename({<span class="st">&#39;northing&#39;</span>: <span class="st">&#39;y&#39;</span>, <span class="st">&#39;easting&#39;</span>: <span class="st">&#39;x&#39;</span>})</span>
-<span id="cb748-22"><a href="#cb748-22" tabindex="-1"></a>    subset <span class="op">=</span> subset.rio.write_crs(ds.attrs[<span class="st">&#39;crs&#39;</span>])</span>
-<span id="cb748-23"><a href="#cb748-23" tabindex="-1"></a>    subset <span class="op">=</span> subset.chunk({<span class="st">&#39;y&#39;</span>: <span class="dv">512</span>, <span class="st">&#39;x&#39;</span>: <span class="dv">512</span>, <span class="st">&#39;band&#39;</span>: <span class="op">-</span><span class="dv">1</span>})</span>
-<span id="cb748-24"><a href="#cb748-24" tabindex="-1"></a></span>
-<span id="cb748-25"><a href="#cb748-25" tabindex="-1"></a>    embeddings <span class="op">=</span> subset[<span class="st">&#39;embeddings&#39;</span>] <span class="op">*</span> subset[<span class="st">&#39;scales&#39;</span>]</span>
-<span id="cb748-26"><a href="#cb748-26" tabindex="-1"></a>    embeddings <span class="op">=</span> embeddings.transpose(<span class="st">&#39;band&#39;</span>, <span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>).rename(<span class="st">&#39;embeddings&#39;</span>)</span>
-<span id="cb748-27"><a href="#cb748-27" tabindex="-1"></a>    zone_datasets[zone] <span class="op">=</span> embeddings.to_dataset()</span>
-<span id="cb748-28"><a href="#cb748-28" tabindex="-1"></a></span>
-<span id="cb748-29"><a href="#cb748-29" tabindex="-1"></a>tree <span class="op">=</span> xr.DataTree.from_dict(zone_datasets)</span>
-<span id="cb748-30"><a href="#cb748-30" tabindex="-1"></a>tree</span></code></pre></div>
-<p>To classify the whole AOI in one go, we need all zones on a common
-pixel grid. We create a <code>odc.geo.geobox.GeoBox</code> object which
-is a representation of the bounding box with a specific CRS and pixel
-grid. Setting <code>crs='utm'</code> picks the UTM zone at the center of
-the AOI.</p>
-<div class="sourceCode" id="cb749"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb749-1"><a href="#cb749-1" tabindex="-1"></a>geobox <span class="op">=</span> GeoBox.from_bbox(</span>
-<span id="cb749-2"><a href="#cb749-2" tabindex="-1"></a>    bbox<span class="op">=</span>aoi_gdf.total_bounds,</span>
-<span id="cb749-3"><a href="#cb749-3" tabindex="-1"></a>    crs<span class="op">=</span><span class="st">&#39;utm&#39;</span>,</span>
-<span id="cb749-4"><a href="#cb749-4" tabindex="-1"></a>    resolution<span class="op">=</span><span class="dv">10</span>,</span>
-<span id="cb749-5"><a href="#cb749-5" tabindex="-1"></a>)</span>
-<span id="cb749-6"><a href="#cb749-6" tabindex="-1"></a>geobox.crs</span></code></pre></div>
-<p>We reproject each zone in the tree to the target GeoBox using <a
-href="https://odc-geo.readthedocs.io/en/latest/_api/odc.geo.xr.xr_reproject.html"><code>odc.geo.xr.xr_reproject()</code></a>.
-We use <code>nearest</code> resampling, so the embedding values are
-copied, not averaged. The reprojection is lazy and runs chunk by chunk
-with Dask. All the reprojected zones now share the same grid, so we
-merge them with <a
-href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.combine_first.html"><code>.combine_first()</code></a>.
-It takes values from the first zone and fills the <code>NaN</code>
-pixels from the next ones.</p>
-<div class="sourceCode" id="cb750"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb750-1"><a href="#cb750-1" tabindex="-1"></a>combined <span class="op">=</span> <span class="va">None</span></span>
-<span id="cb750-2"><a href="#cb750-2" tabindex="-1"></a><span class="cf">for</span> zone <span class="kw">in</span> tree.children:</span>
-<span id="cb750-3"><a href="#cb750-3" tabindex="-1"></a>    reprojected <span class="op">=</span> xr_reproject(tree[zone].ds, geobox, resampling<span class="op">=</span><span class="st">&#39;nearest&#39;</span>)</span>
-<span id="cb750-4"><a href="#cb750-4" tabindex="-1"></a>    <span class="cf">if</span> combined <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb750-5"><a href="#cb750-5" tabindex="-1"></a>        combined <span class="op">=</span> reprojected</span>
-<span id="cb750-6"><a href="#cb750-6" tabindex="-1"></a>    <span class="cf">else</span>:</span>
-<span id="cb750-7"><a href="#cb750-7" tabindex="-1"></a>        combined <span class="op">=</span> combined.combine_first(reprojected)</span>
-<span id="cb750-8"><a href="#cb750-8" tabindex="-1"></a></span>
-<span id="cb750-9"><a href="#cb750-9" tabindex="-1"></a>embeddings_da <span class="op">=</span> combined[<span class="st">&#39;embeddings&#39;</span>]</span>
-<span id="cb750-10"><a href="#cb750-10" tabindex="-1"></a>embeddings_da</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb747-1"><a href="#cb747-1" tabindex="-1"></a>year <span class="op">=</span> <span class="dv">2023</span></span>
+<span id="cb747-2"><a href="#cb747-2" tabindex="-1"></a>embeddings_da <span class="op">=</span> get_tessera_embeddings(year, aoi_gdf)</span>
+<span id="cb747-3"><a href="#cb747-3" tabindex="-1"></a>embeddings_da</span></code></pre></div>
 </div>
 <div id="extract-embeddings-at-training-samples-1"
 class="section level3">
@@ -12657,29 +12612,29 @@ class="section level3">
 then use vectorized XArray selection to read the embedding values at
 each training point. Only the chunks containing the training points are
 read.</p>
-<div class="sourceCode" id="cb751"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb751-1"><a href="#cb751-1" tabindex="-1"></a>gcp_gdf_reprojected <span class="op">=</span> gcp_gdf.to_crs(embeddings_da.rio.crs)</span>
-<span id="cb751-2"><a href="#cb751-2" tabindex="-1"></a>x_coords <span class="op">=</span> gcp_gdf_reprojected.geometry.x.values</span>
-<span id="cb751-3"><a href="#cb751-3" tabindex="-1"></a>y_coords <span class="op">=</span> gcp_gdf_reprojected.geometry.y.values</span></code></pre></div>
+<div class="sourceCode" id="cb748"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb748-1"><a href="#cb748-1" tabindex="-1"></a>gcp_gdf_reprojected <span class="op">=</span> gcp_gdf.to_crs(embeddings_da.rio.crs)</span>
+<span id="cb748-2"><a href="#cb748-2" tabindex="-1"></a>x_coords <span class="op">=</span> gcp_gdf_reprojected.geometry.x.values</span>
+<span id="cb748-3"><a href="#cb748-3" tabindex="-1"></a>y_coords <span class="op">=</span> gcp_gdf_reprojected.geometry.y.values</span></code></pre></div>
 <p>Extract the pixel values.</p>
-<div class="sourceCode" id="cb752"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb752-1"><a href="#cb752-1" tabindex="-1"></a>gcp_embeddings <span class="op">=</span> embeddings_da.sel(</span>
-<span id="cb752-2"><a href="#cb752-2" tabindex="-1"></a>    x<span class="op">=</span>xr.DataArray(x_coords, dims<span class="op">=</span><span class="st">&#39;gcp_id&#39;</span>),</span>
-<span id="cb752-3"><a href="#cb752-3" tabindex="-1"></a>    y<span class="op">=</span>xr.DataArray(y_coords, dims<span class="op">=</span><span class="st">&#39;gcp_id&#39;</span>),</span>
-<span id="cb752-4"><a href="#cb752-4" tabindex="-1"></a>    method<span class="op">=</span><span class="st">&#39;nearest&#39;</span></span>
-<span id="cb752-5"><a href="#cb752-5" tabindex="-1"></a>)</span>
-<span id="cb752-6"><a href="#cb752-6" tabindex="-1"></a>gcp_embeddings</span></code></pre></div>
+<div class="sourceCode" id="cb749"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb749-1"><a href="#cb749-1" tabindex="-1"></a>gcp_embeddings <span class="op">=</span> embeddings_da.sel(</span>
+<span id="cb749-2"><a href="#cb749-2" tabindex="-1"></a>    x<span class="op">=</span>xr.DataArray(x_coords, dims<span class="op">=</span><span class="st">&#39;gcp_id&#39;</span>),</span>
+<span id="cb749-3"><a href="#cb749-3" tabindex="-1"></a>    y<span class="op">=</span>xr.DataArray(y_coords, dims<span class="op">=</span><span class="st">&#39;gcp_id&#39;</span>),</span>
+<span id="cb749-4"><a href="#cb749-4" tabindex="-1"></a>    method<span class="op">=</span><span class="st">&#39;nearest&#39;</span></span>
+<span id="cb749-5"><a href="#cb749-5" tabindex="-1"></a>)</span>
+<span id="cb749-6"><a href="#cb749-6" tabindex="-1"></a>gcp_embeddings</span></code></pre></div>
 <p>We also need to have the <code>landcover</code> class values at each
 extraced sample for training the model.</p>
-<div class="sourceCode" id="cb753"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb753-1"><a href="#cb753-1" tabindex="-1"></a><span class="co"># Add landcover labels as a coordinate to the extracted embeddings</span></span>
-<span id="cb753-2"><a href="#cb753-2" tabindex="-1"></a>gcp_embeddings <span class="op">=</span> gcp_embeddings.assign_coords(</span>
-<span id="cb753-3"><a href="#cb753-3" tabindex="-1"></a>    landcover<span class="op">=</span>(<span class="st">&#39;gcp_id&#39;</span>, gcp_gdf_reprojected[<span class="st">&#39;landcover&#39;</span>].values)</span>
-<span id="cb753-4"><a href="#cb753-4" tabindex="-1"></a>)</span>
-<span id="cb753-5"><a href="#cb753-5" tabindex="-1"></a>gcp_embeddings</span></code></pre></div>
-<div class="sourceCode" id="cb754"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb754-1"><a href="#cb754-1" tabindex="-1"></a><span class="op">%%</span>time</span>
-<span id="cb754-2"><a href="#cb754-2" tabindex="-1"></a>gcp_embeddings <span class="op">=</span> gcp_embeddings.compute()</span></code></pre></div>
+<div class="sourceCode" id="cb750"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb750-1"><a href="#cb750-1" tabindex="-1"></a><span class="co"># Add landcover labels as a coordinate to the extracted embeddings</span></span>
+<span id="cb750-2"><a href="#cb750-2" tabindex="-1"></a>gcp_embeddings <span class="op">=</span> gcp_embeddings.assign_coords(</span>
+<span id="cb750-3"><a href="#cb750-3" tabindex="-1"></a>    landcover<span class="op">=</span>(<span class="st">&#39;gcp_id&#39;</span>, gcp_gdf_reprojected[<span class="st">&#39;landcover&#39;</span>].values)</span>
+<span id="cb750-4"><a href="#cb750-4" tabindex="-1"></a>)</span>
+<span id="cb750-5"><a href="#cb750-5" tabindex="-1"></a>gcp_embeddings</span></code></pre></div>
+<div class="sourceCode" id="cb751"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb751-1"><a href="#cb751-1" tabindex="-1"></a><span class="op">%%</span>time</span>
+<span id="cb751-2"><a href="#cb751-2" tabindex="-1"></a>gcp_embeddings <span class="op">=</span> gcp_embeddings.compute()</span></code></pre></div>
 </div>
 <div id="train-a-classifier-2" class="section level3">
 <h3>Train a Classifier</h3>
@@ -12687,17 +12642,17 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb754-1"><a 
 href="https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.KNeighborsClassifier.html">KNeighborsClassifier</a>,
 a good choice for low-shot classification with a small number of labeled
 points.</p>
-<div class="sourceCode" id="cb755"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb755-1"><a href="#cb755-1" tabindex="-1"></a><span class="co"># Prepare the data for the classifier</span></span>
-<span id="cb755-2"><a href="#cb755-2" tabindex="-1"></a>X <span class="op">=</span> gcp_embeddings.values.T <span class="co"># Transpose to have (n_samples, n_features)</span></span>
-<span id="cb755-3"><a href="#cb755-3" tabindex="-1"></a>y <span class="op">=</span> gcp_embeddings[<span class="st">&#39;landcover&#39;</span>].values</span>
-<span id="cb755-4"><a href="#cb755-4" tabindex="-1"></a></span>
-<span id="cb755-5"><a href="#cb755-5" tabindex="-1"></a><span class="co"># Initialize the KNeighborsClassifier</span></span>
-<span id="cb755-6"><a href="#cb755-6" tabindex="-1"></a><span class="co"># Using n_neighbors=5 as a common starting point</span></span>
-<span id="cb755-7"><a href="#cb755-7" tabindex="-1"></a>classifier <span class="op">=</span> KNeighborsClassifier(n_neighbors<span class="op">=</span><span class="dv">5</span>, weights<span class="op">=</span><span class="st">&#39;distance&#39;</span>)</span>
-<span id="cb755-8"><a href="#cb755-8" tabindex="-1"></a></span>
-<span id="cb755-9"><a href="#cb755-9" tabindex="-1"></a><span class="co"># Train the classifier</span></span>
-<span id="cb755-10"><a href="#cb755-10" tabindex="-1"></a>classifier.fit(X, y)</span></code></pre></div>
+<div class="sourceCode" id="cb752"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb752-1"><a href="#cb752-1" tabindex="-1"></a><span class="co"># Prepare the data for the classifier</span></span>
+<span id="cb752-2"><a href="#cb752-2" tabindex="-1"></a>X <span class="op">=</span> gcp_embeddings.values.T <span class="co"># Transpose to have (n_samples, n_features)</span></span>
+<span id="cb752-3"><a href="#cb752-3" tabindex="-1"></a>y <span class="op">=</span> gcp_embeddings[<span class="st">&#39;landcover&#39;</span>].values</span>
+<span id="cb752-4"><a href="#cb752-4" tabindex="-1"></a></span>
+<span id="cb752-5"><a href="#cb752-5" tabindex="-1"></a><span class="co"># Initialize the KNeighborsClassifier</span></span>
+<span id="cb752-6"><a href="#cb752-6" tabindex="-1"></a><span class="co"># Using n_neighbors=5 as a common starting point</span></span>
+<span id="cb752-7"><a href="#cb752-7" tabindex="-1"></a>classifier <span class="op">=</span> KNeighborsClassifier(n_neighbors<span class="op">=</span><span class="dv">5</span>, weights<span class="op">=</span><span class="st">&#39;distance&#39;</span>)</span>
+<span id="cb752-8"><a href="#cb752-8" tabindex="-1"></a></span>
+<span id="cb752-9"><a href="#cb752-9" tabindex="-1"></a><span class="co"># Train the classifier</span></span>
+<span id="cb752-10"><a href="#cb752-10" tabindex="-1"></a>classifier.fit(X, y)</span></code></pre></div>
 </div>
 <div id="classify-the-image-2" class="section level3">
 <h3>Classify the Image</h3>
@@ -12706,99 +12661,99 @@ href="https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html"><code
 It lets us wrap any function that works on NumPy arrays, here
 scikit-learn’s <code>predict</code>, and run it over a labeled,
 Dask-backed <code>DataArray</code>.</p>
-<div class="sourceCode" id="cb756"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb756-1"><a href="#cb756-1" tabindex="-1"></a><span class="kw">def</span> predict_pixels(block, model):</span>
-<span id="cb756-2"><a href="#cb756-2" tabindex="-1"></a>    <span class="co"># block: (y, x, band) - apply_ufunc moves the core dim &#39;band&#39; to the end</span></span>
-<span id="cb756-3"><a href="#cb756-3" tabindex="-1"></a>    h, w, bands <span class="op">=</span> block.shape</span>
-<span id="cb756-4"><a href="#cb756-4" tabindex="-1"></a>    pixels <span class="op">=</span> block.reshape(<span class="op">-</span><span class="dv">1</span>, bands).astype(<span class="bu">float</span>)</span>
-<span id="cb756-5"><a href="#cb756-5" tabindex="-1"></a>    valid <span class="op">=</span> <span class="op">~</span>np.isnan(pixels).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb756-6"><a href="#cb756-6" tabindex="-1"></a>    result <span class="op">=</span> np.full(h <span class="op">*</span> w, np.nan)</span>
-<span id="cb756-7"><a href="#cb756-7" tabindex="-1"></a>    <span class="cf">if</span> valid.<span class="bu">any</span>():</span>
-<span id="cb756-8"><a href="#cb756-8" tabindex="-1"></a>        result[valid] <span class="op">=</span> model.predict(pixels[valid]).astype(<span class="bu">float</span>)</span>
-<span id="cb756-9"><a href="#cb756-9" tabindex="-1"></a>    <span class="cf">return</span> result.reshape(h, w)</span>
-<span id="cb756-10"><a href="#cb756-10" tabindex="-1"></a></span>
-<span id="cb756-11"><a href="#cb756-11" tabindex="-1"></a>classified <span class="op">=</span> xr.apply_ufunc(</span>
-<span id="cb756-12"><a href="#cb756-12" tabindex="-1"></a>    predict_pixels,</span>
-<span id="cb756-13"><a href="#cb756-13" tabindex="-1"></a>    embeddings_da,</span>
-<span id="cb756-14"><a href="#cb756-14" tabindex="-1"></a>    input_core_dims<span class="op">=</span>[[<span class="st">&#39;band&#39;</span>]],</span>
-<span id="cb756-15"><a href="#cb756-15" tabindex="-1"></a>    kwargs<span class="op">=</span>{<span class="st">&#39;model&#39;</span>: classifier},</span>
-<span id="cb756-16"><a href="#cb756-16" tabindex="-1"></a>    dask<span class="op">=</span><span class="st">&#39;parallelized&#39;</span>,</span>
-<span id="cb756-17"><a href="#cb756-17" tabindex="-1"></a>    output_dtypes<span class="op">=</span>[np.float64],</span>
-<span id="cb756-18"><a href="#cb756-18" tabindex="-1"></a>).rename(<span class="st">&#39;landcover&#39;</span>)</span>
-<span id="cb756-19"><a href="#cb756-19" tabindex="-1"></a>classified</span></code></pre></div>
-<div class="sourceCode" id="cb757"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb757-1"><a href="#cb757-1" tabindex="-1"></a><span class="op">%%</span>time</span>
-<span id="cb757-2"><a href="#cb757-2" tabindex="-1"></a><span class="co"># Compute the predicted landcover map</span></span>
-<span id="cb757-3"><a href="#cb757-3" tabindex="-1"></a>classified <span class="op">=</span> classified.compute()</span></code></pre></div>
+<div class="sourceCode" id="cb753"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb753-1"><a href="#cb753-1" tabindex="-1"></a><span class="kw">def</span> predict_pixels(block, model):</span>
+<span id="cb753-2"><a href="#cb753-2" tabindex="-1"></a>    <span class="co"># block: (y, x, band) - apply_ufunc moves the core dim &#39;band&#39; to the end</span></span>
+<span id="cb753-3"><a href="#cb753-3" tabindex="-1"></a>    h, w, bands <span class="op">=</span> block.shape</span>
+<span id="cb753-4"><a href="#cb753-4" tabindex="-1"></a>    pixels <span class="op">=</span> block.reshape(<span class="op">-</span><span class="dv">1</span>, bands).astype(<span class="bu">float</span>)</span>
+<span id="cb753-5"><a href="#cb753-5" tabindex="-1"></a>    valid <span class="op">=</span> <span class="op">~</span>np.isnan(pixels).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb753-6"><a href="#cb753-6" tabindex="-1"></a>    result <span class="op">=</span> np.full(h <span class="op">*</span> w, np.nan)</span>
+<span id="cb753-7"><a href="#cb753-7" tabindex="-1"></a>    <span class="cf">if</span> valid.<span class="bu">any</span>():</span>
+<span id="cb753-8"><a href="#cb753-8" tabindex="-1"></a>        result[valid] <span class="op">=</span> model.predict(pixels[valid]).astype(<span class="bu">float</span>)</span>
+<span id="cb753-9"><a href="#cb753-9" tabindex="-1"></a>    <span class="cf">return</span> result.reshape(h, w)</span>
+<span id="cb753-10"><a href="#cb753-10" tabindex="-1"></a></span>
+<span id="cb753-11"><a href="#cb753-11" tabindex="-1"></a>classified <span class="op">=</span> xr.apply_ufunc(</span>
+<span id="cb753-12"><a href="#cb753-12" tabindex="-1"></a>    predict_pixels,</span>
+<span id="cb753-13"><a href="#cb753-13" tabindex="-1"></a>    embeddings_da,</span>
+<span id="cb753-14"><a href="#cb753-14" tabindex="-1"></a>    input_core_dims<span class="op">=</span>[[<span class="st">&#39;band&#39;</span>]],</span>
+<span id="cb753-15"><a href="#cb753-15" tabindex="-1"></a>    kwargs<span class="op">=</span>{<span class="st">&#39;model&#39;</span>: classifier},</span>
+<span id="cb753-16"><a href="#cb753-16" tabindex="-1"></a>    dask<span class="op">=</span><span class="st">&#39;parallelized&#39;</span>,</span>
+<span id="cb753-17"><a href="#cb753-17" tabindex="-1"></a>    output_dtypes<span class="op">=</span>[np.float64],</span>
+<span id="cb753-18"><a href="#cb753-18" tabindex="-1"></a>).rename(<span class="st">&#39;landcover&#39;</span>)</span>
+<span id="cb753-19"><a href="#cb753-19" tabindex="-1"></a>classified</span></code></pre></div>
+<div class="sourceCode" id="cb754"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb754-1"><a href="#cb754-1" tabindex="-1"></a><span class="op">%%</span>time</span>
+<span id="cb754-2"><a href="#cb754-2" tabindex="-1"></a><span class="co"># Compute the predicted landcover map</span></span>
+<span id="cb754-3"><a href="#cb754-3" tabindex="-1"></a>classified <span class="op">=</span> classified.compute()</span></code></pre></div>
 </div>
 <div id="visualize-the-classification-2" class="section level3">
 <h3>Visualize the Classification</h3>
-<div class="sourceCode" id="cb758"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb758-1"><a href="#cb758-1" tabindex="-1"></a>aoi_gdf_reprojected <span class="op">=</span> aoi_gdf.to_crs(classified.rio.crs)</span>
-<span id="cb758-2"><a href="#cb758-2" tabindex="-1"></a>classified_clipped <span class="op">=</span> classified.rio.clip(aoi_gdf_reprojected.geometry)</span></code></pre></div>
-<div class="sourceCode" id="cb759"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb759-1"><a href="#cb759-1" tabindex="-1"></a>sorted_labels <span class="op">=</span> <span class="bu">sorted</span>(class_colors.keys())</span>
-<span id="cb759-2"><a href="#cb759-2" tabindex="-1"></a>cmap <span class="op">=</span> mcolors.ListedColormap([class_colors[c] <span class="cf">for</span> c <span class="kw">in</span> sorted_labels])</span>
-<span id="cb759-3"><a href="#cb759-3" tabindex="-1"></a>cmap.set_bad(alpha<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb759-4"><a href="#cb759-4" tabindex="-1"></a>norm <span class="op">=</span> mcolors.BoundaryNorm(</span>
-<span id="cb759-5"><a href="#cb759-5" tabindex="-1"></a>    [i <span class="op">-</span> <span class="fl">0.5</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(sorted_labels) <span class="op">+</span> <span class="dv">1</span>)], cmap.N)</span>
-<span id="cb759-6"><a href="#cb759-6" tabindex="-1"></a></span>
-<span id="cb759-7"><a href="#cb759-7" tabindex="-1"></a>preview <span class="op">=</span> classified_clipped.rio.reproject(</span>
-<span id="cb759-8"><a href="#cb759-8" tabindex="-1"></a>    classified_clipped.rio.crs, resolution<span class="op">=</span><span class="dv">100</span>)</span>
-<span id="cb759-9"><a href="#cb759-9" tabindex="-1"></a></span>
-<span id="cb759-10"><a href="#cb759-10" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
-<span id="cb759-11"><a href="#cb759-11" tabindex="-1"></a>fig.set_size_inches(<span class="dv">7</span>, <span class="dv">7</span>)</span>
-<span id="cb759-12"><a href="#cb759-12" tabindex="-1"></a>preview.plot.imshow(ax<span class="op">=</span>ax, cmap<span class="op">=</span>cmap, norm<span class="op">=</span>norm, add_colorbar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb759-13"><a href="#cb759-13" tabindex="-1"></a>ax.legend(</span>
-<span id="cb759-14"><a href="#cb759-14" tabindex="-1"></a>    handles<span class="op">=</span>[mpatches.Patch(</span>
-<span id="cb759-15"><a href="#cb759-15" tabindex="-1"></a>        color<span class="op">=</span>class_colors[c],</span>
-<span id="cb759-16"><a href="#cb759-16" tabindex="-1"></a>        label<span class="op">=</span>class_names[c]) <span class="cf">for</span> c <span class="kw">in</span> sorted_labels],</span>
-<span id="cb759-17"><a href="#cb759-17" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">&#39;upper right&#39;</span></span>
-<span id="cb759-18"><a href="#cb759-18" tabindex="-1"></a>)</span>
-<span id="cb759-19"><a href="#cb759-19" tabindex="-1"></a>ax.set_title(<span class="st">&#39;Classified Image (Embeddings)&#39;</span>)</span>
-<span id="cb759-20"><a href="#cb759-20" tabindex="-1"></a>ax.set_axis_off()</span>
-<span id="cb759-21"><a href="#cb759-21" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
-<span id="cb759-22"><a href="#cb759-22" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="sourceCode" id="cb755"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb755-1"><a href="#cb755-1" tabindex="-1"></a>aoi_gdf_reprojected <span class="op">=</span> aoi_gdf.to_crs(classified.rio.crs)</span>
+<span id="cb755-2"><a href="#cb755-2" tabindex="-1"></a>classified_clipped <span class="op">=</span> classified.rio.clip(aoi_gdf_reprojected.geometry)</span></code></pre></div>
+<div class="sourceCode" id="cb756"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb756-1"><a href="#cb756-1" tabindex="-1"></a>sorted_labels <span class="op">=</span> <span class="bu">sorted</span>(class_colors.keys())</span>
+<span id="cb756-2"><a href="#cb756-2" tabindex="-1"></a>cmap <span class="op">=</span> mcolors.ListedColormap([class_colors[c] <span class="cf">for</span> c <span class="kw">in</span> sorted_labels])</span>
+<span id="cb756-3"><a href="#cb756-3" tabindex="-1"></a>cmap.set_bad(alpha<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb756-4"><a href="#cb756-4" tabindex="-1"></a>norm <span class="op">=</span> mcolors.BoundaryNorm(</span>
+<span id="cb756-5"><a href="#cb756-5" tabindex="-1"></a>    [i <span class="op">-</span> <span class="fl">0.5</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(sorted_labels) <span class="op">+</span> <span class="dv">1</span>)], cmap.N)</span>
+<span id="cb756-6"><a href="#cb756-6" tabindex="-1"></a></span>
+<span id="cb756-7"><a href="#cb756-7" tabindex="-1"></a>preview <span class="op">=</span> classified_clipped.rio.reproject(</span>
+<span id="cb756-8"><a href="#cb756-8" tabindex="-1"></a>    classified_clipped.rio.crs, resolution<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb756-9"><a href="#cb756-9" tabindex="-1"></a></span>
+<span id="cb756-10"><a href="#cb756-10" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
+<span id="cb756-11"><a href="#cb756-11" tabindex="-1"></a>fig.set_size_inches(<span class="dv">7</span>, <span class="dv">7</span>)</span>
+<span id="cb756-12"><a href="#cb756-12" tabindex="-1"></a>preview.plot.imshow(ax<span class="op">=</span>ax, cmap<span class="op">=</span>cmap, norm<span class="op">=</span>norm, add_colorbar<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb756-13"><a href="#cb756-13" tabindex="-1"></a>ax.legend(</span>
+<span id="cb756-14"><a href="#cb756-14" tabindex="-1"></a>    handles<span class="op">=</span>[mpatches.Patch(</span>
+<span id="cb756-15"><a href="#cb756-15" tabindex="-1"></a>        color<span class="op">=</span>class_colors[c],</span>
+<span id="cb756-16"><a href="#cb756-16" tabindex="-1"></a>        label<span class="op">=</span>class_names[c]) <span class="cf">for</span> c <span class="kw">in</span> sorted_labels],</span>
+<span id="cb756-17"><a href="#cb756-17" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">&#39;upper right&#39;</span></span>
+<span id="cb756-18"><a href="#cb756-18" tabindex="-1"></a>)</span>
+<span id="cb756-19"><a href="#cb756-19" tabindex="-1"></a>ax.set_title(<span class="st">&#39;Classified Image (Embeddings)&#39;</span>)</span>
+<span id="cb756-20"><a href="#cb756-20" tabindex="-1"></a>ax.set_axis_off()</span>
+<span id="cb756-21"><a href="#cb756-21" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
+<span id="cb756-22"><a href="#cb756-22" tabindex="-1"></a>plt.show()</span></code></pre></div>
 <p><img
-src="python-remote-sensing-output/supplement/tessera_supervised_classification_files/tessera_supervised_classification_48_0.png" /></p>
+src="python-remote-sensing-output/supplement/tessera_supervised_classification_files/tessera_supervised_classification_41_0.png" /></p>
 </div>
 <div id="save-classified-image-2" class="section level3">
 <h3>Save Classified Image</h3>
 <p>Save the result as a Cloud-Optimized GeoTIFF to the configured output
 folder.</p>
-<div class="sourceCode" id="cb760"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb760-1"><a href="#cb760-1" tabindex="-1"></a><span class="kw">def</span> write_cog_with_colormap(data_array, output_path, color_table):</span>
-<span id="cb760-2"><a href="#cb760-2" tabindex="-1"></a>    <span class="cf">if</span> data_array.dtype <span class="op">!=</span> np.dtype(<span class="st">&#39;uint8&#39;</span>):</span>
-<span id="cb760-3"><a href="#cb760-3" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">TypeError</span>(<span class="ss">f&#39;data_array must be uint8 for a color table to attach&#39;</span>)</span>
-<span id="cb760-4"><a href="#cb760-4" tabindex="-1"></a></span>
-<span id="cb760-5"><a href="#cb760-5" tabindex="-1"></a>    <span class="co"># Write to a temp file, add color table, then convert to COG</span></span>
-<span id="cb760-6"><a href="#cb760-6" tabindex="-1"></a>    tmp_path <span class="op">=</span> output_path <span class="op">+</span> <span class="st">&#39;.tmp.tif&#39;</span></span>
-<span id="cb760-7"><a href="#cb760-7" tabindex="-1"></a>    data_array.rio.to_raster(tmp_path)</span>
-<span id="cb760-8"><a href="#cb760-8" tabindex="-1"></a></span>
-<span id="cb760-9"><a href="#cb760-9" tabindex="-1"></a>    <span class="cf">with</span> rasterio.<span class="bu">open</span>(tmp_path) <span class="im">as</span> src:</span>
-<span id="cb760-10"><a href="#cb760-10" tabindex="-1"></a>        profile <span class="op">=</span> src.profile.copy()</span>
-<span id="cb760-11"><a href="#cb760-11" tabindex="-1"></a>        profile[<span class="st">&#39;driver&#39;</span>] <span class="op">=</span> <span class="st">&#39;COG&#39;</span></span>
-<span id="cb760-12"><a href="#cb760-12" tabindex="-1"></a>        data <span class="op">=</span> src.read(<span class="dv">1</span>)</span>
-<span id="cb760-13"><a href="#cb760-13" tabindex="-1"></a>        <span class="cf">with</span> rasterio.<span class="bu">open</span>(output_path, <span class="st">&#39;w&#39;</span>, <span class="op">**</span>profile) <span class="im">as</span> dst:</span>
-<span id="cb760-14"><a href="#cb760-14" tabindex="-1"></a>            dst.write(data, <span class="dv">1</span>)</span>
-<span id="cb760-15"><a href="#cb760-15" tabindex="-1"></a>            dst.write_colormap(<span class="dv">1</span>, color_table)</span>
-<span id="cb760-16"><a href="#cb760-16" tabindex="-1"></a></span>
-<span id="cb760-17"><a href="#cb760-17" tabindex="-1"></a>    os.remove(tmp_path)</span></code></pre></div>
-<div class="sourceCode" id="cb761"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb761-1"><a href="#cb761-1" tabindex="-1"></a><span class="co"># Build rasterio color table from the class_colors hex dict</span></span>
-<span id="cb761-2"><a href="#cb761-2" tabindex="-1"></a>color_table <span class="op">=</span> {</span>
-<span id="cb761-3"><a href="#cb761-3" tabindex="-1"></a>    label: <span class="bu">tuple</span>(<span class="bu">int</span>(c <span class="op">*</span> <span class="dv">255</span>) <span class="cf">for</span> c <span class="kw">in</span> mcolors.to_rgb(hex_color))</span>
-<span id="cb761-4"><a href="#cb761-4" tabindex="-1"></a>    <span class="cf">for</span> label, hex_color <span class="kw">in</span> class_colors.items()</span>
-<span id="cb761-5"><a href="#cb761-5" tabindex="-1"></a>}</span>
-<span id="cb761-6"><a href="#cb761-6" tabindex="-1"></a></span>
-<span id="cb761-7"><a href="#cb761-7" tabindex="-1"></a><span class="co"># Set no-data</span></span>
-<span id="cb761-8"><a href="#cb761-8" tabindex="-1"></a>classified_clipped <span class="op">=</span> classified_clipped.fillna(<span class="dv">255</span>).astype(np.uint8) <span class="op">\</span></span>
-<span id="cb761-9"><a href="#cb761-9" tabindex="-1"></a>    .rio.write_nodata(<span class="dv">255</span>)</span>
-<span id="cb761-10"><a href="#cb761-10" tabindex="-1"></a></span>
-<span id="cb761-11"><a href="#cb761-11" tabindex="-1"></a>output_file <span class="op">=</span> <span class="ss">f&#39;classification_embeddings_tessera.tif&#39;</span></span>
-<span id="cb761-12"><a href="#cb761-12" tabindex="-1"></a>output_path <span class="op">=</span> os.path.join(output_folder, output_file)</span>
-<span id="cb761-13"><a href="#cb761-13" tabindex="-1"></a>write_cog_with_colormap(classified_clipped, output_path, color_table)</span>
-<span id="cb761-14"><a href="#cb761-14" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Wrote </span><span class="sc">{</span>output_path<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb757"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb757-1"><a href="#cb757-1" tabindex="-1"></a><span class="kw">def</span> write_cog_with_colormap(data_array, output_path, color_table):</span>
+<span id="cb757-2"><a href="#cb757-2" tabindex="-1"></a>    <span class="cf">if</span> data_array.dtype <span class="op">!=</span> np.dtype(<span class="st">&#39;uint8&#39;</span>):</span>
+<span id="cb757-3"><a href="#cb757-3" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">TypeError</span>(<span class="ss">f&#39;data_array must be uint8 for a color table to attach&#39;</span>)</span>
+<span id="cb757-4"><a href="#cb757-4" tabindex="-1"></a></span>
+<span id="cb757-5"><a href="#cb757-5" tabindex="-1"></a>    <span class="co"># Write to a temp file, add color table, then convert to COG</span></span>
+<span id="cb757-6"><a href="#cb757-6" tabindex="-1"></a>    tmp_path <span class="op">=</span> output_path <span class="op">+</span> <span class="st">&#39;.tmp.tif&#39;</span></span>
+<span id="cb757-7"><a href="#cb757-7" tabindex="-1"></a>    data_array.rio.to_raster(tmp_path)</span>
+<span id="cb757-8"><a href="#cb757-8" tabindex="-1"></a></span>
+<span id="cb757-9"><a href="#cb757-9" tabindex="-1"></a>    <span class="cf">with</span> rasterio.<span class="bu">open</span>(tmp_path) <span class="im">as</span> src:</span>
+<span id="cb757-10"><a href="#cb757-10" tabindex="-1"></a>        profile <span class="op">=</span> src.profile.copy()</span>
+<span id="cb757-11"><a href="#cb757-11" tabindex="-1"></a>        profile[<span class="st">&#39;driver&#39;</span>] <span class="op">=</span> <span class="st">&#39;COG&#39;</span></span>
+<span id="cb757-12"><a href="#cb757-12" tabindex="-1"></a>        data <span class="op">=</span> src.read(<span class="dv">1</span>)</span>
+<span id="cb757-13"><a href="#cb757-13" tabindex="-1"></a>        <span class="cf">with</span> rasterio.<span class="bu">open</span>(output_path, <span class="st">&#39;w&#39;</span>, <span class="op">**</span>profile) <span class="im">as</span> dst:</span>
+<span id="cb757-14"><a href="#cb757-14" tabindex="-1"></a>            dst.write(data, <span class="dv">1</span>)</span>
+<span id="cb757-15"><a href="#cb757-15" tabindex="-1"></a>            dst.write_colormap(<span class="dv">1</span>, color_table)</span>
+<span id="cb757-16"><a href="#cb757-16" tabindex="-1"></a></span>
+<span id="cb757-17"><a href="#cb757-17" tabindex="-1"></a>    os.remove(tmp_path)</span></code></pre></div>
+<div class="sourceCode" id="cb758"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb758-1"><a href="#cb758-1" tabindex="-1"></a><span class="co"># Build rasterio color table from the class_colors hex dict</span></span>
+<span id="cb758-2"><a href="#cb758-2" tabindex="-1"></a>color_table <span class="op">=</span> {</span>
+<span id="cb758-3"><a href="#cb758-3" tabindex="-1"></a>    label: <span class="bu">tuple</span>(<span class="bu">int</span>(c <span class="op">*</span> <span class="dv">255</span>) <span class="cf">for</span> c <span class="kw">in</span> mcolors.to_rgb(hex_color))</span>
+<span id="cb758-4"><a href="#cb758-4" tabindex="-1"></a>    <span class="cf">for</span> label, hex_color <span class="kw">in</span> class_colors.items()</span>
+<span id="cb758-5"><a href="#cb758-5" tabindex="-1"></a>}</span>
+<span id="cb758-6"><a href="#cb758-6" tabindex="-1"></a></span>
+<span id="cb758-7"><a href="#cb758-7" tabindex="-1"></a><span class="co"># Set no-data</span></span>
+<span id="cb758-8"><a href="#cb758-8" tabindex="-1"></a>classified_clipped <span class="op">=</span> classified_clipped.fillna(<span class="dv">255</span>).astype(np.uint8) <span class="op">\</span></span>
+<span id="cb758-9"><a href="#cb758-9" tabindex="-1"></a>    .rio.write_nodata(<span class="dv">255</span>)</span>
+<span id="cb758-10"><a href="#cb758-10" tabindex="-1"></a></span>
+<span id="cb758-11"><a href="#cb758-11" tabindex="-1"></a>output_file <span class="op">=</span> <span class="ss">f&#39;classification_embeddings_tessera.tif&#39;</span></span>
+<span id="cb758-12"><a href="#cb758-12" tabindex="-1"></a>output_path <span class="op">=</span> os.path.join(output_folder, output_file)</span>
+<span id="cb758-13"><a href="#cb758-13" tabindex="-1"></a>write_cog_with_colormap(classified_clipped, output_path, color_table)</span>
+<span id="cb758-14"><a href="#cb758-14" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Wrote </span><span class="sc">{</span>output_path<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
 </div>
 </div>
 <div id="unsupervised-classification-with-tessera-embeddings"
@@ -12838,81 +12793,83 @@ algorithm</a> to automatically detect the water cluster.</p>
 <div id="setup-28" class="section level3">
 <h3>Setup</h3>
 <p>Determine our runtime environment.</p>
-<div class="sourceCode" id="cb762"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb762-1"><a href="#cb762-1" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb762-2"><a href="#cb762-2" tabindex="-1"></a></span>
-<span id="cb762-3"><a href="#cb762-3" tabindex="-1"></a><span class="cf">if</span> <span class="st">&#39;COLAB_RELEASE_TAG&#39;</span> <span class="kw">in</span> os.environ:</span>
-<span id="cb762-4"><a href="#cb762-4" tabindex="-1"></a>    environment <span class="op">=</span> <span class="st">&#39;colab&#39;</span></span>
-<span id="cb762-5"><a href="#cb762-5" tabindex="-1"></a>    <span class="cf">if</span> os.environ.get(<span class="st">&#39;VERTEX_PRODUCT&#39;</span>) <span class="op">==</span> <span class="st">&#39;COLAB_ENTERPRISE&#39;</span>:</span>
-<span id="cb762-6"><a href="#cb762-6" tabindex="-1"></a>        environment <span class="op">=</span> <span class="st">&#39;colab_enterprise&#39;</span></span>
-<span id="cb762-7"><a href="#cb762-7" tabindex="-1"></a><span class="cf">else</span>:</span>
-<span id="cb762-8"><a href="#cb762-8" tabindex="-1"></a>    environment <span class="op">=</span> <span class="st">&#39;local&#39;</span></span>
-<span id="cb762-9"><a href="#cb762-9" tabindex="-1"></a></span>
-<span id="cb762-10"><a href="#cb762-10" tabindex="-1"></a><span class="co"># Set to True to use Google Drive for data storage in Colab</span></span>
-<span id="cb762-11"><a href="#cb762-11" tabindex="-1"></a>use_google_drive <span class="op">=</span> <span class="va">True</span></span>
-<span id="cb762-12"><a href="#cb762-12" tabindex="-1"></a></span>
-<span id="cb762-13"><a href="#cb762-13" tabindex="-1"></a><span class="co"># Google Drive is available only in &#39;colab&#39; environment</span></span>
-<span id="cb762-14"><a href="#cb762-14" tabindex="-1"></a><span class="cf">if</span> environment <span class="op">==</span> <span class="st">&#39;colab&#39;</span> <span class="kw">and</span> use_google_drive:</span>
-<span id="cb762-15"><a href="#cb762-15" tabindex="-1"></a>    <span class="im">from</span> google.colab <span class="im">import</span> drive</span>
-<span id="cb762-16"><a href="#cb762-16" tabindex="-1"></a>    drive.mount(<span class="st">&#39;/content/drive&#39;</span>)</span>
-<span id="cb762-17"><a href="#cb762-17" tabindex="-1"></a>    drive_folder_root <span class="op">=</span> <span class="st">&#39;MyDrive&#39;</span></span>
-<span id="cb762-18"><a href="#cb762-18" tabindex="-1"></a>    drive_data_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing&#39;</span></span>
-<span id="cb762-19"><a href="#cb762-19" tabindex="-1"></a>    drive_folder_path <span class="op">=</span> os.path.join(<span class="st">&#39;/content/drive&#39;</span>, drive_folder_root, drive_data_folder)</span>
-<span id="cb762-20"><a href="#cb762-20" tabindex="-1"></a>    data_folder <span class="op">=</span> drive_folder_path</span>
-<span id="cb762-21"><a href="#cb762-21" tabindex="-1"></a>    output_folder <span class="op">=</span> drive_folder_path</span>
-<span id="cb762-22"><a href="#cb762-22" tabindex="-1"></a><span class="cf">else</span>:</span>
-<span id="cb762-23"><a href="#cb762-23" tabindex="-1"></a>    data_folder <span class="op">=</span> <span class="st">&#39;data&#39;</span></span>
-<span id="cb762-24"><a href="#cb762-24" tabindex="-1"></a>    output_folder <span class="op">=</span> <span class="st">&#39;output&#39;</span></span>
-<span id="cb762-25"><a href="#cb762-25" tabindex="-1"></a></span>
-<span id="cb762-26"><a href="#cb762-26" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(data_folder):</span>
-<span id="cb762-27"><a href="#cb762-27" tabindex="-1"></a>    os.mkdir(data_folder)</span>
-<span id="cb762-28"><a href="#cb762-28" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(output_folder):</span>
-<span id="cb762-29"><a href="#cb762-29" tabindex="-1"></a>    os.mkdir(output_folder)</span>
-<span id="cb762-30"><a href="#cb762-30" tabindex="-1"></a></span>
-<span id="cb762-31"><a href="#cb762-31" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Environment: </span><span class="sc">{</span>environment<span class="sc">}</span><span class="ss">&#39;</span>)</span>
-<span id="cb762-32"><a href="#cb762-32" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Data folder: </span><span class="sc">{</span>data_folder<span class="sc">}</span><span class="ss">&#39;</span>)</span>
-<span id="cb762-33"><a href="#cb762-33" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Output folder: </span><span class="sc">{</span>output_folder<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb759"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb759-1"><a href="#cb759-1" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb759-2"><a href="#cb759-2" tabindex="-1"></a></span>
+<span id="cb759-3"><a href="#cb759-3" tabindex="-1"></a><span class="cf">if</span> <span class="st">&#39;COLAB_RELEASE_TAG&#39;</span> <span class="kw">in</span> os.environ:</span>
+<span id="cb759-4"><a href="#cb759-4" tabindex="-1"></a>    environment <span class="op">=</span> <span class="st">&#39;colab&#39;</span></span>
+<span id="cb759-5"><a href="#cb759-5" tabindex="-1"></a>    <span class="cf">if</span> os.environ.get(<span class="st">&#39;VERTEX_PRODUCT&#39;</span>) <span class="op">==</span> <span class="st">&#39;COLAB_ENTERPRISE&#39;</span>:</span>
+<span id="cb759-6"><a href="#cb759-6" tabindex="-1"></a>        environment <span class="op">=</span> <span class="st">&#39;colab_enterprise&#39;</span></span>
+<span id="cb759-7"><a href="#cb759-7" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb759-8"><a href="#cb759-8" tabindex="-1"></a>    environment <span class="op">=</span> <span class="st">&#39;local&#39;</span></span>
+<span id="cb759-9"><a href="#cb759-9" tabindex="-1"></a></span>
+<span id="cb759-10"><a href="#cb759-10" tabindex="-1"></a><span class="co"># Set to True to use Google Drive for data storage in Colab</span></span>
+<span id="cb759-11"><a href="#cb759-11" tabindex="-1"></a>use_google_drive <span class="op">=</span> <span class="va">True</span></span>
+<span id="cb759-12"><a href="#cb759-12" tabindex="-1"></a></span>
+<span id="cb759-13"><a href="#cb759-13" tabindex="-1"></a><span class="co"># Google Drive is available only in &#39;colab&#39; environment</span></span>
+<span id="cb759-14"><a href="#cb759-14" tabindex="-1"></a><span class="cf">if</span> environment <span class="op">==</span> <span class="st">&#39;colab&#39;</span> <span class="kw">and</span> use_google_drive:</span>
+<span id="cb759-15"><a href="#cb759-15" tabindex="-1"></a>    <span class="im">from</span> google.colab <span class="im">import</span> drive</span>
+<span id="cb759-16"><a href="#cb759-16" tabindex="-1"></a>    drive.mount(<span class="st">&#39;/content/drive&#39;</span>)</span>
+<span id="cb759-17"><a href="#cb759-17" tabindex="-1"></a>    drive_folder_root <span class="op">=</span> <span class="st">&#39;MyDrive&#39;</span></span>
+<span id="cb759-18"><a href="#cb759-18" tabindex="-1"></a>    drive_data_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing&#39;</span></span>
+<span id="cb759-19"><a href="#cb759-19" tabindex="-1"></a>    drive_folder_path <span class="op">=</span> os.path.join(<span class="st">&#39;/content/drive&#39;</span>, drive_folder_root, drive_data_folder)</span>
+<span id="cb759-20"><a href="#cb759-20" tabindex="-1"></a>    data_folder <span class="op">=</span> drive_folder_path</span>
+<span id="cb759-21"><a href="#cb759-21" tabindex="-1"></a>    output_folder <span class="op">=</span> drive_folder_path</span>
+<span id="cb759-22"><a href="#cb759-22" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb759-23"><a href="#cb759-23" tabindex="-1"></a>    data_folder <span class="op">=</span> <span class="st">&#39;data&#39;</span></span>
+<span id="cb759-24"><a href="#cb759-24" tabindex="-1"></a>    output_folder <span class="op">=</span> <span class="st">&#39;output&#39;</span></span>
+<span id="cb759-25"><a href="#cb759-25" tabindex="-1"></a></span>
+<span id="cb759-26"><a href="#cb759-26" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(data_folder):</span>
+<span id="cb759-27"><a href="#cb759-27" tabindex="-1"></a>    os.mkdir(data_folder)</span>
+<span id="cb759-28"><a href="#cb759-28" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(output_folder):</span>
+<span id="cb759-29"><a href="#cb759-29" tabindex="-1"></a>    os.mkdir(output_folder)</span>
+<span id="cb759-30"><a href="#cb759-30" tabindex="-1"></a></span>
+<span id="cb759-31"><a href="#cb759-31" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Environment: </span><span class="sc">{</span>environment<span class="sc">}</span><span class="ss">&#39;</span>)</span>
+<span id="cb759-32"><a href="#cb759-32" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Data folder: </span><span class="sc">{</span>data_folder<span class="sc">}</span><span class="ss">&#39;</span>)</span>
+<span id="cb759-33"><a href="#cb759-33" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Output folder: </span><span class="sc">{</span>output_folder<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
 <p>If we are on Google Colab, install the required packages. Local
 runtimes are expected to have the packages already installed.</p>
-<div class="sourceCode" id="cb763"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb763-1"><a href="#cb763-1" tabindex="-1"></a><span class="op">%%</span>capture</span>
-<span id="cb763-2"><a href="#cb763-2" tabindex="-1"></a><span class="cf">if</span> environment <span class="kw">in</span> [<span class="st">&#39;colab&#39;</span>, <span class="st">&#39;colab_enterprise&#39;</span>]:</span>
-<span id="cb763-3"><a href="#cb763-3" tabindex="-1"></a>    <span class="op">!</span>pip install rioxarray dask[<span class="st">&#39;distributed&#39;</span>] scikit<span class="op">-</span>learn <span class="op">\</span></span>
-<span id="cb763-4"><a href="#cb763-4" tabindex="-1"></a>      icechunk numcodecs[pcodec] umap<span class="op">-</span>learn tensorflow</span></code></pre></div>
+<div class="sourceCode" id="cb760"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb760-1"><a href="#cb760-1" tabindex="-1"></a><span class="op">%%</span>capture</span>
+<span id="cb760-2"><a href="#cb760-2" tabindex="-1"></a><span class="cf">if</span> environment <span class="kw">in</span> [<span class="st">&#39;colab&#39;</span>, <span class="st">&#39;colab_enterprise&#39;</span>]:</span>
+<span id="cb760-3"><a href="#cb760-3" tabindex="-1"></a>    <span class="op">!</span>pip install rioxarray dask[<span class="st">&#39;distributed&#39;</span>] scikit<span class="op">-</span>learn <span class="op">\</span></span>
+<span id="cb760-4"><a href="#cb760-4" tabindex="-1"></a>      icechunk numcodecs[pcodec] umap<span class="op">-</span>learn tensorflow odc<span class="op">-</span>stac</span></code></pre></div>
 <p>Import all required libraries. Make sure to import everything at the
 beginning as certain Xarray extensions are activated on import and
 registers certain accesors, like <code>.rio</code> and <code>.odc</code>
 for Xarray objects.</p>
-<div class="sourceCode" id="cb764"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb764-1"><a href="#cb764-1" tabindex="-1"></a><span class="im">import</span> geopandas <span class="im">as</span> gpd</span>
-<span id="cb764-2"><a href="#cb764-2" tabindex="-1"></a><span class="im">import</span> icechunk</span>
-<span id="cb764-3"><a href="#cb764-3" tabindex="-1"></a><span class="im">import</span> matplotlib.colors <span class="im">as</span> mcolors</span>
-<span id="cb764-4"><a href="#cb764-4" tabindex="-1"></a><span class="im">import</span> matplotlib.patches <span class="im">as</span> mpatches</span>
-<span id="cb764-5"><a href="#cb764-5" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
-<span id="cb764-6"><a href="#cb764-6" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
-<span id="cb764-7"><a href="#cb764-7" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb764-8"><a href="#cb764-8" tabindex="-1"></a><span class="im">import</span> rasterio</span>
-<span id="cb764-9"><a href="#cb764-9" tabindex="-1"></a><span class="im">import</span> rioxarray <span class="im">as</span> rxr</span>
-<span id="cb764-10"><a href="#cb764-10" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
-<span id="cb764-11"><a href="#cb764-11" tabindex="-1"></a><span class="im">from</span> odc.geo.geobox <span class="im">import</span> GeoBox</span>
-<span id="cb764-12"><a href="#cb764-12" tabindex="-1"></a><span class="im">from</span> odc.geo.xr <span class="im">import</span> xr_reproject</span>
-<span id="cb764-13"><a href="#cb764-13" tabindex="-1"></a><span class="im">from</span> sklearn.cluster <span class="im">import</span> KMeans</span>
-<span id="cb764-14"><a href="#cb764-14" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler</span>
-<span id="cb764-15"><a href="#cb764-15" tabindex="-1"></a><span class="im">from</span> umap.parametric_umap <span class="im">import</span> ParametricUMAP</span></code></pre></div>
+<div class="sourceCode" id="cb761"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb761-1"><a href="#cb761-1" tabindex="-1"></a><span class="im">import</span> geopandas <span class="im">as</span> gpd</span>
+<span id="cb761-2"><a href="#cb761-2" tabindex="-1"></a><span class="im">import</span> icechunk</span>
+<span id="cb761-3"><a href="#cb761-3" tabindex="-1"></a><span class="im">import</span> matplotlib.colors <span class="im">as</span> mcolors</span>
+<span id="cb761-4"><a href="#cb761-4" tabindex="-1"></a><span class="im">import</span> matplotlib.patches <span class="im">as</span> mpatches</span>
+<span id="cb761-5"><a href="#cb761-5" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb761-6"><a href="#cb761-6" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb761-7"><a href="#cb761-7" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb761-8"><a href="#cb761-8" tabindex="-1"></a><span class="im">import</span> rasterio</span>
+<span id="cb761-9"><a href="#cb761-9" tabindex="-1"></a><span class="im">import</span> rioxarray <span class="im">as</span> rxr</span>
+<span id="cb761-10"><a href="#cb761-10" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
+<span id="cb761-11"><a href="#cb761-11" tabindex="-1"></a><span class="im">from</span> odc.geo.geobox <span class="im">import</span> GeoBox</span>
+<span id="cb761-12"><a href="#cb761-12" tabindex="-1"></a><span class="im">from</span> odc.geo.xr <span class="im">import</span> xr_reproject</span>
+<span id="cb761-13"><a href="#cb761-13" tabindex="-1"></a><span class="im">from</span> pyproj.aoi <span class="im">import</span> AreaOfInterest</span>
+<span id="cb761-14"><a href="#cb761-14" tabindex="-1"></a><span class="im">from</span> pyproj.database <span class="im">import</span> query_utm_crs_info</span>
+<span id="cb761-15"><a href="#cb761-15" tabindex="-1"></a><span class="im">from</span> sklearn.cluster <span class="im">import</span> KMeans</span>
+<span id="cb761-16"><a href="#cb761-16" tabindex="-1"></a><span class="im">from</span> sklearn.preprocessing <span class="im">import</span> StandardScaler</span>
+<span id="cb761-17"><a href="#cb761-17" tabindex="-1"></a><span class="im">from</span> umap.parametric_umap <span class="im">import</span> ParametricUMAP</span></code></pre></div>
 <p>Setup a local Dask cluster. This distributes the computation across
 multiple workers on your computer.</p>
-<div class="sourceCode" id="cb765"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb765-1"><a href="#cb765-1" tabindex="-1"></a><span class="im">from</span> dask.distributed <span class="im">import</span> Client</span>
-<span id="cb765-2"><a href="#cb765-2" tabindex="-1"></a>client <span class="op">=</span> Client()  <span class="co"># set up local cluster on the machine</span></span>
-<span id="cb765-3"><a href="#cb765-3" tabindex="-1"></a>client</span></code></pre></div>
+<div class="sourceCode" id="cb762"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb762-1"><a href="#cb762-1" tabindex="-1"></a><span class="im">from</span> dask.distributed <span class="im">import</span> Client</span>
+<span id="cb762-2"><a href="#cb762-2" tabindex="-1"></a>client <span class="op">=</span> Client()  <span class="co"># set up local cluster on the machine</span></span>
+<span id="cb762-3"><a href="#cb762-3" tabindex="-1"></a>client</span></code></pre></div>
 <p>If you are running this notebook in Colab, you will need to create
 and use a proxy URL to see the dashboard running on the local
 server.</p>
-<div class="sourceCode" id="cb766"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb766-1"><a href="#cb766-1" tabindex="-1"></a><span class="cf">if</span> environment <span class="op">==</span> <span class="st">&#39;colab&#39;</span>:</span>
-<span id="cb766-2"><a href="#cb766-2" tabindex="-1"></a>    <span class="im">from</span> google.colab <span class="im">import</span> output</span>
-<span id="cb766-3"><a href="#cb766-3" tabindex="-1"></a>    port_to_expose <span class="op">=</span> <span class="dv">8787</span>  <span class="co"># This is the default port for Dask dashboard</span></span>
-<span id="cb766-4"><a href="#cb766-4" tabindex="-1"></a>    <span class="bu">print</span>(output.eval_js(<span class="ss">f&#39;google.colab.kernel.proxyPort(</span><span class="sc">{</span>port_to_expose<span class="sc">}</span><span class="ss">)&#39;</span>))</span></code></pre></div>
+<div class="sourceCode" id="cb763"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb763-1"><a href="#cb763-1" tabindex="-1"></a><span class="cf">if</span> environment <span class="op">==</span> <span class="st">&#39;colab&#39;</span>:</span>
+<span id="cb763-2"><a href="#cb763-2" tabindex="-1"></a>    <span class="im">from</span> google.colab <span class="im">import</span> output</span>
+<span id="cb763-3"><a href="#cb763-3" tabindex="-1"></a>    port_to_expose <span class="op">=</span> <span class="dv">8787</span>  <span class="co"># This is the default port for Dask dashboard</span></span>
+<span id="cb763-4"><a href="#cb763-4" tabindex="-1"></a>    <span class="bu">print</span>(output.eval_js(<span class="ss">f&#39;google.colab.kernel.proxyPort(</span><span class="sc">{</span>port_to_expose<span class="sc">}</span><span class="ss">)&#39;</span>))</span></code></pre></div>
 </div>
 <div id="load-multiband-composite-2" class="section level3">
 <h3>Load Multiband Composite</h3>
@@ -12922,180 +12879,131 @@ contains 13 bands: 6 raw spectral bands (red, green, blue, nir, swir16,
 swir22), 5 precomputed indices (ndvi, ndbi, bsi, mndwi, ndwi), 2 bands
 derived from a DEM (elevation, slope) and 2 bands of X and Y
 coordinates.</p>
-<div class="sourceCode" id="cb767"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb767-1"><a href="#cb767-1" tabindex="-1"></a>multiband_composite_path <span class="op">=</span> os.path.join(data_folder, <span class="st">&#39;multiband_composite.tif&#39;</span>)</span>
-<span id="cb767-2"><a href="#cb767-2" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(multiband_composite_path):</span>
-<span id="cb767-3"><a href="#cb767-3" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;Composite file not found at </span><span class="sc">{</span>multiband_composite_path<span class="sc">}</span><span class="ss">.&#39;</span>,</span>
-<span id="cb767-4"><a href="#cb767-4" tabindex="-1"></a>          <span class="st">&#39;Using default composite.&#39;</span>)</span>
-<span id="cb767-5"><a href="#cb767-5" tabindex="-1"></a>    multiband_composite_path <span class="op">=</span> (</span>
-<span id="cb767-6"><a href="#cb767-6" tabindex="-1"></a>        <span class="st">&#39;https://storage.googleapis.com/spatialthoughts-public-data&#39;</span></span>
-<span id="cb767-7"><a href="#cb767-7" tabindex="-1"></a>        <span class="st">&#39;/python-remote-sensing/multiband_composite.tif&#39;</span>)</span>
-<span id="cb767-8"><a href="#cb767-8" tabindex="-1"></a></span>
-<span id="cb767-9"><a href="#cb767-9" tabindex="-1"></a>band_names <span class="op">=</span> [<span class="st">&#39;red&#39;</span>, <span class="st">&#39;green&#39;</span>, <span class="st">&#39;blue&#39;</span>, <span class="st">&#39;nir&#39;</span>, <span class="st">&#39;swir16&#39;</span>, <span class="st">&#39;swir22&#39;</span>,</span>
-<span id="cb767-10"><a href="#cb767-10" tabindex="-1"></a>              <span class="st">&#39;ndvi&#39;</span>, <span class="st">&#39;ndbi&#39;</span>, <span class="st">&#39;bsi&#39;</span>, <span class="st">&#39;mndwi&#39;</span>, <span class="st">&#39;ndwi&#39;</span>, <span class="st">&#39;elevation&#39;</span>, <span class="st">&#39;slope&#39;</span>,</span>
-<span id="cb767-11"><a href="#cb767-11" tabindex="-1"></a>              <span class="st">&#39;x_coord&#39;</span>, <span class="st">&#39;y_coord&#39;</span>]</span>
-<span id="cb767-12"><a href="#cb767-12" tabindex="-1"></a>composite_da <span class="op">=</span> rxr.open_rasterio(</span>
-<span id="cb767-13"><a href="#cb767-13" tabindex="-1"></a>    multiband_composite_path,</span>
-<span id="cb767-14"><a href="#cb767-14" tabindex="-1"></a>    masked<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb767-15"><a href="#cb767-15" tabindex="-1"></a>    chunks<span class="op">=</span>{<span class="st">&#39;x&#39;</span>: <span class="dv">1024</span>, <span class="st">&#39;y&#39;</span>: <span class="dv">1024</span>},</span>
-<span id="cb767-16"><a href="#cb767-16" tabindex="-1"></a>)</span>
-<span id="cb767-17"><a href="#cb767-17" tabindex="-1"></a>composite_da <span class="op">=</span> composite_da.assign_coords(band<span class="op">=</span>band_names)</span>
-<span id="cb767-18"><a href="#cb767-18" tabindex="-1"></a>composite <span class="op">=</span> composite_da.to_dataset(<span class="st">&#39;band&#39;</span>)</span>
-<span id="cb767-19"><a href="#cb767-19" tabindex="-1"></a>composite</span></code></pre></div>
+<div class="sourceCode" id="cb764"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb764-1"><a href="#cb764-1" tabindex="-1"></a>multiband_composite_path <span class="op">=</span> os.path.join(data_folder, <span class="st">&#39;multiband_composite.tif&#39;</span>)</span>
+<span id="cb764-2"><a href="#cb764-2" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(multiband_composite_path):</span>
+<span id="cb764-3"><a href="#cb764-3" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;Composite file not found at </span><span class="sc">{</span>multiband_composite_path<span class="sc">}</span><span class="ss">.&#39;</span>,</span>
+<span id="cb764-4"><a href="#cb764-4" tabindex="-1"></a>          <span class="st">&#39;Using default composite.&#39;</span>)</span>
+<span id="cb764-5"><a href="#cb764-5" tabindex="-1"></a>    multiband_composite_path <span class="op">=</span> (</span>
+<span id="cb764-6"><a href="#cb764-6" tabindex="-1"></a>        <span class="st">&#39;https://storage.googleapis.com/spatialthoughts-public-data&#39;</span></span>
+<span id="cb764-7"><a href="#cb764-7" tabindex="-1"></a>        <span class="st">&#39;/python-remote-sensing/multiband_composite.tif&#39;</span>)</span>
+<span id="cb764-8"><a href="#cb764-8" tabindex="-1"></a></span>
+<span id="cb764-9"><a href="#cb764-9" tabindex="-1"></a>band_names <span class="op">=</span> [<span class="st">&#39;red&#39;</span>, <span class="st">&#39;green&#39;</span>, <span class="st">&#39;blue&#39;</span>, <span class="st">&#39;nir&#39;</span>, <span class="st">&#39;swir16&#39;</span>, <span class="st">&#39;swir22&#39;</span>,</span>
+<span id="cb764-10"><a href="#cb764-10" tabindex="-1"></a>              <span class="st">&#39;ndvi&#39;</span>, <span class="st">&#39;ndbi&#39;</span>, <span class="st">&#39;bsi&#39;</span>, <span class="st">&#39;mndwi&#39;</span>, <span class="st">&#39;ndwi&#39;</span>, <span class="st">&#39;elevation&#39;</span>, <span class="st">&#39;slope&#39;</span>,</span>
+<span id="cb764-11"><a href="#cb764-11" tabindex="-1"></a>              <span class="st">&#39;x_coord&#39;</span>, <span class="st">&#39;y_coord&#39;</span>]</span>
+<span id="cb764-12"><a href="#cb764-12" tabindex="-1"></a>composite_da <span class="op">=</span> rxr.open_rasterio(</span>
+<span id="cb764-13"><a href="#cb764-13" tabindex="-1"></a>    multiband_composite_path,</span>
+<span id="cb764-14"><a href="#cb764-14" tabindex="-1"></a>    masked<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb764-15"><a href="#cb764-15" tabindex="-1"></a>    chunks<span class="op">=</span>{<span class="st">&#39;x&#39;</span>: <span class="dv">1024</span>, <span class="st">&#39;y&#39;</span>: <span class="dv">1024</span>},</span>
+<span id="cb764-16"><a href="#cb764-16" tabindex="-1"></a>)</span>
+<span id="cb764-17"><a href="#cb764-17" tabindex="-1"></a>composite_da <span class="op">=</span> composite_da.assign_coords(band<span class="op">=</span>band_names)</span>
+<span id="cb764-18"><a href="#cb764-18" tabindex="-1"></a>composite <span class="op">=</span> composite_da.to_dataset(<span class="st">&#39;band&#39;</span>)</span>
+<span id="cb764-19"><a href="#cb764-19" tabindex="-1"></a>composite</span></code></pre></div>
 </div>
 <div id="load-area-of-interest-11" class="section level3">
 <h3>Load Area of Interest</h3>
 <p>Read the file containing the city boundary.</p>
-<div class="sourceCode" id="cb768"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb768-1"><a href="#cb768-1" tabindex="-1"></a>aoi_filepath <span class="op">=</span> os.path.join(data_folder, <span class="st">&#39;aoi.geojson&#39;</span>)</span>
-<span id="cb768-2"><a href="#cb768-2" tabindex="-1"></a></span>
-<span id="cb768-3"><a href="#cb768-3" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(aoi_filepath):</span>
-<span id="cb768-4"><a href="#cb768-4" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;AOI file not found at </span><span class="sc">{</span>aoi_filepath<span class="sc">}</span><span class="ss">. Using default AOI.&#39;</span>)</span>
-<span id="cb768-5"><a href="#cb768-5" tabindex="-1"></a>    aoi_filepath <span class="op">=</span> (<span class="st">&#39;https://storage.googleapis.com/spatialthoughts-public-data&#39;</span></span>
-<span id="cb768-6"><a href="#cb768-6" tabindex="-1"></a>                    <span class="st">&#39;/python-remote-sensing/aoi.geojson&#39;</span>)</span>
-<span id="cb768-7"><a href="#cb768-7" tabindex="-1"></a></span>
-<span id="cb768-8"><a href="#cb768-8" tabindex="-1"></a>aoi_gdf <span class="op">=</span> gpd.read_file(aoi_filepath)</span>
-<span id="cb768-9"><a href="#cb768-9" tabindex="-1"></a>geometry <span class="op">=</span> aoi_gdf.geometry.union_all()</span>
-<span id="cb768-10"><a href="#cb768-10" tabindex="-1"></a>geometry</span></code></pre></div>
+<div class="sourceCode" id="cb765"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb765-1"><a href="#cb765-1" tabindex="-1"></a>aoi_filepath <span class="op">=</span> os.path.join(data_folder, <span class="st">&#39;aoi.geojson&#39;</span>)</span>
+<span id="cb765-2"><a href="#cb765-2" tabindex="-1"></a></span>
+<span id="cb765-3"><a href="#cb765-3" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(aoi_filepath):</span>
+<span id="cb765-4"><a href="#cb765-4" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;AOI file not found at </span><span class="sc">{</span>aoi_filepath<span class="sc">}</span><span class="ss">. Using default AOI.&#39;</span>)</span>
+<span id="cb765-5"><a href="#cb765-5" tabindex="-1"></a>    aoi_filepath <span class="op">=</span> (<span class="st">&#39;https://storage.googleapis.com/spatialthoughts-public-data&#39;</span></span>
+<span id="cb765-6"><a href="#cb765-6" tabindex="-1"></a>                    <span class="st">&#39;/python-remote-sensing/aoi.geojson&#39;</span>)</span>
+<span id="cb765-7"><a href="#cb765-7" tabindex="-1"></a></span>
+<span id="cb765-8"><a href="#cb765-8" tabindex="-1"></a>aoi_gdf <span class="op">=</span> gpd.read_file(aoi_filepath)</span>
+<span id="cb765-9"><a href="#cb765-9" tabindex="-1"></a>geometry <span class="op">=</span> aoi_gdf.geometry.union_all()</span>
+<span id="cb765-10"><a href="#cb765-10" tabindex="-1"></a>geometry</span></code></pre></div>
 </div>
 <div id="load-tessera-embeddings-1" class="section level3">
 <h3>Load TESSERA Embeddings</h3>
 <p>The global TESSERA embeddings are stored in an <a
 href="https://icechunk.io/">Icechunk</a> repository - a transactional
-storage engine for Zarr. The repository contains one Zarr group per UTM
-zone (e.g. <code>43N</code> or <code>17S</code>), with all years of
-embeddings for that zone in its native UTM projection.</p>
-<p>Our AOI may span more than one UTM zone. We find all the zones that
-cover the AOI from its bounding box. UTM zones are 6 degrees wide and
-are numbered from 1 starting at 180°W, so the zone number for a
-longitude is <code>(longitude + 180) // 6 + 1</code>. Zones north of the
-equator end in <code>N</code> and zones south of it end in
-<code>S</code>.</p>
-<div class="sourceCode" id="cb769"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb769-1"><a href="#cb769-1" tabindex="-1"></a>minlon, minlat, maxlon, maxlat <span class="op">=</span> aoi_gdf.total_bounds</span>
-<span id="cb769-2"><a href="#cb769-2" tabindex="-1"></a></span>
-<span id="cb769-3"><a href="#cb769-3" tabindex="-1"></a>first_zone <span class="op">=</span> <span class="bu">int</span>((minlon <span class="op">+</span> <span class="dv">180</span>) <span class="op">//</span> <span class="dv">6</span>) <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb769-4"><a href="#cb769-4" tabindex="-1"></a>last_zone <span class="op">=</span> <span class="bu">int</span>((maxlon <span class="op">+</span> <span class="dv">180</span>) <span class="op">//</span> <span class="dv">6</span>) <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb769-5"><a href="#cb769-5" tabindex="-1"></a></span>
-<span id="cb769-6"><a href="#cb769-6" tabindex="-1"></a>zones <span class="op">=</span> []</span>
-<span id="cb769-7"><a href="#cb769-7" tabindex="-1"></a><span class="cf">for</span> zone_number <span class="kw">in</span> <span class="bu">range</span>(first_zone, last_zone <span class="op">+</span> <span class="dv">1</span>):</span>
-<span id="cb769-8"><a href="#cb769-8" tabindex="-1"></a>    <span class="cf">if</span> maxlat <span class="op">&gt;=</span> <span class="dv">0</span>:</span>
-<span id="cb769-9"><a href="#cb769-9" tabindex="-1"></a>        zones.append(<span class="ss">f&#39;</span><span class="sc">{</span>zone_number<span class="sc">:02d}</span><span class="ss">N&#39;</span>)</span>
-<span id="cb769-10"><a href="#cb769-10" tabindex="-1"></a>    <span class="cf">if</span> minlat <span class="op">&lt;</span> <span class="dv">0</span>:</span>
-<span id="cb769-11"><a href="#cb769-11" tabindex="-1"></a>        zones.append(<span class="ss">f&#39;</span><span class="sc">{</span>zone_number<span class="sc">:02d}</span><span class="ss">S&#39;</span>)</span>
-<span id="cb769-12"><a href="#cb769-12" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;UTM zones covering the AOI: </span><span class="sc">{</span>zones<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
-<p>Open the Icechunk repository from the public S3 bucket with anonymous
-access using <a
-href="https://icechunk.io/en/latest/reference/#icechunk.Repository.open"><code>Repository.open()</code></a>
-and start a <a
-href="https://icechunk.io/en/latest/reference/#icechunk.Repository.readonly_session"><code>readonly_session()</code></a>
-on the <code>main</code> branch.</p>
-<div class="sourceCode" id="cb770"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb770-1"><a href="#cb770-1" tabindex="-1"></a>storage <span class="op">=</span> icechunk.s3_storage(</span>
-<span id="cb770-2"><a href="#cb770-2" tabindex="-1"></a>    bucket<span class="op">=</span><span class="st">&#39;tessera-embeddings&#39;</span>,</span>
-<span id="cb770-3"><a href="#cb770-3" tabindex="-1"></a>    prefix<span class="op">=</span><span class="st">&#39;v1.1/dclimate.icechunk&#39;</span>,</span>
-<span id="cb770-4"><a href="#cb770-4" tabindex="-1"></a>    region<span class="op">=</span><span class="st">&#39;us-west-2&#39;</span>,</span>
-<span id="cb770-5"><a href="#cb770-5" tabindex="-1"></a>    anonymous<span class="op">=</span><span class="va">True</span>,</span>
-<span id="cb770-6"><a href="#cb770-6" tabindex="-1"></a>)</span>
-<span id="cb770-7"><a href="#cb770-7" tabindex="-1"></a>repo <span class="op">=</span> icechunk.Repository.<span class="bu">open</span>(storage)</span>
-<span id="cb770-8"><a href="#cb770-8" tabindex="-1"></a>session <span class="op">=</span> repo.readonly_session(branch<span class="op">=</span><span class="st">&#39;main&#39;</span>)</span></code></pre></div>
-<p>We now load the embeddings for each zone. For every zone we:</p>
-<ol style="list-style-type: decimal">
-<li>Open its group with <a
-href="https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html"><code>xarray.open_zarr()</code></a>.
-A zone covers a very large area and is stored in millions of chunks. We
-set <code>chunks=None</code> so XArray opens the data lazily
-<em>without</em> creating a Dask array for the entire zone. No embedding
-values are read at this stage.</li>
-<li>Select the embeddings for our region and year with <a
-href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.sel.html"><code>.sel()</code></a>.
-The data is in the zone’s UTM CRS (stored in the <code>crs</code>
-attribute), so we reproject the AOI to it and select its bounding box
-using the <code>northing</code> and <code>easting</code> coordinates.
-Northing values decrease from top to bottom, so that slice goes from
-<code>maxy</code> to <code>miny</code>. We rename the dimensions to
-<code>y</code> and <code>x</code> and set the CRS with
-<code>rio.write_crs()</code> so the result works with
-<code>rioxarray</code>.</li>
-<li>Convert the subset to Dask arrays with explicit chunk sizes using <a
-href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.chunk.html"><code>.chunk()</code></a>.
-A 512x512 chunk with 128 bands is 128 MB once converted to 32-bit
-floats. The <code>band</code> dimension must be in a single chunk, since
-the models need all 128 values for every pixel.</li>
-<li>Convert the 8-bit embeddings to the original 32-bit floating point
-values by multiplying them with the per-pixel <code>scales</code> value.
-Pixels without embeddings have a <code>NaN</code> scale, so they become
-<code>NaN</code>. We also move the <code>band</code> dimension to the
-front to get the <code>(band, y, x)</code> order used by
-<code>rioxarray</code>.</li>
-</ol>
-<p>Each zone has a different CRS, so the results cannot be stored in a
-single <code>DataArray</code>. Instead, we store them in an <a
-href="https://docs.xarray.dev/en/stable/user-guide/hierarchical-data.html"><code>xarray.DataTree</code></a>
-- a tree of datasets with one child node per zone.</p>
-<div class="sourceCode" id="cb771"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb771-1"><a href="#cb771-1" tabindex="-1"></a>year <span class="op">=</span> <span class="dv">2023</span></span>
-<span id="cb771-2"><a href="#cb771-2" tabindex="-1"></a></span>
-<span id="cb771-3"><a href="#cb771-3" tabindex="-1"></a>zone_datasets <span class="op">=</span> {}</span>
-<span id="cb771-4"><a href="#cb771-4" tabindex="-1"></a><span class="cf">for</span> zone <span class="kw">in</span> zones:</span>
-<span id="cb771-5"><a href="#cb771-5" tabindex="-1"></a>    ds <span class="op">=</span> xr.open_zarr(</span>
-<span id="cb771-6"><a href="#cb771-6" tabindex="-1"></a>        session.store,</span>
-<span id="cb771-7"><a href="#cb771-7" tabindex="-1"></a>        group<span class="op">=</span>zone,</span>
-<span id="cb771-8"><a href="#cb771-8" tabindex="-1"></a>        consolidated<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb771-9"><a href="#cb771-9" tabindex="-1"></a>        decode_coords<span class="op">=</span><span class="st">&#39;all&#39;</span>,</span>
-<span id="cb771-10"><a href="#cb771-10" tabindex="-1"></a>        chunks<span class="op">=</span><span class="va">None</span>,</span>
-<span id="cb771-11"><a href="#cb771-11" tabindex="-1"></a>    )</span>
-<span id="cb771-12"><a href="#cb771-12" tabindex="-1"></a></span>
-<span id="cb771-13"><a href="#cb771-13" tabindex="-1"></a>    aoi_gdf_utm <span class="op">=</span> aoi_gdf.to_crs(ds.attrs[<span class="st">&#39;crs&#39;</span>])</span>
-<span id="cb771-14"><a href="#cb771-14" tabindex="-1"></a>    minx, miny, maxx, maxy <span class="op">=</span> aoi_gdf_utm.total_bounds</span>
-<span id="cb771-15"><a href="#cb771-15" tabindex="-1"></a></span>
-<span id="cb771-16"><a href="#cb771-16" tabindex="-1"></a>    subset <span class="op">=</span> ds[[<span class="st">&#39;embeddings&#39;</span>, <span class="st">&#39;scales&#39;</span>]].sel(</span>
-<span id="cb771-17"><a href="#cb771-17" tabindex="-1"></a>        time<span class="op">=</span><span class="ss">f&#39;</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">-01-01&#39;</span>,</span>
-<span id="cb771-18"><a href="#cb771-18" tabindex="-1"></a>        northing<span class="op">=</span><span class="bu">slice</span>(maxy, miny),</span>
-<span id="cb771-19"><a href="#cb771-19" tabindex="-1"></a>        easting<span class="op">=</span><span class="bu">slice</span>(minx, maxx),</span>
-<span id="cb771-20"><a href="#cb771-20" tabindex="-1"></a>    )</span>
-<span id="cb771-21"><a href="#cb771-21" tabindex="-1"></a>    subset <span class="op">=</span> subset.rename({<span class="st">&#39;northing&#39;</span>: <span class="st">&#39;y&#39;</span>, <span class="st">&#39;easting&#39;</span>: <span class="st">&#39;x&#39;</span>})</span>
-<span id="cb771-22"><a href="#cb771-22" tabindex="-1"></a>    subset <span class="op">=</span> subset.rio.write_crs(ds.attrs[<span class="st">&#39;crs&#39;</span>])</span>
-<span id="cb771-23"><a href="#cb771-23" tabindex="-1"></a>    subset <span class="op">=</span> subset.chunk({<span class="st">&#39;y&#39;</span>: <span class="dv">512</span>, <span class="st">&#39;x&#39;</span>: <span class="dv">512</span>, <span class="st">&#39;band&#39;</span>: <span class="op">-</span><span class="dv">1</span>})</span>
-<span id="cb771-24"><a href="#cb771-24" tabindex="-1"></a></span>
-<span id="cb771-25"><a href="#cb771-25" tabindex="-1"></a>    embeddings <span class="op">=</span> subset[<span class="st">&#39;embeddings&#39;</span>] <span class="op">*</span> subset[<span class="st">&#39;scales&#39;</span>]</span>
-<span id="cb771-26"><a href="#cb771-26" tabindex="-1"></a>    embeddings <span class="op">=</span> embeddings.transpose(<span class="st">&#39;band&#39;</span>, <span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>).rename(<span class="st">&#39;embeddings&#39;</span>)</span>
-<span id="cb771-27"><a href="#cb771-27" tabindex="-1"></a>    zone_datasets[zone] <span class="op">=</span> embeddings.to_dataset()</span>
-<span id="cb771-28"><a href="#cb771-28" tabindex="-1"></a></span>
-<span id="cb771-29"><a href="#cb771-29" tabindex="-1"></a>tree <span class="op">=</span> xr.DataTree.from_dict(zone_datasets)</span>
-<span id="cb771-30"><a href="#cb771-30" tabindex="-1"></a>tree</span></code></pre></div>
-<p>To classify the whole AOI in one go, we need all zones on a common
-pixel grid. We create a <code>odc.geo.geobox.GeoBox</code> object which
-is a representation of the bounding box with a specific CRS and pixel
-grid. Setting <code>crs='utm'</code> picks the UTM zone at the center of
-the AOI.</p>
-<div class="sourceCode" id="cb772"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb772-1"><a href="#cb772-1" tabindex="-1"></a>geobox <span class="op">=</span> GeoBox.from_bbox(</span>
-<span id="cb772-2"><a href="#cb772-2" tabindex="-1"></a>    bbox<span class="op">=</span>aoi_gdf.total_bounds,</span>
-<span id="cb772-3"><a href="#cb772-3" tabindex="-1"></a>    crs<span class="op">=</span><span class="st">&#39;utm&#39;</span>,</span>
-<span id="cb772-4"><a href="#cb772-4" tabindex="-1"></a>    resolution<span class="op">=</span><span class="dv">10</span>,</span>
-<span id="cb772-5"><a href="#cb772-5" tabindex="-1"></a>)</span>
-<span id="cb772-6"><a href="#cb772-6" tabindex="-1"></a>geobox.crs</span></code></pre></div>
-<p>We reproject each zone in the tree to the target GeoBox using <a
-href="https://odc-geo.readthedocs.io/en/latest/_api/odc.geo.xr.xr_reproject.html"><code>odc.geo.xr.xr_reproject()</code></a>.
-We use <code>nearest</code> resampling, so the embedding values are
-copied, not averaged. The reprojection is lazy and runs chunk by chunk
-with Dask. All the reprojected zones now share the same grid, so we
-merge them with <a
-href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.combine_first.html"><code>.combine_first()</code></a>.
-It takes values from the first zone and fills the <code>NaN</code>
-pixels from the next ones.</p>
-<div class="sourceCode" id="cb773"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb773-1"><a href="#cb773-1" tabindex="-1"></a>combined <span class="op">=</span> <span class="va">None</span></span>
-<span id="cb773-2"><a href="#cb773-2" tabindex="-1"></a><span class="cf">for</span> zone <span class="kw">in</span> tree.children:</span>
-<span id="cb773-3"><a href="#cb773-3" tabindex="-1"></a>    reprojected <span class="op">=</span> xr_reproject(tree[zone].ds, geobox, resampling<span class="op">=</span><span class="st">&#39;nearest&#39;</span>)</span>
-<span id="cb773-4"><a href="#cb773-4" tabindex="-1"></a>    <span class="cf">if</span> combined <span class="kw">is</span> <span class="va">None</span>:</span>
-<span id="cb773-5"><a href="#cb773-5" tabindex="-1"></a>        combined <span class="op">=</span> reprojected</span>
-<span id="cb773-6"><a href="#cb773-6" tabindex="-1"></a>    <span class="cf">else</span>:</span>
-<span id="cb773-7"><a href="#cb773-7" tabindex="-1"></a>        combined <span class="op">=</span> combined.combine_first(reprojected)</span>
-<span id="cb773-8"><a href="#cb773-8" tabindex="-1"></a></span>
-<span id="cb773-9"><a href="#cb773-9" tabindex="-1"></a>embeddings_da <span class="op">=</span> combined[<span class="st">&#39;embeddings&#39;</span>]</span>
-<span id="cb773-10"><a href="#cb773-10" tabindex="-1"></a>embeddings_da</span></code></pre></div>
+storage engine for Zarr. We write a function
+<code>get_tessera_embeddings()</code> that returns the embeddings for a
+given year and AOI as a single <code>DataArray</code>.</p>
+<p>This function replicates the workflow of the <a
+href="https://aef-loader.readthedocs.io/en/latest/"><code>aef-loader</code></a>
+used in the notebooks that use AEF embeddings. It opens the TESSERA
+repository, finds the UTM zones covering the AOI, loads the embeddings
+from each zone, and reprojects and merges them onto a unified grid for
+the representative UTM CRS.</p>
+<div class="sourceCode" id="cb766"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb766-1"><a href="#cb766-1" tabindex="-1"></a><span class="kw">def</span> get_tessera_embeddings(year, aoi):</span>
+<span id="cb766-2"><a href="#cb766-2" tabindex="-1"></a>    <span class="co"># Open the TESSERA Icechunk repository</span></span>
+<span id="cb766-3"><a href="#cb766-3" tabindex="-1"></a>    storage <span class="op">=</span> icechunk.s3_storage(</span>
+<span id="cb766-4"><a href="#cb766-4" tabindex="-1"></a>        bucket<span class="op">=</span><span class="st">&#39;tessera-embeddings&#39;</span>,</span>
+<span id="cb766-5"><a href="#cb766-5" tabindex="-1"></a>        prefix<span class="op">=</span><span class="st">&#39;v1.1/dclimate.icechunk&#39;</span>,</span>
+<span id="cb766-6"><a href="#cb766-6" tabindex="-1"></a>        region<span class="op">=</span><span class="st">&#39;us-west-2&#39;</span>,</span>
+<span id="cb766-7"><a href="#cb766-7" tabindex="-1"></a>        anonymous<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb766-8"><a href="#cb766-8" tabindex="-1"></a>    )</span>
+<span id="cb766-9"><a href="#cb766-9" tabindex="-1"></a>    repo <span class="op">=</span> icechunk.Repository.<span class="bu">open</span>(storage)</span>
+<span id="cb766-10"><a href="#cb766-10" tabindex="-1"></a>    session <span class="op">=</span> repo.readonly_session(branch<span class="op">=</span><span class="st">&#39;main&#39;</span>)</span>
+<span id="cb766-11"><a href="#cb766-11" tabindex="-1"></a></span>
+<span id="cb766-12"><a href="#cb766-12" tabindex="-1"></a>    <span class="co"># Find all UTM zones covering the AOI</span></span>
+<span id="cb766-13"><a href="#cb766-13" tabindex="-1"></a>    minlon, minlat, maxlon, maxlat <span class="op">=</span> aoi.total_bounds</span>
+<span id="cb766-14"><a href="#cb766-14" tabindex="-1"></a></span>
+<span id="cb766-15"><a href="#cb766-15" tabindex="-1"></a>    utm_crs_list <span class="op">=</span> query_utm_crs_info(</span>
+<span id="cb766-16"><a href="#cb766-16" tabindex="-1"></a>        datum_name<span class="op">=</span><span class="st">&#39;WGS 84&#39;</span>,</span>
+<span id="cb766-17"><a href="#cb766-17" tabindex="-1"></a>        area_of_interest<span class="op">=</span>AreaOfInterest(minlon, minlat, maxlon, maxlat),</span>
+<span id="cb766-18"><a href="#cb766-18" tabindex="-1"></a>    )</span>
+<span id="cb766-19"><a href="#cb766-19" tabindex="-1"></a></span>
+<span id="cb766-20"><a href="#cb766-20" tabindex="-1"></a>    zones <span class="op">=</span> []</span>
+<span id="cb766-21"><a href="#cb766-21" tabindex="-1"></a>    <span class="cf">for</span> crs_info <span class="kw">in</span> utm_crs_list:</span>
+<span id="cb766-22"><a href="#cb766-22" tabindex="-1"></a>        zone <span class="op">=</span> crs_info.name.split(<span class="st">&#39;zone &#39;</span>)[<span class="op">-</span><span class="dv">1</span>]  <span class="co"># e.g. &#39;43N&#39;</span></span>
+<span id="cb766-23"><a href="#cb766-23" tabindex="-1"></a>        zones.append(zone.zfill(<span class="dv">3</span>))              <span class="co"># pad to 2 digits, e.g. &#39;09N&#39;</span></span>
+<span id="cb766-24"><a href="#cb766-24" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;UTM zones covering the AOI: </span><span class="sc">{</span>zones<span class="sc">}</span><span class="ss">&#39;</span>)</span>
+<span id="cb766-25"><a href="#cb766-25" tabindex="-1"></a></span>
+<span id="cb766-26"><a href="#cb766-26" tabindex="-1"></a>    geobox <span class="op">=</span> GeoBox.from_bbox(</span>
+<span id="cb766-27"><a href="#cb766-27" tabindex="-1"></a>        bbox<span class="op">=</span>aoi.total_bounds,</span>
+<span id="cb766-28"><a href="#cb766-28" tabindex="-1"></a>        crs<span class="op">=</span><span class="st">&#39;utm&#39;</span>,</span>
+<span id="cb766-29"><a href="#cb766-29" tabindex="-1"></a>        resolution<span class="op">=</span><span class="dv">10</span>,</span>
+<span id="cb766-30"><a href="#cb766-30" tabindex="-1"></a>    )</span>
+<span id="cb766-31"><a href="#cb766-31" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;Representative UTM zone: </span><span class="sc">{</span>geobox<span class="sc">.</span>crs<span class="sc">}</span><span class="ss">&#39;</span>)</span>
+<span id="cb766-32"><a href="#cb766-32" tabindex="-1"></a></span>
+<span id="cb766-33"><a href="#cb766-33" tabindex="-1"></a>    <span class="co"># Load the embeddings for each zone</span></span>
+<span id="cb766-34"><a href="#cb766-34" tabindex="-1"></a>    zone_datasets <span class="op">=</span> {}</span>
+<span id="cb766-35"><a href="#cb766-35" tabindex="-1"></a>    <span class="cf">for</span> zone <span class="kw">in</span> zones:</span>
+<span id="cb766-36"><a href="#cb766-36" tabindex="-1"></a>        ds <span class="op">=</span> xr.open_zarr(</span>
+<span id="cb766-37"><a href="#cb766-37" tabindex="-1"></a>            session.store,</span>
+<span id="cb766-38"><a href="#cb766-38" tabindex="-1"></a>            group<span class="op">=</span>zone,</span>
+<span id="cb766-39"><a href="#cb766-39" tabindex="-1"></a>            consolidated<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb766-40"><a href="#cb766-40" tabindex="-1"></a>            decode_coords<span class="op">=</span><span class="st">&#39;all&#39;</span>,</span>
+<span id="cb766-41"><a href="#cb766-41" tabindex="-1"></a>            chunks<span class="op">=</span><span class="va">None</span>,</span>
+<span id="cb766-42"><a href="#cb766-42" tabindex="-1"></a>        )</span>
+<span id="cb766-43"><a href="#cb766-43" tabindex="-1"></a></span>
+<span id="cb766-44"><a href="#cb766-44" tabindex="-1"></a>        aoi_utm <span class="op">=</span> aoi.to_crs(ds.attrs[<span class="st">&#39;crs&#39;</span>])</span>
+<span id="cb766-45"><a href="#cb766-45" tabindex="-1"></a>        minx, miny, maxx, maxy <span class="op">=</span> aoi_utm.total_bounds</span>
+<span id="cb766-46"><a href="#cb766-46" tabindex="-1"></a></span>
+<span id="cb766-47"><a href="#cb766-47" tabindex="-1"></a>        subset <span class="op">=</span> ds[[<span class="st">&#39;embeddings&#39;</span>, <span class="st">&#39;scales&#39;</span>]].sel(</span>
+<span id="cb766-48"><a href="#cb766-48" tabindex="-1"></a>            time<span class="op">=</span><span class="ss">f&#39;</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">-01-01&#39;</span>,</span>
+<span id="cb766-49"><a href="#cb766-49" tabindex="-1"></a>            northing<span class="op">=</span><span class="bu">slice</span>(maxy, miny),</span>
+<span id="cb766-50"><a href="#cb766-50" tabindex="-1"></a>            easting<span class="op">=</span><span class="bu">slice</span>(minx, maxx),</span>
+<span id="cb766-51"><a href="#cb766-51" tabindex="-1"></a>        )</span>
+<span id="cb766-52"><a href="#cb766-52" tabindex="-1"></a>        subset <span class="op">=</span> subset.rename({<span class="st">&#39;northing&#39;</span>: <span class="st">&#39;y&#39;</span>, <span class="st">&#39;easting&#39;</span>: <span class="st">&#39;x&#39;</span>})</span>
+<span id="cb766-53"><a href="#cb766-53" tabindex="-1"></a>        subset <span class="op">=</span> subset.rio.write_crs(ds.attrs[<span class="st">&#39;crs&#39;</span>])</span>
+<span id="cb766-54"><a href="#cb766-54" tabindex="-1"></a>        subset <span class="op">=</span> subset.chunk({<span class="st">&#39;y&#39;</span>: <span class="dv">512</span>, <span class="st">&#39;x&#39;</span>: <span class="dv">512</span>, <span class="st">&#39;band&#39;</span>: <span class="op">-</span><span class="dv">1</span>})</span>
+<span id="cb766-55"><a href="#cb766-55" tabindex="-1"></a></span>
+<span id="cb766-56"><a href="#cb766-56" tabindex="-1"></a>        embeddings <span class="op">=</span> subset[<span class="st">&#39;embeddings&#39;</span>] <span class="op">*</span> subset[<span class="st">&#39;scales&#39;</span>]</span>
+<span id="cb766-57"><a href="#cb766-57" tabindex="-1"></a>        embeddings <span class="op">=</span> embeddings.transpose(<span class="st">&#39;band&#39;</span>, <span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>).rename(<span class="st">&#39;embeddings&#39;</span>)</span>
+<span id="cb766-58"><a href="#cb766-58" tabindex="-1"></a>        zone_datasets[zone] <span class="op">=</span> embeddings.to_dataset()</span>
+<span id="cb766-59"><a href="#cb766-59" tabindex="-1"></a></span>
+<span id="cb766-60"><a href="#cb766-60" tabindex="-1"></a>    tree <span class="op">=</span> xr.DataTree.from_dict(zone_datasets)</span>
+<span id="cb766-61"><a href="#cb766-61" tabindex="-1"></a></span>
+<span id="cb766-62"><a href="#cb766-62" tabindex="-1"></a>    <span class="co"># Reproject each zone to the GeoBox and merge them</span></span>
+<span id="cb766-63"><a href="#cb766-63" tabindex="-1"></a>    combined <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb766-64"><a href="#cb766-64" tabindex="-1"></a>    <span class="cf">for</span> zone <span class="kw">in</span> tree.children:</span>
+<span id="cb766-65"><a href="#cb766-65" tabindex="-1"></a>        reprojected <span class="op">=</span> xr_reproject(tree[zone].ds, geobox, resampling<span class="op">=</span><span class="st">&#39;nearest&#39;</span>)</span>
+<span id="cb766-66"><a href="#cb766-66" tabindex="-1"></a>        <span class="cf">if</span> combined <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb766-67"><a href="#cb766-67" tabindex="-1"></a>            combined <span class="op">=</span> reprojected</span>
+<span id="cb766-68"><a href="#cb766-68" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb766-69"><a href="#cb766-69" tabindex="-1"></a>            combined <span class="op">=</span> combined.combine_first(reprojected)</span>
+<span id="cb766-70"><a href="#cb766-70" tabindex="-1"></a></span>
+<span id="cb766-71"><a href="#cb766-71" tabindex="-1"></a>    <span class="cf">return</span> combined[<span class="st">&#39;embeddings&#39;</span>]</span></code></pre></div>
+<div class="sourceCode" id="cb767"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb767-1"><a href="#cb767-1" tabindex="-1"></a>year <span class="op">=</span> <span class="dv">2023</span></span>
+<span id="cb767-2"><a href="#cb767-2" tabindex="-1"></a>embeddings_da <span class="op">=</span> get_tessera_embeddings(year, aoi_gdf)</span>
+<span id="cb767-3"><a href="#cb767-3" tabindex="-1"></a>embeddings_da</span></code></pre></div>
 </div>
 <div id="reduce-dimensionality-with-umap" class="section level3">
 <h3>Reduce Dimensionality with UMAP</h3>
@@ -13106,52 +13014,52 @@ href="https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.St
 since UMAP relies on distances between points.</p>
 <p>First, we draw a random sample of pixels to train the dimensionality
 reduction and clustering models.</p>
-<div class="sourceCode" id="cb774"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb774-1"><a href="#cb774-1" tabindex="-1"></a>sample_size <span class="op">=</span> <span class="dv">20000</span></span>
-<span id="cb774-2"><a href="#cb774-2" tabindex="-1"></a></span>
-<span id="cb774-3"><a href="#cb774-3" tabindex="-1"></a><span class="co"># Stack spatial dims into a single point dimension</span></span>
-<span id="cb774-4"><a href="#cb774-4" tabindex="-1"></a>stacked <span class="op">=</span> embeddings_da.stack(point<span class="op">=</span>[<span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>])</span>
-<span id="cb774-5"><a href="#cb774-5" tabindex="-1"></a></span>
-<span id="cb774-6"><a href="#cb774-6" tabindex="-1"></a><span class="co"># Oversample to account for NaN pixels at the data boundary</span></span>
-<span id="cb774-7"><a href="#cb774-7" tabindex="-1"></a>random_generator <span class="op">=</span> np.random.default_rng(seed<span class="op">=</span><span class="dv">42</span>)</span>
-<span id="cb774-8"><a href="#cb774-8" tabindex="-1"></a>random_indices <span class="op">=</span> random_generator.choice(</span>
-<span id="cb774-9"><a href="#cb774-9" tabindex="-1"></a>    <span class="bu">len</span>(stacked.point), size<span class="op">=</span>sample_size <span class="op">*</span> <span class="dv">2</span>, replace<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb774-10"><a href="#cb774-10" tabindex="-1"></a>random_pixels <span class="op">=</span> stacked.isel(point<span class="op">=</span>random_indices)</span></code></pre></div>
-<div class="sourceCode" id="cb775"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb775-1"><a href="#cb775-1" tabindex="-1"></a><span class="op">%%</span>time</span>
-<span id="cb775-2"><a href="#cb775-2" tabindex="-1"></a>random_pixels <span class="op">=</span> random_pixels.compute()</span></code></pre></div>
+<div class="sourceCode" id="cb768"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb768-1"><a href="#cb768-1" tabindex="-1"></a>sample_size <span class="op">=</span> <span class="dv">20000</span></span>
+<span id="cb768-2"><a href="#cb768-2" tabindex="-1"></a></span>
+<span id="cb768-3"><a href="#cb768-3" tabindex="-1"></a><span class="co"># Stack spatial dims into a single point dimension</span></span>
+<span id="cb768-4"><a href="#cb768-4" tabindex="-1"></a>stacked <span class="op">=</span> embeddings_da.stack(point<span class="op">=</span>[<span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>])</span>
+<span id="cb768-5"><a href="#cb768-5" tabindex="-1"></a></span>
+<span id="cb768-6"><a href="#cb768-6" tabindex="-1"></a><span class="co"># Oversample to account for NaN pixels at the data boundary</span></span>
+<span id="cb768-7"><a href="#cb768-7" tabindex="-1"></a>random_generator <span class="op">=</span> np.random.default_rng(seed<span class="op">=</span><span class="dv">42</span>)</span>
+<span id="cb768-8"><a href="#cb768-8" tabindex="-1"></a>random_indices <span class="op">=</span> random_generator.choice(</span>
+<span id="cb768-9"><a href="#cb768-9" tabindex="-1"></a>    <span class="bu">len</span>(stacked.point), size<span class="op">=</span>sample_size <span class="op">*</span> <span class="dv">2</span>, replace<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb768-10"><a href="#cb768-10" tabindex="-1"></a>random_pixels <span class="op">=</span> stacked.isel(point<span class="op">=</span>random_indices)</span></code></pre></div>
+<div class="sourceCode" id="cb769"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb769-1"><a href="#cb769-1" tabindex="-1"></a><span class="op">%%</span>time</span>
+<span id="cb769-2"><a href="#cb769-2" tabindex="-1"></a>random_pixels <span class="op">=</span> random_pixels.compute()</span></code></pre></div>
 <p>Scikit-Learn requires a 2D array of values. We transform the
 extracted random subset into an array of shape
 <code>(n_pixels, 128)</code>. We then remove the null values and get our
 training set.</p>
-<div class="sourceCode" id="cb776"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb776-1"><a href="#cb776-1" tabindex="-1"></a>transposed <span class="op">=</span> random_pixels.T.astype(np.float64)  <span class="co"># (n, 128)</span></span>
-<span id="cb776-2"><a href="#cb776-2" tabindex="-1"></a>valid <span class="op">=</span> <span class="op">~</span>np.isnan(transposed).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb776-3"><a href="#cb776-3" tabindex="-1"></a>sample <span class="op">=</span> transposed[valid][:sample_size]</span>
-<span id="cb776-4"><a href="#cb776-4" tabindex="-1"></a>sample</span></code></pre></div>
+<div class="sourceCode" id="cb770"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb770-1"><a href="#cb770-1" tabindex="-1"></a>transposed <span class="op">=</span> random_pixels.T.astype(np.float64)  <span class="co"># (n, 128)</span></span>
+<span id="cb770-2"><a href="#cb770-2" tabindex="-1"></a>valid <span class="op">=</span> <span class="op">~</span>np.isnan(transposed).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb770-3"><a href="#cb770-3" tabindex="-1"></a>sample <span class="op">=</span> transposed[valid][:sample_size]</span>
+<span id="cb770-4"><a href="#cb770-4" tabindex="-1"></a>sample</span></code></pre></div>
 <p>Train a <a
 href="https://umap-learn.readthedocs.io/en/latest/transform_landmarked_pumap.html">Parametric
 UMAP</a> model.</p>
-<div class="sourceCode" id="cb777"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb777-1"><a href="#cb777-1" tabindex="-1"></a>scaler <span class="op">=</span> StandardScaler()</span>
-<span id="cb777-2"><a href="#cb777-2" tabindex="-1"></a>sample_scaled <span class="op">=</span> scaler.fit_transform(sample)</span>
-<span id="cb777-3"><a href="#cb777-3" tabindex="-1"></a></span>
-<span id="cb777-4"><a href="#cb777-4" tabindex="-1"></a>umap_n_components <span class="op">=</span> <span class="dv">3</span></span>
-<span id="cb777-5"><a href="#cb777-5" tabindex="-1"></a>umap_n_neighbors <span class="op">=</span> <span class="dv">15</span></span>
-<span id="cb777-6"><a href="#cb777-6" tabindex="-1"></a>umap_min_dist <span class="op">=</span> <span class="fl">0.1</span></span>
-<span id="cb777-7"><a href="#cb777-7" tabindex="-1"></a>umap_metric <span class="op">=</span> <span class="st">&#39;euclidean&#39;</span></span>
-<span id="cb777-8"><a href="#cb777-8" tabindex="-1"></a></span>
-<span id="cb777-9"><a href="#cb777-9" tabindex="-1"></a>reducer <span class="op">=</span> ParametricUMAP(</span>
-<span id="cb777-10"><a href="#cb777-10" tabindex="-1"></a>    n_components<span class="op">=</span>umap_n_components,</span>
-<span id="cb777-11"><a href="#cb777-11" tabindex="-1"></a>    n_neighbors<span class="op">=</span>umap_n_neighbors,</span>
-<span id="cb777-12"><a href="#cb777-12" tabindex="-1"></a>    min_dist<span class="op">=</span>umap_min_dist,</span>
-<span id="cb777-13"><a href="#cb777-13" tabindex="-1"></a>    metric<span class="op">=</span>umap_metric,</span>
-<span id="cb777-14"><a href="#cb777-14" tabindex="-1"></a>    random_state<span class="op">=</span><span class="dv">42</span>,</span>
-<span id="cb777-15"><a href="#cb777-15" tabindex="-1"></a>)</span></code></pre></div>
-<div class="sourceCode" id="cb778"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb778-1"><a href="#cb778-1" tabindex="-1"></a><span class="op">%%</span>time</span>
-<span id="cb778-2"><a href="#cb778-2" tabindex="-1"></a>sample_reduced <span class="op">=</span> reducer.fit_transform(sample_scaled)</span>
-<span id="cb778-3"><a href="#cb778-3" tabindex="-1"></a>sample_reduced</span></code></pre></div>
+<div class="sourceCode" id="cb771"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb771-1"><a href="#cb771-1" tabindex="-1"></a>scaler <span class="op">=</span> StandardScaler()</span>
+<span id="cb771-2"><a href="#cb771-2" tabindex="-1"></a>sample_scaled <span class="op">=</span> scaler.fit_transform(sample)</span>
+<span id="cb771-3"><a href="#cb771-3" tabindex="-1"></a></span>
+<span id="cb771-4"><a href="#cb771-4" tabindex="-1"></a>umap_n_components <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb771-5"><a href="#cb771-5" tabindex="-1"></a>umap_n_neighbors <span class="op">=</span> <span class="dv">15</span></span>
+<span id="cb771-6"><a href="#cb771-6" tabindex="-1"></a>umap_min_dist <span class="op">=</span> <span class="fl">0.1</span></span>
+<span id="cb771-7"><a href="#cb771-7" tabindex="-1"></a>umap_metric <span class="op">=</span> <span class="st">&#39;euclidean&#39;</span></span>
+<span id="cb771-8"><a href="#cb771-8" tabindex="-1"></a></span>
+<span id="cb771-9"><a href="#cb771-9" tabindex="-1"></a>reducer <span class="op">=</span> ParametricUMAP(</span>
+<span id="cb771-10"><a href="#cb771-10" tabindex="-1"></a>    n_components<span class="op">=</span>umap_n_components,</span>
+<span id="cb771-11"><a href="#cb771-11" tabindex="-1"></a>    n_neighbors<span class="op">=</span>umap_n_neighbors,</span>
+<span id="cb771-12"><a href="#cb771-12" tabindex="-1"></a>    min_dist<span class="op">=</span>umap_min_dist,</span>
+<span id="cb771-13"><a href="#cb771-13" tabindex="-1"></a>    metric<span class="op">=</span>umap_metric,</span>
+<span id="cb771-14"><a href="#cb771-14" tabindex="-1"></a>    random_state<span class="op">=</span><span class="dv">42</span>,</span>
+<span id="cb771-15"><a href="#cb771-15" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb772"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb772-1"><a href="#cb772-1" tabindex="-1"></a><span class="op">%%</span>time</span>
+<span id="cb772-2"><a href="#cb772-2" tabindex="-1"></a>sample_reduced <span class="op">=</span> reducer.fit_transform(sample_scaled)</span>
+<span id="cb772-3"><a href="#cb772-3" tabindex="-1"></a>sample_reduced</span></code></pre></div>
 <p>Apply the trained scaler and UMAP model to all pixels using <a
 href="https://docs.xarray.dev/en/stable/generated/xarray.apply_ufunc.html"><code>xarray.apply_ufunc</code></a>.
 It lets us wrap any function that works on NumPy arrays and run it over
@@ -13169,34 +13077,34 @@ components. Dask needs to send the function arguments to each worker,
 and the full <code>ParametricUMAP</code> object cannot be serialized, so
 we pass only the trained <code>reducer.encoder</code> and call its
 <code>predict()</code> method.</p>
-<div class="sourceCode" id="cb779"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb779-1"><a href="#cb779-1" tabindex="-1"></a><span class="kw">def</span> reduce_pixels(block, scaler, encoder, n_components):</span>
-<span id="cb779-2"><a href="#cb779-2" tabindex="-1"></a>    <span class="co"># block: (y, x, band) - apply_ufunc moves the core dim &#39;band&#39; to the end</span></span>
-<span id="cb779-3"><a href="#cb779-3" tabindex="-1"></a>    h, w, bands <span class="op">=</span> block.shape</span>
-<span id="cb779-4"><a href="#cb779-4" tabindex="-1"></a>    pixels <span class="op">=</span> block.reshape(<span class="op">-</span><span class="dv">1</span>, bands)</span>
-<span id="cb779-5"><a href="#cb779-5" tabindex="-1"></a>    valid <span class="op">=</span> <span class="op">~</span>np.isnan(pixels).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb779-6"><a href="#cb779-6" tabindex="-1"></a>    result <span class="op">=</span> np.full((h <span class="op">*</span> w, n_components), np.nan, dtype<span class="op">=</span><span class="st">&#39;float32&#39;</span>)</span>
-<span id="cb779-7"><a href="#cb779-7" tabindex="-1"></a>    <span class="cf">if</span> valid.<span class="bu">any</span>():</span>
-<span id="cb779-8"><a href="#cb779-8" tabindex="-1"></a>        result[valid] <span class="op">=</span> encoder.predict(</span>
-<span id="cb779-9"><a href="#cb779-9" tabindex="-1"></a>            scaler.transform(pixels[valid]), batch_size<span class="op">=</span><span class="dv">4096</span>, verbose<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb779-10"><a href="#cb779-10" tabindex="-1"></a>    <span class="cf">return</span> result.reshape(h, w, n_components)</span>
-<span id="cb779-11"><a href="#cb779-11" tabindex="-1"></a></span>
-<span id="cb779-12"><a href="#cb779-12" tabindex="-1"></a>umap_da <span class="op">=</span> xr.apply_ufunc(</span>
-<span id="cb779-13"><a href="#cb779-13" tabindex="-1"></a>    reduce_pixels,</span>
-<span id="cb779-14"><a href="#cb779-14" tabindex="-1"></a>    embeddings_da,</span>
-<span id="cb779-15"><a href="#cb779-15" tabindex="-1"></a>    input_core_dims<span class="op">=</span>[[<span class="st">&#39;band&#39;</span>]],</span>
-<span id="cb779-16"><a href="#cb779-16" tabindex="-1"></a>    output_core_dims<span class="op">=</span>[[<span class="st">&#39;component&#39;</span>]],</span>
-<span id="cb779-17"><a href="#cb779-17" tabindex="-1"></a>    kwargs<span class="op">=</span>{</span>
-<span id="cb779-18"><a href="#cb779-18" tabindex="-1"></a>        <span class="st">&#39;scaler&#39;</span>: scaler,</span>
-<span id="cb779-19"><a href="#cb779-19" tabindex="-1"></a>        <span class="st">&#39;encoder&#39;</span>: reducer.encoder,</span>
-<span id="cb779-20"><a href="#cb779-20" tabindex="-1"></a>        <span class="st">&#39;n_components&#39;</span>: umap_n_components</span>
-<span id="cb779-21"><a href="#cb779-21" tabindex="-1"></a>    },</span>
-<span id="cb779-22"><a href="#cb779-22" tabindex="-1"></a>    dask<span class="op">=</span><span class="st">&#39;parallelized&#39;</span>,</span>
-<span id="cb779-23"><a href="#cb779-23" tabindex="-1"></a>    output_dtypes<span class="op">=</span>[np.float32],</span>
-<span id="cb779-24"><a href="#cb779-24" tabindex="-1"></a>    dask_gufunc_kwargs<span class="op">=</span>{<span class="st">&#39;output_sizes&#39;</span>: {<span class="st">&#39;component&#39;</span>: umap_n_components}},</span>
-<span id="cb779-25"><a href="#cb779-25" tabindex="-1"></a>).rename(<span class="st">&#39;umap&#39;</span>)</span>
-<span id="cb779-26"><a href="#cb779-26" tabindex="-1"></a></span>
-<span id="cb779-27"><a href="#cb779-27" tabindex="-1"></a>umap_da</span></code></pre></div>
+<div class="sourceCode" id="cb773"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb773-1"><a href="#cb773-1" tabindex="-1"></a><span class="kw">def</span> reduce_pixels(block, scaler, encoder, n_components):</span>
+<span id="cb773-2"><a href="#cb773-2" tabindex="-1"></a>    <span class="co"># block: (y, x, band) - apply_ufunc moves the core dim &#39;band&#39; to the end</span></span>
+<span id="cb773-3"><a href="#cb773-3" tabindex="-1"></a>    h, w, bands <span class="op">=</span> block.shape</span>
+<span id="cb773-4"><a href="#cb773-4" tabindex="-1"></a>    pixels <span class="op">=</span> block.reshape(<span class="op">-</span><span class="dv">1</span>, bands)</span>
+<span id="cb773-5"><a href="#cb773-5" tabindex="-1"></a>    valid <span class="op">=</span> <span class="op">~</span>np.isnan(pixels).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb773-6"><a href="#cb773-6" tabindex="-1"></a>    result <span class="op">=</span> np.full((h <span class="op">*</span> w, n_components), np.nan, dtype<span class="op">=</span><span class="st">&#39;float32&#39;</span>)</span>
+<span id="cb773-7"><a href="#cb773-7" tabindex="-1"></a>    <span class="cf">if</span> valid.<span class="bu">any</span>():</span>
+<span id="cb773-8"><a href="#cb773-8" tabindex="-1"></a>        result[valid] <span class="op">=</span> encoder.predict(</span>
+<span id="cb773-9"><a href="#cb773-9" tabindex="-1"></a>            scaler.transform(pixels[valid]), batch_size<span class="op">=</span><span class="dv">4096</span>, verbose<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb773-10"><a href="#cb773-10" tabindex="-1"></a>    <span class="cf">return</span> result.reshape(h, w, n_components)</span>
+<span id="cb773-11"><a href="#cb773-11" tabindex="-1"></a></span>
+<span id="cb773-12"><a href="#cb773-12" tabindex="-1"></a>umap_da <span class="op">=</span> xr.apply_ufunc(</span>
+<span id="cb773-13"><a href="#cb773-13" tabindex="-1"></a>    reduce_pixels,</span>
+<span id="cb773-14"><a href="#cb773-14" tabindex="-1"></a>    embeddings_da,</span>
+<span id="cb773-15"><a href="#cb773-15" tabindex="-1"></a>    input_core_dims<span class="op">=</span>[[<span class="st">&#39;band&#39;</span>]],</span>
+<span id="cb773-16"><a href="#cb773-16" tabindex="-1"></a>    output_core_dims<span class="op">=</span>[[<span class="st">&#39;component&#39;</span>]],</span>
+<span id="cb773-17"><a href="#cb773-17" tabindex="-1"></a>    kwargs<span class="op">=</span>{</span>
+<span id="cb773-18"><a href="#cb773-18" tabindex="-1"></a>        <span class="st">&#39;scaler&#39;</span>: scaler,</span>
+<span id="cb773-19"><a href="#cb773-19" tabindex="-1"></a>        <span class="st">&#39;encoder&#39;</span>: reducer.encoder,</span>
+<span id="cb773-20"><a href="#cb773-20" tabindex="-1"></a>        <span class="st">&#39;n_components&#39;</span>: umap_n_components</span>
+<span id="cb773-21"><a href="#cb773-21" tabindex="-1"></a>    },</span>
+<span id="cb773-22"><a href="#cb773-22" tabindex="-1"></a>    dask<span class="op">=</span><span class="st">&#39;parallelized&#39;</span>,</span>
+<span id="cb773-23"><a href="#cb773-23" tabindex="-1"></a>    output_dtypes<span class="op">=</span>[np.float32],</span>
+<span id="cb773-24"><a href="#cb773-24" tabindex="-1"></a>    dask_gufunc_kwargs<span class="op">=</span>{<span class="st">&#39;output_sizes&#39;</span>: {<span class="st">&#39;component&#39;</span>: umap_n_components}},</span>
+<span id="cb773-25"><a href="#cb773-25" tabindex="-1"></a>).rename(<span class="st">&#39;umap&#39;</span>)</span>
+<span id="cb773-26"><a href="#cb773-26" tabindex="-1"></a></span>
+<span id="cb773-27"><a href="#cb773-27" tabindex="-1"></a>umap_da</span></code></pre></div>
 </div>
 <div id="train-a-clusterer" class="section level3">
 <h3>Train a Clusterer</h3>
@@ -13205,37 +13113,37 @@ href="https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.h
 with a fixed <code>n_clusters</code>. We train it on the UMAP-reduced
 sample. Adjust this value if water bodies are split across multiple
 clusters or merged with other land cover types.</p>
-<div class="sourceCode" id="cb780"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb780-1"><a href="#cb780-1" tabindex="-1"></a>n_clusters <span class="op">=</span> <span class="dv">6</span></span>
-<span id="cb780-2"><a href="#cb780-2" tabindex="-1"></a></span>
-<span id="cb780-3"><a href="#cb780-3" tabindex="-1"></a>model <span class="op">=</span> KMeans(n_clusters<span class="op">=</span>n_clusters, random_state<span class="op">=</span><span class="dv">42</span>, n_init<span class="op">=</span><span class="st">&#39;auto&#39;</span>)</span>
-<span id="cb780-4"><a href="#cb780-4" tabindex="-1"></a>model.fit(sample_reduced.astype(np.float64))</span>
-<span id="cb780-5"><a href="#cb780-5" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Trained KMeans with </span><span class="sc">{</span>n_clusters<span class="sc">}</span><span class="ss"> clusters&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb774"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb774-1"><a href="#cb774-1" tabindex="-1"></a>n_clusters <span class="op">=</span> <span class="dv">6</span></span>
+<span id="cb774-2"><a href="#cb774-2" tabindex="-1"></a></span>
+<span id="cb774-3"><a href="#cb774-3" tabindex="-1"></a>model <span class="op">=</span> KMeans(n_clusters<span class="op">=</span>n_clusters, random_state<span class="op">=</span><span class="dv">42</span>, n_init<span class="op">=</span><span class="st">&#39;auto&#39;</span>)</span>
+<span id="cb774-4"><a href="#cb774-4" tabindex="-1"></a>model.fit(sample_reduced.astype(np.float64))</span>
+<span id="cb774-5"><a href="#cb774-5" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Trained KMeans with </span><span class="sc">{</span>n_clusters<span class="sc">}</span><span class="ss"> clusters&#39;</span>)</span></code></pre></div>
 <p>Apply the trained clusterer to the UMAP bands, again using
 <code>xarray.apply_ufunc</code>. This time the function operates along
 the <code>component</code> dimension and returns a single cluster label
 for each pixel.</p>
-<div class="sourceCode" id="cb781"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb781-1"><a href="#cb781-1" tabindex="-1"></a><span class="kw">def</span> predict_pixels(block, model):</span>
-<span id="cb781-2"><a href="#cb781-2" tabindex="-1"></a>    <span class="co"># block: (y, x, component) - apply_ufunc moves the core dim to the end</span></span>
-<span id="cb781-3"><a href="#cb781-3" tabindex="-1"></a>    h, w, bands <span class="op">=</span> block.shape</span>
-<span id="cb781-4"><a href="#cb781-4" tabindex="-1"></a>    pixels <span class="op">=</span> block.reshape(<span class="op">-</span><span class="dv">1</span>, bands).astype(<span class="bu">float</span>)</span>
-<span id="cb781-5"><a href="#cb781-5" tabindex="-1"></a>    valid <span class="op">=</span> <span class="op">~</span>np.isnan(pixels).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb781-6"><a href="#cb781-6" tabindex="-1"></a>    result <span class="op">=</span> np.full(h <span class="op">*</span> w, np.nan)</span>
-<span id="cb781-7"><a href="#cb781-7" tabindex="-1"></a>    <span class="cf">if</span> valid.<span class="bu">any</span>():</span>
-<span id="cb781-8"><a href="#cb781-8" tabindex="-1"></a>        result[valid] <span class="op">=</span> model.predict(pixels[valid]).astype(<span class="bu">float</span>)</span>
-<span id="cb781-9"><a href="#cb781-9" tabindex="-1"></a>    <span class="cf">return</span> result.reshape(h, w)</span>
-<span id="cb781-10"><a href="#cb781-10" tabindex="-1"></a></span>
-<span id="cb781-11"><a href="#cb781-11" tabindex="-1"></a>clustered <span class="op">=</span> xr.apply_ufunc(</span>
-<span id="cb781-12"><a href="#cb781-12" tabindex="-1"></a>    predict_pixels,</span>
-<span id="cb781-13"><a href="#cb781-13" tabindex="-1"></a>    umap_da,</span>
-<span id="cb781-14"><a href="#cb781-14" tabindex="-1"></a>    input_core_dims<span class="op">=</span>[[<span class="st">&#39;component&#39;</span>]],</span>
-<span id="cb781-15"><a href="#cb781-15" tabindex="-1"></a>    kwargs<span class="op">=</span>{<span class="st">&#39;model&#39;</span>: model},</span>
-<span id="cb781-16"><a href="#cb781-16" tabindex="-1"></a>    dask<span class="op">=</span><span class="st">&#39;parallelized&#39;</span>,</span>
-<span id="cb781-17"><a href="#cb781-17" tabindex="-1"></a>    output_dtypes<span class="op">=</span>[np.float64],</span>
-<span id="cb781-18"><a href="#cb781-18" tabindex="-1"></a>).rename(<span class="st">&#39;cluster&#39;</span>)</span>
-<span id="cb781-19"><a href="#cb781-19" tabindex="-1"></a></span>
-<span id="cb781-20"><a href="#cb781-20" tabindex="-1"></a>clustered</span></code></pre></div>
+<div class="sourceCode" id="cb775"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb775-1"><a href="#cb775-1" tabindex="-1"></a><span class="kw">def</span> predict_pixels(block, model):</span>
+<span id="cb775-2"><a href="#cb775-2" tabindex="-1"></a>    <span class="co"># block: (y, x, component) - apply_ufunc moves the core dim to the end</span></span>
+<span id="cb775-3"><a href="#cb775-3" tabindex="-1"></a>    h, w, bands <span class="op">=</span> block.shape</span>
+<span id="cb775-4"><a href="#cb775-4" tabindex="-1"></a>    pixels <span class="op">=</span> block.reshape(<span class="op">-</span><span class="dv">1</span>, bands).astype(<span class="bu">float</span>)</span>
+<span id="cb775-5"><a href="#cb775-5" tabindex="-1"></a>    valid <span class="op">=</span> <span class="op">~</span>np.isnan(pixels).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb775-6"><a href="#cb775-6" tabindex="-1"></a>    result <span class="op">=</span> np.full(h <span class="op">*</span> w, np.nan)</span>
+<span id="cb775-7"><a href="#cb775-7" tabindex="-1"></a>    <span class="cf">if</span> valid.<span class="bu">any</span>():</span>
+<span id="cb775-8"><a href="#cb775-8" tabindex="-1"></a>        result[valid] <span class="op">=</span> model.predict(pixels[valid]).astype(<span class="bu">float</span>)</span>
+<span id="cb775-9"><a href="#cb775-9" tabindex="-1"></a>    <span class="cf">return</span> result.reshape(h, w)</span>
+<span id="cb775-10"><a href="#cb775-10" tabindex="-1"></a></span>
+<span id="cb775-11"><a href="#cb775-11" tabindex="-1"></a>clustered <span class="op">=</span> xr.apply_ufunc(</span>
+<span id="cb775-12"><a href="#cb775-12" tabindex="-1"></a>    predict_pixels,</span>
+<span id="cb775-13"><a href="#cb775-13" tabindex="-1"></a>    umap_da,</span>
+<span id="cb775-14"><a href="#cb775-14" tabindex="-1"></a>    input_core_dims<span class="op">=</span>[[<span class="st">&#39;component&#39;</span>]],</span>
+<span id="cb775-15"><a href="#cb775-15" tabindex="-1"></a>    kwargs<span class="op">=</span>{<span class="st">&#39;model&#39;</span>: model},</span>
+<span id="cb775-16"><a href="#cb775-16" tabindex="-1"></a>    dask<span class="op">=</span><span class="st">&#39;parallelized&#39;</span>,</span>
+<span id="cb775-17"><a href="#cb775-17" tabindex="-1"></a>    output_dtypes<span class="op">=</span>[np.float64],</span>
+<span id="cb775-18"><a href="#cb775-18" tabindex="-1"></a>).rename(<span class="st">&#39;cluster&#39;</span>)</span>
+<span id="cb775-19"><a href="#cb775-19" tabindex="-1"></a></span>
+<span id="cb775-20"><a href="#cb775-20" tabindex="-1"></a>clustered</span></code></pre></div>
 <p>Before we compute the clusters, let’s also extract the MNDWI band
 from the composite. We will need the MNDWI values to identify the water
 cluster, and the UMAP bands for visualization, so we compute all of them
@@ -13246,187 +13154,187 @@ embeddings use the same CRS, but each stores it in its own
 <code>spatial_ref</code> coordinate. We drop the composite’s
 <code>spatial_ref</code> so the two can be combined into one
 Dataset.</p>
-<div class="sourceCode" id="cb782"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb782-1"><a href="#cb782-1" tabindex="-1"></a>mndwi_da <span class="op">=</span> composite[<span class="st">&#39;mndwi&#39;</span>].reindex_like(clustered, method<span class="op">=</span><span class="st">&#39;nearest&#39;</span>)</span>
-<span id="cb782-2"><a href="#cb782-2" tabindex="-1"></a>mndwi_da <span class="op">=</span> mndwi_da.drop_vars(<span class="st">&#39;spatial_ref&#39;</span>)</span>
-<span id="cb782-3"><a href="#cb782-3" tabindex="-1"></a>stacked <span class="op">=</span> xr.Dataset({</span>
-<span id="cb782-4"><a href="#cb782-4" tabindex="-1"></a>    <span class="st">&#39;umap&#39;</span>: umap_da,</span>
-<span id="cb782-5"><a href="#cb782-5" tabindex="-1"></a>    <span class="st">&#39;clustered&#39;</span>: clustered,</span>
-<span id="cb782-6"><a href="#cb782-6" tabindex="-1"></a>    <span class="st">&#39;mndwi&#39;</span>: mndwi_da</span>
-<span id="cb782-7"><a href="#cb782-7" tabindex="-1"></a>})</span>
-<span id="cb782-8"><a href="#cb782-8" tabindex="-1"></a>stacked</span></code></pre></div>
+<div class="sourceCode" id="cb776"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb776-1"><a href="#cb776-1" tabindex="-1"></a>mndwi_da <span class="op">=</span> composite[<span class="st">&#39;mndwi&#39;</span>].reindex_like(clustered, method<span class="op">=</span><span class="st">&#39;nearest&#39;</span>)</span>
+<span id="cb776-2"><a href="#cb776-2" tabindex="-1"></a>mndwi_da <span class="op">=</span> mndwi_da.drop_vars(<span class="st">&#39;spatial_ref&#39;</span>)</span>
+<span id="cb776-3"><a href="#cb776-3" tabindex="-1"></a>stacked <span class="op">=</span> xr.Dataset({</span>
+<span id="cb776-4"><a href="#cb776-4" tabindex="-1"></a>    <span class="st">&#39;umap&#39;</span>: umap_da,</span>
+<span id="cb776-5"><a href="#cb776-5" tabindex="-1"></a>    <span class="st">&#39;clustered&#39;</span>: clustered,</span>
+<span id="cb776-6"><a href="#cb776-6" tabindex="-1"></a>    <span class="st">&#39;mndwi&#39;</span>: mndwi_da</span>
+<span id="cb776-7"><a href="#cb776-7" tabindex="-1"></a>})</span>
+<span id="cb776-8"><a href="#cb776-8" tabindex="-1"></a>stacked</span></code></pre></div>
 <p>Run the computation to reduce the embeddings and predict the
 clusters.</p>
-<div class="sourceCode" id="cb783"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb783-1"><a href="#cb783-1" tabindex="-1"></a><span class="op">%%</span>time</span>
-<span id="cb783-2"><a href="#cb783-2" tabindex="-1"></a>stacked <span class="op">=</span> stacked.compute()</span></code></pre></div>
+<div class="sourceCode" id="cb777"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb777-1"><a href="#cb777-1" tabindex="-1"></a><span class="op">%%</span>time</span>
+<span id="cb777-2"><a href="#cb777-2" tabindex="-1"></a>stacked <span class="op">=</span> stacked.compute()</span></code></pre></div>
 <p>Clip the results to the AOI.</p>
-<div class="sourceCode" id="cb784"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb784-1"><a href="#cb784-1" tabindex="-1"></a>aoi_gdf_reprojected <span class="op">=</span> aoi_gdf.to_crs(stacked.rio.crs)</span>
-<span id="cb784-2"><a href="#cb784-2" tabindex="-1"></a>stacked <span class="op">=</span> stacked.rio.clip(aoi_gdf_reprojected.geometry)</span></code></pre></div>
+<div class="sourceCode" id="cb778"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb778-1"><a href="#cb778-1" tabindex="-1"></a>aoi_gdf_reprojected <span class="op">=</span> aoi_gdf.to_crs(stacked.rio.crs)</span>
+<span id="cb778-2"><a href="#cb778-2" tabindex="-1"></a>stacked <span class="op">=</span> stacked.rio.clip(aoi_gdf_reprojected.geometry)</span></code></pre></div>
 </div>
 <div id="visualize-the-umap-rgb-composite" class="section level3">
 <h3>Visualize the UMAP RGB Composite</h3>
 <p>Display the 3 UMAP components as a false-color RGB image using the
 percentile stretch computed from the training sample.</p>
-<div class="sourceCode" id="cb785"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb785-1"><a href="#cb785-1" tabindex="-1"></a><span class="kw">def</span> normalize_to_rgb(values, p_low, p_high):</span>
-<span id="cb785-2"><a href="#cb785-2" tabindex="-1"></a>    clipped <span class="op">=</span> np.clip(values, p_low, p_high)</span>
-<span id="cb785-3"><a href="#cb785-3" tabindex="-1"></a>    scaled <span class="op">=</span> (clipped <span class="op">-</span> p_low) <span class="op">/</span> (p_high <span class="op">-</span> p_low)</span>
-<span id="cb785-4"><a href="#cb785-4" tabindex="-1"></a>    <span class="cf">return</span> (scaled <span class="op">*</span> <span class="dv">255</span>).astype(<span class="st">&#39;uint8&#39;</span>)</span>
-<span id="cb785-5"><a href="#cb785-5" tabindex="-1"></a></span>
-<span id="cb785-6"><a href="#cb785-6" tabindex="-1"></a>rgb_p_low <span class="op">=</span> np.percentile(sample_reduced, <span class="dv">2</span>, axis<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb785-7"><a href="#cb785-7" tabindex="-1"></a>rgb_p_high <span class="op">=</span> np.percentile(sample_reduced, <span class="dv">98</span>, axis<span class="op">=</span><span class="dv">0</span>)</span></code></pre></div>
-<div class="sourceCode" id="cb786"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb786-1"><a href="#cb786-1" tabindex="-1"></a>preview_umap <span class="op">=</span> stacked[<span class="st">&#39;umap&#39;</span>].transpose(<span class="st">&#39;component&#39;</span>, <span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>).rio.reproject(</span>
-<span id="cb786-2"><a href="#cb786-2" tabindex="-1"></a>    stacked.rio.crs, resolution<span class="op">=</span><span class="dv">100</span>)</span>
-<span id="cb786-3"><a href="#cb786-3" tabindex="-1"></a></span>
-<span id="cb786-4"><a href="#cb786-4" tabindex="-1"></a><span class="co"># Pixels outside the AOI are NaN after clipping. normalize_to_rgb() cannot</span></span>
-<span id="cb786-5"><a href="#cb786-5" tabindex="-1"></a><span class="co"># represent NaN in uint8, so add an alpha band and make those pixels</span></span>
-<span id="cb786-6"><a href="#cb786-6" tabindex="-1"></a><span class="co"># transparent instead of opaque black.</span></span>
-<span id="cb786-7"><a href="#cb786-7" tabindex="-1"></a>valid <span class="op">=</span> <span class="op">~</span>np.isnan(preview_umap.values).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb786-8"><a href="#cb786-8" tabindex="-1"></a>rgb <span class="op">=</span> normalize_to_rgb(preview_umap.values.transpose(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">0</span>), rgb_p_low, rgb_p_high)</span>
-<span id="cb786-9"><a href="#cb786-9" tabindex="-1"></a>alpha <span class="op">=</span> np.where(valid, <span class="dv">255</span>, <span class="dv">0</span>).astype(<span class="st">&#39;uint8&#39;</span>)</span>
-<span id="cb786-10"><a href="#cb786-10" tabindex="-1"></a>rgba <span class="op">=</span> np.dstack([rgb, alpha])</span>
-<span id="cb786-11"><a href="#cb786-11" tabindex="-1"></a></span>
-<span id="cb786-12"><a href="#cb786-12" tabindex="-1"></a>preview_rgb_umap <span class="op">=</span> xr.DataArray(</span>
-<span id="cb786-13"><a href="#cb786-13" tabindex="-1"></a>    rgba,</span>
-<span id="cb786-14"><a href="#cb786-14" tabindex="-1"></a>    dims<span class="op">=</span>(<span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>, <span class="st">&#39;band&#39;</span>),</span>
-<span id="cb786-15"><a href="#cb786-15" tabindex="-1"></a>    coords<span class="op">=</span>{<span class="st">&#39;y&#39;</span>: preview_umap.y, <span class="st">&#39;x&#39;</span>: preview_umap.x, <span class="st">&#39;band&#39;</span>: [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]},</span>
-<span id="cb786-16"><a href="#cb786-16" tabindex="-1"></a>)</span>
-<span id="cb786-17"><a href="#cb786-17" tabindex="-1"></a></span>
-<span id="cb786-18"><a href="#cb786-18" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
-<span id="cb786-19"><a href="#cb786-19" tabindex="-1"></a>fig.set_size_inches(<span class="dv">6</span>, <span class="dv">6</span>)</span>
-<span id="cb786-20"><a href="#cb786-20" tabindex="-1"></a>preview_rgb_umap.plot.imshow(ax<span class="op">=</span>ax, rgb<span class="op">=</span><span class="st">&#39;band&#39;</span>)</span>
-<span id="cb786-21"><a href="#cb786-21" tabindex="-1"></a>ax.set_title(<span class="st">&#39;UMAP RGB Composite&#39;</span>)</span>
-<span id="cb786-22"><a href="#cb786-22" tabindex="-1"></a>ax.set_axis_off()</span>
-<span id="cb786-23"><a href="#cb786-23" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
-<span id="cb786-24"><a href="#cb786-24" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb786-25"><a href="#cb786-25" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="sourceCode" id="cb779"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb779-1"><a href="#cb779-1" tabindex="-1"></a><span class="kw">def</span> normalize_to_rgb(values, p_low, p_high):</span>
+<span id="cb779-2"><a href="#cb779-2" tabindex="-1"></a>    clipped <span class="op">=</span> np.clip(values, p_low, p_high)</span>
+<span id="cb779-3"><a href="#cb779-3" tabindex="-1"></a>    scaled <span class="op">=</span> (clipped <span class="op">-</span> p_low) <span class="op">/</span> (p_high <span class="op">-</span> p_low)</span>
+<span id="cb779-4"><a href="#cb779-4" tabindex="-1"></a>    <span class="cf">return</span> (scaled <span class="op">*</span> <span class="dv">255</span>).astype(<span class="st">&#39;uint8&#39;</span>)</span>
+<span id="cb779-5"><a href="#cb779-5" tabindex="-1"></a></span>
+<span id="cb779-6"><a href="#cb779-6" tabindex="-1"></a>rgb_p_low <span class="op">=</span> np.percentile(sample_reduced, <span class="dv">2</span>, axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb779-7"><a href="#cb779-7" tabindex="-1"></a>rgb_p_high <span class="op">=</span> np.percentile(sample_reduced, <span class="dv">98</span>, axis<span class="op">=</span><span class="dv">0</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb780"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb780-1"><a href="#cb780-1" tabindex="-1"></a>preview_umap <span class="op">=</span> stacked[<span class="st">&#39;umap&#39;</span>].transpose(<span class="st">&#39;component&#39;</span>, <span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>).rio.reproject(</span>
+<span id="cb780-2"><a href="#cb780-2" tabindex="-1"></a>    stacked.rio.crs, resolution<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb780-3"><a href="#cb780-3" tabindex="-1"></a></span>
+<span id="cb780-4"><a href="#cb780-4" tabindex="-1"></a><span class="co"># Pixels outside the AOI are NaN after clipping. normalize_to_rgb() cannot</span></span>
+<span id="cb780-5"><a href="#cb780-5" tabindex="-1"></a><span class="co"># represent NaN in uint8, so add an alpha band and make those pixels</span></span>
+<span id="cb780-6"><a href="#cb780-6" tabindex="-1"></a><span class="co"># transparent instead of opaque black.</span></span>
+<span id="cb780-7"><a href="#cb780-7" tabindex="-1"></a>valid <span class="op">=</span> <span class="op">~</span>np.isnan(preview_umap.values).<span class="bu">any</span>(axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb780-8"><a href="#cb780-8" tabindex="-1"></a>rgb <span class="op">=</span> normalize_to_rgb(preview_umap.values.transpose(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">0</span>), rgb_p_low, rgb_p_high)</span>
+<span id="cb780-9"><a href="#cb780-9" tabindex="-1"></a>alpha <span class="op">=</span> np.where(valid, <span class="dv">255</span>, <span class="dv">0</span>).astype(<span class="st">&#39;uint8&#39;</span>)</span>
+<span id="cb780-10"><a href="#cb780-10" tabindex="-1"></a>rgba <span class="op">=</span> np.dstack([rgb, alpha])</span>
+<span id="cb780-11"><a href="#cb780-11" tabindex="-1"></a></span>
+<span id="cb780-12"><a href="#cb780-12" tabindex="-1"></a>preview_rgb_umap <span class="op">=</span> xr.DataArray(</span>
+<span id="cb780-13"><a href="#cb780-13" tabindex="-1"></a>    rgba,</span>
+<span id="cb780-14"><a href="#cb780-14" tabindex="-1"></a>    dims<span class="op">=</span>(<span class="st">&#39;y&#39;</span>, <span class="st">&#39;x&#39;</span>, <span class="st">&#39;band&#39;</span>),</span>
+<span id="cb780-15"><a href="#cb780-15" tabindex="-1"></a>    coords<span class="op">=</span>{<span class="st">&#39;y&#39;</span>: preview_umap.y, <span class="st">&#39;x&#39;</span>: preview_umap.x, <span class="st">&#39;band&#39;</span>: [<span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>]},</span>
+<span id="cb780-16"><a href="#cb780-16" tabindex="-1"></a>)</span>
+<span id="cb780-17"><a href="#cb780-17" tabindex="-1"></a></span>
+<span id="cb780-18"><a href="#cb780-18" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
+<span id="cb780-19"><a href="#cb780-19" tabindex="-1"></a>fig.set_size_inches(<span class="dv">6</span>, <span class="dv">6</span>)</span>
+<span id="cb780-20"><a href="#cb780-20" tabindex="-1"></a>preview_rgb_umap.plot.imshow(ax<span class="op">=</span>ax, rgb<span class="op">=</span><span class="st">&#39;band&#39;</span>)</span>
+<span id="cb780-21"><a href="#cb780-21" tabindex="-1"></a>ax.set_title(<span class="st">&#39;UMAP RGB Composite&#39;</span>)</span>
+<span id="cb780-22"><a href="#cb780-22" tabindex="-1"></a>ax.set_axis_off()</span>
+<span id="cb780-23"><a href="#cb780-23" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
+<span id="cb780-24"><a href="#cb780-24" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb780-25"><a href="#cb780-25" tabindex="-1"></a>plt.show()</span></code></pre></div>
 <p><img
-src="python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_49_0.png" /></p>
+src="python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_42_0.png" /></p>
 <p>Visualize the clusters.</p>
-<div class="sourceCode" id="cb787"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb787-1"><a href="#cb787-1" tabindex="-1"></a><span class="co"># Random distinct colors for each cluster</span></span>
-<span id="cb787-2"><a href="#cb787-2" tabindex="-1"></a>rng_colors <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
-<span id="cb787-3"><a href="#cb787-3" tabindex="-1"></a>cluster_colors <span class="op">=</span> rng_colors.random((n_clusters, <span class="dv">3</span>))</span>
-<span id="cb787-4"><a href="#cb787-4" tabindex="-1"></a>cmap_clusters <span class="op">=</span> mcolors.ListedColormap(cluster_colors)</span>
-<span id="cb787-5"><a href="#cb787-5" tabindex="-1"></a>preview_clusters <span class="op">=</span> stacked[<span class="st">&#39;clustered&#39;</span>].rio.reproject(</span>
-<span id="cb787-6"><a href="#cb787-6" tabindex="-1"></a>    stacked.rio.crs, resolution<span class="op">=</span><span class="dv">50</span>)</span>
-<span id="cb787-7"><a href="#cb787-7" tabindex="-1"></a></span>
-<span id="cb787-8"><a href="#cb787-8" tabindex="-1"></a></span>
-<span id="cb787-9"><a href="#cb787-9" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
-<span id="cb787-10"><a href="#cb787-10" tabindex="-1"></a>fig.set_size_inches(<span class="dv">6</span>, <span class="dv">6</span>)</span>
-<span id="cb787-11"><a href="#cb787-11" tabindex="-1"></a></span>
-<span id="cb787-12"><a href="#cb787-12" tabindex="-1"></a>preview_clusters.plot.imshow(</span>
-<span id="cb787-13"><a href="#cb787-13" tabindex="-1"></a>    ax<span class="op">=</span>ax,</span>
-<span id="cb787-14"><a href="#cb787-14" tabindex="-1"></a>    cmap<span class="op">=</span>cmap_clusters,</span>
-<span id="cb787-15"><a href="#cb787-15" tabindex="-1"></a>    vmin<span class="op">=-</span><span class="fl">0.5</span>, vmax<span class="op">=</span>n_clusters <span class="op">-</span> <span class="fl">0.5</span>,</span>
-<span id="cb787-16"><a href="#cb787-16" tabindex="-1"></a>    add_colorbar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb787-17"><a href="#cb787-17" tabindex="-1"></a><span class="co"># Add cluster number labels to legend</span></span>
-<span id="cb787-18"><a href="#cb787-18" tabindex="-1"></a>handles <span class="op">=</span> [mpatches.Patch(color<span class="op">=</span>cluster_colors[c], label<span class="op">=</span><span class="ss">f&#39;Cluster </span><span class="sc">{</span>c<span class="sc">}</span><span class="ss">&#39;</span>) <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(n_clusters)]</span>
-<span id="cb787-19"><a href="#cb787-19" tabindex="-1"></a>ax.legend(handles<span class="op">=</span>handles, loc<span class="op">=</span><span class="st">&#39;upper right&#39;</span>, fontsize<span class="op">=</span><span class="dv">7</span>)</span>
-<span id="cb787-20"><a href="#cb787-20" tabindex="-1"></a>ax.set_title(<span class="st">&#39;Clusters&#39;</span>)</span>
-<span id="cb787-21"><a href="#cb787-21" tabindex="-1"></a>ax.set_axis_off()</span>
-<span id="cb787-22"><a href="#cb787-22" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
-<span id="cb787-23"><a href="#cb787-23" tabindex="-1"></a></span>
-<span id="cb787-24"><a href="#cb787-24" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb787-25"><a href="#cb787-25" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="sourceCode" id="cb781"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb781-1"><a href="#cb781-1" tabindex="-1"></a><span class="co"># Random distinct colors for each cluster</span></span>
+<span id="cb781-2"><a href="#cb781-2" tabindex="-1"></a>rng_colors <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb781-3"><a href="#cb781-3" tabindex="-1"></a>cluster_colors <span class="op">=</span> rng_colors.random((n_clusters, <span class="dv">3</span>))</span>
+<span id="cb781-4"><a href="#cb781-4" tabindex="-1"></a>cmap_clusters <span class="op">=</span> mcolors.ListedColormap(cluster_colors)</span>
+<span id="cb781-5"><a href="#cb781-5" tabindex="-1"></a>preview_clusters <span class="op">=</span> stacked[<span class="st">&#39;clustered&#39;</span>].rio.reproject(</span>
+<span id="cb781-6"><a href="#cb781-6" tabindex="-1"></a>    stacked.rio.crs, resolution<span class="op">=</span><span class="dv">50</span>)</span>
+<span id="cb781-7"><a href="#cb781-7" tabindex="-1"></a></span>
+<span id="cb781-8"><a href="#cb781-8" tabindex="-1"></a></span>
+<span id="cb781-9"><a href="#cb781-9" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
+<span id="cb781-10"><a href="#cb781-10" tabindex="-1"></a>fig.set_size_inches(<span class="dv">6</span>, <span class="dv">6</span>)</span>
+<span id="cb781-11"><a href="#cb781-11" tabindex="-1"></a></span>
+<span id="cb781-12"><a href="#cb781-12" tabindex="-1"></a>preview_clusters.plot.imshow(</span>
+<span id="cb781-13"><a href="#cb781-13" tabindex="-1"></a>    ax<span class="op">=</span>ax,</span>
+<span id="cb781-14"><a href="#cb781-14" tabindex="-1"></a>    cmap<span class="op">=</span>cmap_clusters,</span>
+<span id="cb781-15"><a href="#cb781-15" tabindex="-1"></a>    vmin<span class="op">=-</span><span class="fl">0.5</span>, vmax<span class="op">=</span>n_clusters <span class="op">-</span> <span class="fl">0.5</span>,</span>
+<span id="cb781-16"><a href="#cb781-16" tabindex="-1"></a>    add_colorbar<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb781-17"><a href="#cb781-17" tabindex="-1"></a><span class="co"># Add cluster number labels to legend</span></span>
+<span id="cb781-18"><a href="#cb781-18" tabindex="-1"></a>handles <span class="op">=</span> [mpatches.Patch(color<span class="op">=</span>cluster_colors[c], label<span class="op">=</span><span class="ss">f&#39;Cluster </span><span class="sc">{</span>c<span class="sc">}</span><span class="ss">&#39;</span>) <span class="cf">for</span> c <span class="kw">in</span> <span class="bu">range</span>(n_clusters)]</span>
+<span id="cb781-19"><a href="#cb781-19" tabindex="-1"></a>ax.legend(handles<span class="op">=</span>handles, loc<span class="op">=</span><span class="st">&#39;upper right&#39;</span>, fontsize<span class="op">=</span><span class="dv">7</span>)</span>
+<span id="cb781-20"><a href="#cb781-20" tabindex="-1"></a>ax.set_title(<span class="st">&#39;Clusters&#39;</span>)</span>
+<span id="cb781-21"><a href="#cb781-21" tabindex="-1"></a>ax.set_axis_off()</span>
+<span id="cb781-22"><a href="#cb781-22" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
+<span id="cb781-23"><a href="#cb781-23" tabindex="-1"></a></span>
+<span id="cb781-24"><a href="#cb781-24" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb781-25"><a href="#cb781-25" tabindex="-1"></a>plt.show()</span></code></pre></div>
 <p><img
-src="python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_51_0.png" /></p>
+src="python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_44_0.png" /></p>
 </div>
 <div id="identify-the-water-cluster-1" class="section level3">
 <h3>Identify the Water Cluster</h3>
 <p>We compute the mean MNDWI for every cluster. Water bodies have
 distinctively high MNDWI values (typically &gt; 0), so the cluster with
 the highest mean MNDWI is the water cluster.</p>
-<div class="sourceCode" id="cb788"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb788-1"><a href="#cb788-1" tabindex="-1"></a>mndwi <span class="op">=</span> stacked[<span class="st">&#39;mndwi&#39;</span>]</span>
-<span id="cb788-2"><a href="#cb788-2" tabindex="-1"></a>clustered <span class="op">=</span> stacked[<span class="st">&#39;clustered&#39;</span>]</span>
-<span id="cb788-3"><a href="#cb788-3" tabindex="-1"></a></span>
-<span id="cb788-4"><a href="#cb788-4" tabindex="-1"></a><span class="co"># Group MNDWI by cluster label and compute mean per cluster</span></span>
-<span id="cb788-5"><a href="#cb788-5" tabindex="-1"></a>cluster_mndwi_mean <span class="op">=</span> mndwi.groupby(clustered).mean()</span></code></pre></div>
-<div class="sourceCode" id="cb789"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb789-1"><a href="#cb789-1" tabindex="-1"></a>water_cluster <span class="op">=</span> <span class="bu">int</span>(cluster_mndwi_mean.idxmax())</span>
-<span id="cb789-2"><a href="#cb789-2" tabindex="-1"></a></span>
-<span id="cb789-3"><a href="#cb789-3" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;Mean MNDWI per cluster:&#39;</span>)</span>
-<span id="cb789-4"><a href="#cb789-4" tabindex="-1"></a><span class="cf">for</span> label, value <span class="kw">in</span> <span class="bu">zip</span>(cluster_mndwi_mean.clustered.values, cluster_mndwi_mean.values):</span>
-<span id="cb789-5"><a href="#cb789-5" tabindex="-1"></a>    marker <span class="op">=</span> <span class="st">&#39; &lt;-- water&#39;</span> <span class="cf">if</span> label <span class="op">==</span> water_cluster <span class="cf">else</span> <span class="st">&#39;&#39;</span></span>
-<span id="cb789-6"><a href="#cb789-6" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;  Cluster </span><span class="sc">{</span><span class="bu">int</span>(label)<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="bu">float</span>(value)<span class="sc">:+.4f}{</span>marker<span class="sc">}</span><span class="ss">&#39;</span>)</span>
-<span id="cb789-7"><a href="#cb789-7" tabindex="-1"></a></span>
-<span id="cb789-8"><a href="#cb789-8" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;</span><span class="ch">\n</span><span class="ss">Water cluster: </span><span class="sc">{</span>water_cluster<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb782"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb782-1"><a href="#cb782-1" tabindex="-1"></a>mndwi <span class="op">=</span> stacked[<span class="st">&#39;mndwi&#39;</span>]</span>
+<span id="cb782-2"><a href="#cb782-2" tabindex="-1"></a>clustered <span class="op">=</span> stacked[<span class="st">&#39;clustered&#39;</span>]</span>
+<span id="cb782-3"><a href="#cb782-3" tabindex="-1"></a></span>
+<span id="cb782-4"><a href="#cb782-4" tabindex="-1"></a><span class="co"># Group MNDWI by cluster label and compute mean per cluster</span></span>
+<span id="cb782-5"><a href="#cb782-5" tabindex="-1"></a>cluster_mndwi_mean <span class="op">=</span> mndwi.groupby(clustered).mean()</span></code></pre></div>
+<div class="sourceCode" id="cb783"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb783-1"><a href="#cb783-1" tabindex="-1"></a>water_cluster <span class="op">=</span> <span class="bu">int</span>(cluster_mndwi_mean.idxmax())</span>
+<span id="cb783-2"><a href="#cb783-2" tabindex="-1"></a></span>
+<span id="cb783-3"><a href="#cb783-3" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;Mean MNDWI per cluster:&#39;</span>)</span>
+<span id="cb783-4"><a href="#cb783-4" tabindex="-1"></a><span class="cf">for</span> label, value <span class="kw">in</span> <span class="bu">zip</span>(cluster_mndwi_mean.clustered.values, cluster_mndwi_mean.values):</span>
+<span id="cb783-5"><a href="#cb783-5" tabindex="-1"></a>    marker <span class="op">=</span> <span class="st">&#39; &lt;-- water&#39;</span> <span class="cf">if</span> label <span class="op">==</span> water_cluster <span class="cf">else</span> <span class="st">&#39;&#39;</span></span>
+<span id="cb783-6"><a href="#cb783-6" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;  Cluster </span><span class="sc">{</span><span class="bu">int</span>(label)<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span><span class="bu">float</span>(value)<span class="sc">:+.4f}{</span>marker<span class="sc">}</span><span class="ss">&#39;</span>)</span>
+<span id="cb783-7"><a href="#cb783-7" tabindex="-1"></a></span>
+<span id="cb783-8"><a href="#cb783-8" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;</span><span class="ch">\n</span><span class="ss">Water cluster: </span><span class="sc">{</span>water_cluster<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
 <p>Select all pixels belonging to the water cluster.</p>
-<div class="sourceCode" id="cb790"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb790-1"><a href="#cb790-1" tabindex="-1"></a>water_mask <span class="op">=</span> (clustered <span class="op">==</span> water_cluster).astype(<span class="st">&#39;uint8&#39;</span>)</span>
-<span id="cb790-2"><a href="#cb790-2" tabindex="-1"></a>water_mask <span class="op">=</span> water_mask.rio.write_nodata(<span class="dv">0</span>)</span>
-<span id="cb790-3"><a href="#cb790-3" tabindex="-1"></a>water_mask</span></code></pre></div>
+<div class="sourceCode" id="cb784"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb784-1"><a href="#cb784-1" tabindex="-1"></a>water_mask <span class="op">=</span> (clustered <span class="op">==</span> water_cluster).astype(<span class="st">&#39;uint8&#39;</span>)</span>
+<span id="cb784-2"><a href="#cb784-2" tabindex="-1"></a>water_mask <span class="op">=</span> water_mask.rio.write_nodata(<span class="dv">0</span>)</span>
+<span id="cb784-3"><a href="#cb784-3" tabindex="-1"></a>water_mask</span></code></pre></div>
 </div>
 <div id="visualize-results-1" class="section level3">
 <h3>Visualize Results</h3>
 <p>Plot the extracted water mask.</p>
-<div class="sourceCode" id="cb791"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb791-1"><a href="#cb791-1" tabindex="-1"></a><span class="co"># Low-resolution preview</span></span>
-<span id="cb791-2"><a href="#cb791-2" tabindex="-1"></a>preview_water <span class="op">=</span> water_mask.rio.reproject(water_mask.rio.crs, resolution<span class="op">=</span><span class="dv">100</span>)</span>
-<span id="cb791-3"><a href="#cb791-3" tabindex="-1"></a></span>
-<span id="cb791-4"><a href="#cb791-4" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
-<span id="cb791-5"><a href="#cb791-5" tabindex="-1"></a>fig.set_size_inches(<span class="dv">6</span>, <span class="dv">6</span>)</span>
-<span id="cb791-6"><a href="#cb791-6" tabindex="-1"></a></span>
-<span id="cb791-7"><a href="#cb791-7" tabindex="-1"></a>water_cmap <span class="op">=</span> mcolors.ListedColormap([<span class="st">&#39;white&#39;</span>, <span class="st">&#39;blue&#39;</span>])</span>
-<span id="cb791-8"><a href="#cb791-8" tabindex="-1"></a>preview_water.plot.imshow(</span>
-<span id="cb791-9"><a href="#cb791-9" tabindex="-1"></a>    ax<span class="op">=</span>ax,</span>
-<span id="cb791-10"><a href="#cb791-10" tabindex="-1"></a>    cmap<span class="op">=</span>water_cmap,</span>
-<span id="cb791-11"><a href="#cb791-11" tabindex="-1"></a>    vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>,</span>
-<span id="cb791-12"><a href="#cb791-12" tabindex="-1"></a>    add_colorbar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb791-13"><a href="#cb791-13" tabindex="-1"></a>ax.set_title(<span class="st">&#39;Water Mask&#39;</span>)</span>
-<span id="cb791-14"><a href="#cb791-14" tabindex="-1"></a></span>
-<span id="cb791-15"><a href="#cb791-15" tabindex="-1"></a><span class="co"># Show AOI boundary</span></span>
-<span id="cb791-16"><a href="#cb791-16" tabindex="-1"></a>aoi_gdf_reprojected <span class="op">=</span> aoi_gdf.to_crs(water_mask.rio.crs)</span>
-<span id="cb791-17"><a href="#cb791-17" tabindex="-1"></a>aoi_gdf_reprojected.boundary.plot(ax<span class="op">=</span>ax, color<span class="op">=</span><span class="st">&#39;black&#39;</span>, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb791-18"><a href="#cb791-18" tabindex="-1"></a></span>
-<span id="cb791-19"><a href="#cb791-19" tabindex="-1"></a>ax.set_axis_off()</span>
-<span id="cb791-20"><a href="#cb791-20" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
-<span id="cb791-21"><a href="#cb791-21" tabindex="-1"></a></span>
-<span id="cb791-22"><a href="#cb791-22" tabindex="-1"></a>plt.tight_layout()</span>
-<span id="cb791-23"><a href="#cb791-23" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<div class="sourceCode" id="cb785"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb785-1"><a href="#cb785-1" tabindex="-1"></a><span class="co"># Low-resolution preview</span></span>
+<span id="cb785-2"><a href="#cb785-2" tabindex="-1"></a>preview_water <span class="op">=</span> water_mask.rio.reproject(water_mask.rio.crs, resolution<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb785-3"><a href="#cb785-3" tabindex="-1"></a></span>
+<span id="cb785-4"><a href="#cb785-4" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
+<span id="cb785-5"><a href="#cb785-5" tabindex="-1"></a>fig.set_size_inches(<span class="dv">6</span>, <span class="dv">6</span>)</span>
+<span id="cb785-6"><a href="#cb785-6" tabindex="-1"></a></span>
+<span id="cb785-7"><a href="#cb785-7" tabindex="-1"></a>water_cmap <span class="op">=</span> mcolors.ListedColormap([<span class="st">&#39;white&#39;</span>, <span class="st">&#39;blue&#39;</span>])</span>
+<span id="cb785-8"><a href="#cb785-8" tabindex="-1"></a>preview_water.plot.imshow(</span>
+<span id="cb785-9"><a href="#cb785-9" tabindex="-1"></a>    ax<span class="op">=</span>ax,</span>
+<span id="cb785-10"><a href="#cb785-10" tabindex="-1"></a>    cmap<span class="op">=</span>water_cmap,</span>
+<span id="cb785-11"><a href="#cb785-11" tabindex="-1"></a>    vmin<span class="op">=</span><span class="dv">0</span>, vmax<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb785-12"><a href="#cb785-12" tabindex="-1"></a>    add_colorbar<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb785-13"><a href="#cb785-13" tabindex="-1"></a>ax.set_title(<span class="st">&#39;Water Mask&#39;</span>)</span>
+<span id="cb785-14"><a href="#cb785-14" tabindex="-1"></a></span>
+<span id="cb785-15"><a href="#cb785-15" tabindex="-1"></a><span class="co"># Show AOI boundary</span></span>
+<span id="cb785-16"><a href="#cb785-16" tabindex="-1"></a>aoi_gdf_reprojected <span class="op">=</span> aoi_gdf.to_crs(water_mask.rio.crs)</span>
+<span id="cb785-17"><a href="#cb785-17" tabindex="-1"></a>aoi_gdf_reprojected.boundary.plot(ax<span class="op">=</span>ax, color<span class="op">=</span><span class="st">&#39;black&#39;</span>, linewidth<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb785-18"><a href="#cb785-18" tabindex="-1"></a></span>
+<span id="cb785-19"><a href="#cb785-19" tabindex="-1"></a>ax.set_axis_off()</span>
+<span id="cb785-20"><a href="#cb785-20" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
+<span id="cb785-21"><a href="#cb785-21" tabindex="-1"></a></span>
+<span id="cb785-22"><a href="#cb785-22" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb785-23"><a href="#cb785-23" tabindex="-1"></a>plt.show()</span></code></pre></div>
 <p><img
-src="python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_58_0.png" /></p>
+src="python-remote-sensing-output/supplement/tessera_unsupervised_classification_files/tessera_unsupervised_classification_51_0.png" /></p>
 </div>
 <div id="save-the-results-5" class="section level3">
 <h3>Save the Results</h3>
 <p>Save the result as a paletted Cloud-Optimized GeoTIFF to the
 configured output folder.</p>
-<div class="sourceCode" id="cb792"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb792-1"><a href="#cb792-1" tabindex="-1"></a>clusters_file <span class="op">=</span> <span class="ss">f&#39;clusters_</span><span class="sc">{</span>n_clusters<span class="sc">}</span><span class="ss">.tif&#39;</span></span>
-<span id="cb792-2"><a href="#cb792-2" tabindex="-1"></a>clusters_path <span class="op">=</span> os.path.join(output_folder, clusters_file)</span>
-<span id="cb792-3"><a href="#cb792-3" tabindex="-1"></a>clustered.rio.to_raster(clusters_path, driver<span class="op">=</span><span class="st">&#39;COG&#39;</span>)</span>
-<span id="cb792-4"><a href="#cb792-4" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Wrote </span><span class="sc">{</span>clusters_path<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
-<div class="sourceCode" id="cb793"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb793-1"><a href="#cb793-1" tabindex="-1"></a><span class="kw">def</span> write_cog_with_colormap(data_array, output_path, color_table):</span>
-<span id="cb793-2"><a href="#cb793-2" tabindex="-1"></a>    <span class="cf">if</span> data_array.dtype <span class="op">!=</span> np.dtype(<span class="st">&#39;uint8&#39;</span>):</span>
-<span id="cb793-3"><a href="#cb793-3" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">TypeError</span>(<span class="ss">f&#39;data_array must be uint8 for a color table to attach&#39;</span>)</span>
-<span id="cb793-4"><a href="#cb793-4" tabindex="-1"></a></span>
-<span id="cb793-5"><a href="#cb793-5" tabindex="-1"></a>    <span class="co"># Write to a temp file, add color table, then convert to COG</span></span>
-<span id="cb793-6"><a href="#cb793-6" tabindex="-1"></a>    tmp_path <span class="op">=</span> output_path <span class="op">+</span> <span class="st">&#39;.tmp.tif&#39;</span></span>
-<span id="cb793-7"><a href="#cb793-7" tabindex="-1"></a>    data_array.rio.to_raster(tmp_path)</span>
-<span id="cb793-8"><a href="#cb793-8" tabindex="-1"></a></span>
-<span id="cb793-9"><a href="#cb793-9" tabindex="-1"></a>    <span class="cf">with</span> rasterio.<span class="bu">open</span>(tmp_path) <span class="im">as</span> src:</span>
-<span id="cb793-10"><a href="#cb793-10" tabindex="-1"></a>        profile <span class="op">=</span> src.profile.copy()</span>
-<span id="cb793-11"><a href="#cb793-11" tabindex="-1"></a>        profile[<span class="st">&#39;driver&#39;</span>] <span class="op">=</span> <span class="st">&#39;COG&#39;</span></span>
-<span id="cb793-12"><a href="#cb793-12" tabindex="-1"></a>        data <span class="op">=</span> src.read(<span class="dv">1</span>)</span>
-<span id="cb793-13"><a href="#cb793-13" tabindex="-1"></a>        <span class="cf">with</span> rasterio.<span class="bu">open</span>(output_path, <span class="st">&#39;w&#39;</span>, <span class="op">**</span>profile) <span class="im">as</span> dst:</span>
-<span id="cb793-14"><a href="#cb793-14" tabindex="-1"></a>            dst.write(data, <span class="dv">1</span>)</span>
-<span id="cb793-15"><a href="#cb793-15" tabindex="-1"></a>            dst.write_colormap(<span class="dv">1</span>, color_table)</span>
-<span id="cb793-16"><a href="#cb793-16" tabindex="-1"></a></span>
-<span id="cb793-17"><a href="#cb793-17" tabindex="-1"></a>    os.remove(tmp_path)</span></code></pre></div>
-<div class="sourceCode" id="cb794"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb794-1"><a href="#cb794-1" tabindex="-1"></a>output_file <span class="op">=</span> <span class="ss">f&#39;water_mask_</span><span class="sc">{</span>n_clusters<span class="sc">}</span><span class="ss">.tif&#39;</span></span>
-<span id="cb794-2"><a href="#cb794-2" tabindex="-1"></a>output_path <span class="op">=</span> os.path.join(output_folder, output_file)</span>
-<span id="cb794-3"><a href="#cb794-3" tabindex="-1"></a></span>
-<span id="cb794-4"><a href="#cb794-4" tabindex="-1"></a><span class="co"># Define the color table: 0 for transparent, 1 for blue (RGBA)</span></span>
-<span id="cb794-5"><a href="#cb794-5" tabindex="-1"></a>color_table <span class="op">=</span> {<span class="dv">0</span>: (<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>), <span class="dv">1</span>: (<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">255</span>, <span class="dv">255</span>)}</span>
-<span id="cb794-6"><a href="#cb794-6" tabindex="-1"></a></span>
-<span id="cb794-7"><a href="#cb794-7" tabindex="-1"></a>write_cog_with_colormap(water_mask, output_path, color_table)</span>
-<span id="cb794-8"><a href="#cb794-8" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Saved </span><span class="sc">{</span>output_path<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb786"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb786-1"><a href="#cb786-1" tabindex="-1"></a>clusters_file <span class="op">=</span> <span class="ss">f&#39;clusters_</span><span class="sc">{</span>n_clusters<span class="sc">}</span><span class="ss">.tif&#39;</span></span>
+<span id="cb786-2"><a href="#cb786-2" tabindex="-1"></a>clusters_path <span class="op">=</span> os.path.join(output_folder, clusters_file)</span>
+<span id="cb786-3"><a href="#cb786-3" tabindex="-1"></a>clustered.rio.to_raster(clusters_path, driver<span class="op">=</span><span class="st">&#39;COG&#39;</span>)</span>
+<span id="cb786-4"><a href="#cb786-4" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Wrote </span><span class="sc">{</span>clusters_path<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb787"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb787-1"><a href="#cb787-1" tabindex="-1"></a><span class="kw">def</span> write_cog_with_colormap(data_array, output_path, color_table):</span>
+<span id="cb787-2"><a href="#cb787-2" tabindex="-1"></a>    <span class="cf">if</span> data_array.dtype <span class="op">!=</span> np.dtype(<span class="st">&#39;uint8&#39;</span>):</span>
+<span id="cb787-3"><a href="#cb787-3" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">TypeError</span>(<span class="ss">f&#39;data_array must be uint8 for a color table to attach&#39;</span>)</span>
+<span id="cb787-4"><a href="#cb787-4" tabindex="-1"></a></span>
+<span id="cb787-5"><a href="#cb787-5" tabindex="-1"></a>    <span class="co"># Write to a temp file, add color table, then convert to COG</span></span>
+<span id="cb787-6"><a href="#cb787-6" tabindex="-1"></a>    tmp_path <span class="op">=</span> output_path <span class="op">+</span> <span class="st">&#39;.tmp.tif&#39;</span></span>
+<span id="cb787-7"><a href="#cb787-7" tabindex="-1"></a>    data_array.rio.to_raster(tmp_path)</span>
+<span id="cb787-8"><a href="#cb787-8" tabindex="-1"></a></span>
+<span id="cb787-9"><a href="#cb787-9" tabindex="-1"></a>    <span class="cf">with</span> rasterio.<span class="bu">open</span>(tmp_path) <span class="im">as</span> src:</span>
+<span id="cb787-10"><a href="#cb787-10" tabindex="-1"></a>        profile <span class="op">=</span> src.profile.copy()</span>
+<span id="cb787-11"><a href="#cb787-11" tabindex="-1"></a>        profile[<span class="st">&#39;driver&#39;</span>] <span class="op">=</span> <span class="st">&#39;COG&#39;</span></span>
+<span id="cb787-12"><a href="#cb787-12" tabindex="-1"></a>        data <span class="op">=</span> src.read(<span class="dv">1</span>)</span>
+<span id="cb787-13"><a href="#cb787-13" tabindex="-1"></a>        <span class="cf">with</span> rasterio.<span class="bu">open</span>(output_path, <span class="st">&#39;w&#39;</span>, <span class="op">**</span>profile) <span class="im">as</span> dst:</span>
+<span id="cb787-14"><a href="#cb787-14" tabindex="-1"></a>            dst.write(data, <span class="dv">1</span>)</span>
+<span id="cb787-15"><a href="#cb787-15" tabindex="-1"></a>            dst.write_colormap(<span class="dv">1</span>, color_table)</span>
+<span id="cb787-16"><a href="#cb787-16" tabindex="-1"></a></span>
+<span id="cb787-17"><a href="#cb787-17" tabindex="-1"></a>    os.remove(tmp_path)</span></code></pre></div>
+<div class="sourceCode" id="cb788"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb788-1"><a href="#cb788-1" tabindex="-1"></a>output_file <span class="op">=</span> <span class="ss">f&#39;water_mask_</span><span class="sc">{</span>n_clusters<span class="sc">}</span><span class="ss">.tif&#39;</span></span>
+<span id="cb788-2"><a href="#cb788-2" tabindex="-1"></a>output_path <span class="op">=</span> os.path.join(output_folder, output_file)</span>
+<span id="cb788-3"><a href="#cb788-3" tabindex="-1"></a></span>
+<span id="cb788-4"><a href="#cb788-4" tabindex="-1"></a><span class="co"># Define the color table: 0 for transparent, 1 for blue (RGBA)</span></span>
+<span id="cb788-5"><a href="#cb788-5" tabindex="-1"></a>color_table <span class="op">=</span> {<span class="dv">0</span>: (<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>), <span class="dv">1</span>: (<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">255</span>, <span class="dv">255</span>)}</span>
+<span id="cb788-6"><a href="#cb788-6" tabindex="-1"></a></span>
+<span id="cb788-7"><a href="#cb788-7" tabindex="-1"></a>write_cog_with_colormap(water_mask, output_path, color_table)</span>
+<span id="cb788-8"><a href="#cb788-8" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Saved </span><span class="sc">{</span>output_path<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
 <hr />
 </div>
 </div>
