@@ -69,6 +69,8 @@ import os
 import rasterio
 import rioxarray as rxr
 import xarray as xr
+from odc.geo.geobox import GeoBox
+from odc.geo.xr import xr_reproject
 from sklearn.neighbors import KNeighborsClassifier
 ```
 
@@ -186,19 +188,23 @@ plt.show()
 
 The global TESSERA embeddings are stored in an [Icechunk](https://icechunk.io/) repository - a transactional storage engine for Zarr. The repository contains one Zarr group per UTM zone (e.g. `43N` or `17S`), with all years of embeddings for that zone in its native UTM projection.
 
-We first find the UTM zone for our AOI using GeoPandas' [`estimate_utm_crs()`](https://geopandas.org/en/stable/docs/reference/api/geopandas.GeoDataFrame.estimate_utm_crs.html) and build the group name from its EPSG code. WGS 84 UTM zones have codes `326xx` for the northern and `327xx` for the southern hemisphere, where `xx` is the zone number.
+Our AOI may span more than one UTM zone. We find all the zones that cover the AOI from its bounding box. UTM zones are 6 degrees wide and are numbered from 1 starting at 180°W, so the zone number for a longitude is `(longitude + 180) // 6 + 1`. Zones north of the equator end in `N` and zones south of it end in `S`.
 
 
 ```python
-utm_crs = aoi_gdf.estimate_utm_crs()
-epsg = utm_crs.to_epsg()
-zone_number = epsg % 100
-hemisphere = 'N' if epsg < 32700 else 'S'
-zone = f'{zone_number:02d}{hemisphere}'
-print(f'{utm_crs.name} -> Zarr group: {zone}')
-```
+minlon, minlat, maxlon, maxlat = aoi_gdf.total_bounds
 
-> Note: This notebook loads embeddings from a single UTM zone. If your AOI crosses a UTM zone boundary, load each zone separately and reproject them to a common grid before combining.
+first_zone = int((minlon + 180) // 6) + 1
+last_zone = int((maxlon + 180) // 6) + 1
+
+zones = []
+for zone_number in range(first_zone, last_zone + 1):
+    if maxlat >= 0:
+        zones.append(f'{zone_number:02d}N')
+    if minlat < 0:
+        zones.append(f'{zone_number:02d}S')
+print(f'UTM zones covering the AOI: {zones}')
+```
 
 Open the Icechunk repository from the public S3 bucket with anonymous access using [`Repository.open()`](https://icechunk.io/en/latest/reference/#icechunk.Repository.open) and start a [`readonly_session()`](https://icechunk.io/en/latest/reference/#icechunk.Repository.readonly_session) on the `main` branch.
 
@@ -214,54 +220,74 @@ repo = icechunk.Repository.open(storage)
 session = repo.readonly_session(branch='main')
 ```
 
-Open the group for our UTM zone with [`xarray.open_zarr()`](https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html). A zone covers a very large area and is stored in millions of chunks. We set `chunks=None` so XArray opens the data lazily *without* creating a Dask array for the entire zone. No embedding values are read at this stage. We create the Dask chunks after subsetting to our region.
+We now load the embeddings for each zone. For every zone we:
 
+1. Open its group with [`xarray.open_zarr()`](https://docs.xarray.dev/en/stable/generated/xarray.open_zarr.html). A zone covers a very large area and is stored in millions of chunks. We set `chunks=None` so XArray opens the data lazily *without* creating a Dask array for the entire zone. No embedding values are read at this stage.
+2. Select the embeddings for our region and year with [`.sel()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.sel.html). The data is in the zone's UTM CRS (stored in the `crs` attribute), so we reproject the AOI to it and select its bounding box using the `northing` and `easting` coordinates. Northing values decrease from top to bottom, so that slice goes from `maxy` to `miny`. We rename the dimensions to `y` and `x` and set the CRS with `rio.write_crs()` so the result works with `rioxarray`.
+3. Convert the subset to Dask arrays with explicit chunk sizes using [`.chunk()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.chunk.html). A 512x512 chunk with 128 bands is 128 MB once converted to 32-bit floats. The `band` dimension must be in a single chunk, since the models need all 128 values for every pixel.
+4. Convert the 8-bit embeddings to the original 32-bit floating point values by multiplying them with the per-pixel `scales` value. Pixels without embeddings have a `NaN` scale, so they become `NaN`. We also move the `band` dimension to the front to get the `(band, y, x)` order used by `rioxarray`.
 
-```python
-ds = xr.open_zarr(
-    session.store,
-    group=zone,
-    consolidated=False,
-    decode_coords='all',
-    chunks=None,
-)
-ds
-```
-
-Select the embeddings for our region and year with [`.sel()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.sel.html). The data is in the zone's UTM CRS (stored in the `crs` attribute), so we reproject the AOI to it and select its bounding box using the `northing` and `easting` coordinates. Northing values decrease from top to bottom, so that slice goes from `maxy` to `miny`.
-
-We also rename the dimensions to `y` and `x` and set the CRS with `rio.write_crs()` so the result works with `rioxarray`.
+Each zone has a different CRS, so the results cannot be stored in a single `DataArray`. Instead, we store them in an [`xarray.DataTree`](https://docs.xarray.dev/en/stable/user-guide/hierarchical-data.html) - a tree of datasets with one child node per zone.
 
 
 ```python
 year = 2023
 
-aoi_gdf_utm = aoi_gdf.to_crs(ds.attrs['crs'])
-minx, miny, maxx, maxy = aoi_gdf_utm.total_bounds
+zone_datasets = {}
+for zone in zones:
+    ds = xr.open_zarr(
+        session.store,
+        group=zone,
+        consolidated=False,
+        decode_coords='all',
+        chunks=None,
+    )
 
-subset = ds[['embeddings', 'scales']].sel(
-    time=f'{year}-01-01',
-    northing=slice(maxy, miny),
-    easting=slice(minx, maxx),
+    aoi_gdf_utm = aoi_gdf.to_crs(ds.attrs['crs'])
+    minx, miny, maxx, maxy = aoi_gdf_utm.total_bounds
+
+    subset = ds[['embeddings', 'scales']].sel(
+        time=f'{year}-01-01',
+        northing=slice(maxy, miny),
+        easting=slice(minx, maxx),
+    )
+    subset = subset.rename({'northing': 'y', 'easting': 'x'})
+    subset = subset.rio.write_crs(ds.attrs['crs'])
+    subset = subset.chunk({'y': 512, 'x': 512, 'band': -1})
+
+    embeddings = subset['embeddings'] * subset['scales']
+    embeddings = embeddings.transpose('band', 'y', 'x').rename('embeddings')
+    zone_datasets[zone] = embeddings.to_dataset()
+
+tree = xr.DataTree.from_dict(zone_datasets)
+tree
+```
+
+To classify the whole AOI in one go, we need all zones on a common pixel grid. We create a `odc.geo.geobox.GeoBox` object which is a representation of the bounding box with a specific CRS and pixel grid. Setting `crs='utm'` picks the UTM zone at the center of the AOI.
+
+
+```python
+geobox = GeoBox.from_bbox(
+    bbox=aoi_gdf.total_bounds,
+    crs='utm',
+    resolution=10,
 )
-subset = subset.rename({'northing': 'y', 'easting': 'x'})
-subset = subset.rio.write_crs(ds.attrs['crs'])
-subset
+geobox.crs
 ```
 
-Convert the subset to Dask arrays with explicit chunk sizes using [`.chunk()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.chunk.html). A 512x512 chunk with 128 bands is 128 MB once converted to 32-bit floats. The `band` dimension must be in a single chunk, since the models need all 128 values for every pixel.
+We reproject each zone in the tree to the target GeoBox using [`odc.geo.xr.xr_reproject()`](https://odc-geo.readthedocs.io/en/latest/_api/odc.geo.xr.xr_reproject.html). We use `nearest` resampling, so the embedding values are copied, not averaged. The reprojection is lazy and runs chunk by chunk with Dask. All the reprojected zones now share the same grid, so we merge them with [`.combine_first()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.combine_first.html). It takes values from the first zone and fills the `NaN` pixels from the next ones.
 
 
 ```python
-subset = subset.chunk({'y': 512, 'x': 512, 'band': -1})
-```
+combined = None
+for zone in tree.children:
+    reprojected = xr_reproject(tree[zone].ds, geobox, resampling='nearest')
+    if combined is None:
+        combined = reprojected
+    else:
+        combined = combined.combine_first(reprojected)
 
-The embeddings are saved as 8-bit integers with a per-pixel `scales` value to save space. Multiplying the two gives the original 32-bit floating point values. Pixels without embeddings have a `NaN` scale, so they become `NaN`. We also move the `band` dimension to the front to get the `(band, y, x)` order used by `rioxarray`.
-
-
-```python
-embeddings_da = subset['embeddings'] * subset['scales']
-embeddings_da = embeddings_da.transpose('band', 'y', 'x').rename('embeddings')
+embeddings_da = combined['embeddings']
 embeddings_da
 ```
 
@@ -393,7 +419,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/supplement/tessera_supervised_classification_files/tessera_supervised_classification_51_0.png)
+![](python-remote-sensing-output/supplement/tessera_supervised_classification_files/tessera_supervised_classification_48_0.png)
     
 
 
