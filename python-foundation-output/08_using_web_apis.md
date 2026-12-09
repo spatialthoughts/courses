@@ -83,7 +83,7 @@ parameters = {
 }
 
 response = requests.get(
-    'https://api.openrouteservice.org/v2/directions/driving-car', params=parameters)
+    'https://api.heigit.org/openrouteservice/v2/directions/driving-car', params=parameters)
 
 if response.status_code == 200:
     print('Request successful.')
@@ -139,7 +139,7 @@ parameters = {
 }
 
 response = requests.get(
-    'https://api.openrouteservice.org/v2/directions/driving-car', params=parameters)
+    'https://api.heigit.org/openrouteservice/v2/directions/driving-car', params=parameters)
 
 if response.status_code == 200:
     print('Request successful.')
@@ -193,7 +193,7 @@ def get_driving_distance(source_coordinates, dest_coordinates):
     }
 
     response = requests.get(
-        'https://api.openrouteservice.org/v2/directions/driving-car', params=parameters)
+        'https://api.heigit.org/openrouteservice/v2/directions/driving-car', params=parameters)
 
     if response.status_code == 200:
         data = response.json()
