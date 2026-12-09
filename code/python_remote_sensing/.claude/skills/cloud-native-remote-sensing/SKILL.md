@@ -157,7 +157,7 @@ As an alternative, `odc.geo.xr.crop()` can be used to clip a raster to a boundin
 Always convert Dataset to DataArray before plotting. To ensure better memory management, create a preview at a lower resolution before plotting. Use `robust=True` to apply a 2nd-98th percentile stretch for better visualization.
 
 ```python
-da = rgb.to_array('band')
+da = rgb.to_dataarray('band')
 
 # Downsampled preview (avoid plotting full-resolution)
 preview = da.rio.reproject(da.rio.crs, resolution=300)
