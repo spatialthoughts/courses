@@ -358,7 +358,7 @@ plt.plot(output_gdf['year'], output_gdf['ntl_mean'], marker='o')
 
 # Add labels and title
 plt.xlabel('Year')
-plt.ylabel('Average Nighttime Lights')
+plt.ylabel('Average Nighttime Lights (nanoWatts/sr/cm$^2$)')
 plt.title('Aggregated Nighttime Lights (NTL)')
 
 # Set y-axis to start from 0

@@ -236,7 +236,9 @@ feature_da
 
 ### Normalize the Composite
 
-Before we use the composit for building the classification model, we must normalize the values. Some bands such has elevation has very large values while others such as indices have small values. To ensure our model does not get biased, we must normalize the bands so they all have the values in the same range.
+Before building the classification model, we normalize the composite. Some bands such as elevation have very large values while others such as indices have small values. Some machine learning models are biased by the magnitude of the values, and normalizing the bands ensures all values fall in the same range. Random Forest and other tree-based models do not need normalized data, but other algorithms such as SVM, kNN, PCA require it. [Learn more](https://scikit-learn.org/stable/auto_examples/preprocessing/plot_scaling_importance.html).
+
+We include this step so you can use other models for this task without any problems.
 
 Scale the values so they are between 0 and 1. The scaling is done independently for each band by computing the minimum and maximum values in each band.
 

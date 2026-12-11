@@ -68,10 +68,10 @@ import pystac_client
 import rioxarray as rxr
 from shapely.geometry import box
 import shutil
-import tempfile
 import xarray as xr
 from odc.stac import configure_s3_access, load
 from osgeo import gdal
+gdal.UseExceptions()
 import planetary_computer as pc
 from xrspatial import slope
 ```
@@ -347,7 +347,7 @@ composite_da
 
 ### Tile and Export the Composite
 
-Writing a large multi-band composite in one shot can exceed available memory, since it forces the entire Dask graph (all bands, full extent) to materialize at once. To avoid this, we only tile the export when the composite is large: if it is smaller than `TILE_SIZE` pixels in both dimensions, we export it as a single file as before. Otherwise, we split the AOI into a grid of tiles, and compute/clip/write one tile at a time to a local temporary folder. We then mosaic the local tiles into a single Cloud-Optimized GeoTIFF and copy just that one file to `output_folder`.
+Writing a large multi-band composite in one shot can exceed available memory, since it forces the entire Dask graph (all bands, full extent) to materialize at once. To avoid this, we only tile the export when the composite is large: if it is smaller than `TILE_SIZE` pixels in both dimensions, we export it as a single file as before. Otherwise, we split the AOI into a grid of tiles, and compute/clip/write one tile at a time to a local `tiles` folder. We then mosaic the local tiles into a single Cloud-Optimized GeoTIFF and copy just that one file to `output_folder`.
 
 
 ```python
@@ -361,7 +361,7 @@ print(f'Composite size: {x_size} x {y_size} pixels')
 print(f'Tiled export: {tiled_export}')
 ```
 
-If the composite is small enough, we clip it to the AOI, compute it, and save it as a single Cloud-Optimized GeoTIFF using the rioxarray accessor. Otherwise, we build a grid of tiles over the AOI and, for each tile, use [`clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) for a lazy windowed read, `.compute()` to materialize just that tile, and [`clip()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip) to trim it to the exact AOI boundary. Each tile is saved locally, then [`gdal.BuildVRT()`](https://gdal.org/en/stable/programs/gdalbuildvrt.html) and [`gdal.Translate()`](https://gdal.org/en/stable/programs/gdal_translate.html) mosaic the tiles into a single local COG, which we copy to `output_folder`.
+If the composite is small enough, we clip it to the AOI, compute it, and save it as a single Cloud-Optimized GeoTIFF using the rioxarray accessor. Otherwise, we build a grid of tiles over the AOI and, for each tile, use [`clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) for a lazy windowed read, `.compute()` to materialize just that tile, and [`clip()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip) to trim it to the exact AOI boundary. Each tile is saved to a local `tiles` folder. This makes the export resumable: if a tile fails (for example, due to a transient network error), simply re-run the cell and tiles that were already written are skipped. Once all tiles are done, [`gdal.BuildVRT()`](https://gdal.org/en/stable/programs/gdalbuildvrt.html) and [`gdal.Translate()`](https://gdal.org/en/stable/programs/gdal_translate.html) mosaic the tiles into a single local COG, which we copy to `output_folder` before deleting the tiles folder.
 
 
 ```python
@@ -398,38 +398,65 @@ else:
     ]
     print(f'{len(grid)} tiles intersect the AOI')
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
-        tile_paths = []
+    # Tiles are kept in a persistent folder so that if the loop fails
+    # midway (e.g. a transient network error), re-running this cell
+    # skips the tiles that were already written.
+    tiles_dir = 'tiles'
+    os.makedirs(tiles_dir, exist_ok=True)
+    tile_paths = []
 
-        for _, row in grid.iterrows():
-            print(f'Processing tile {row["tile_id"]}')
-            tile_id = row['tile_id']
-            tile_bounds = row.geometry.bounds
+    for _, row in grid.iterrows():
+        tile_id = row['tile_id']
+        tile_path = os.path.join(tiles_dir, f'{tile_id}.tif')
 
-            # Pull only this tile into memory
-            tile = composite_da.rio.clip_box(*tile_bounds).compute()
-
-            try:
-                tile_clipped = tile.rio.clip(aoi_gdf_reproj.geometry)
-            except Exception:
-                continue
-
-            tile_path = os.path.join(tmp_dir, f'{tile_id}.tif')
-            tile_clipped.rio.to_raster(tile_path, driver='COG')
+        if os.path.exists(tile_path):
+            print(f'Skipping tile {tile_id} (already exists)')
             tile_paths.append(tile_path)
-            print(f'Wrote tile {tile_id}')
+            continue
 
-        # Mosaic the local tiles into a single local COG
-        vrt_path = os.path.join(tmp_dir, 'mosaic.vrt')
-        vrt = gdal.BuildVRT(vrt_path, tile_paths)
-        vrt.FlushCache()
-        vrt = None
+        print(f'Processing tile {tile_id}')
+        tile_bounds = row.geometry.bounds
 
-        mosaic_path = os.path.join(tmp_dir, output_file)
-        gdal.Translate(mosaic_path, vrt_path, format='COG')
+        # Retry a few times to ride out transient read errors
+        for attempt in range(1, 4):
+            try:
+                # Pull only this tile into memory
+                tile = composite_da.rio.clip_box(*tile_bounds).compute()
+                break
+            except Exception as e:
+                print(f'Attempt {attempt} failed for {tile_id}: {e}')
+                if attempt == 3:
+                    raise
 
-        # Copy just the final mosaic to the output folder
-        shutil.copy(mosaic_path, local_output_path)
+        try:
+            tile_clipped = tile.rio.clip(aoi_gdf_reproj.geometry)
+        except Exception:
+            continue
+
+        # Write to a temporary name and rename when complete, so a
+        # half-written tile is never mistaken for a finished one
+        tmp_path = tile_path + '.tmp'
+        tile_clipped.rio.to_raster(tmp_path, driver='COG')
+        os.replace(tmp_path, tile_path)
+        tile_paths.append(tile_path)
+        print(f'Wrote tile {tile_id}')
+
+    # Mosaic the tiles into a single COG
+    vrt_path = os.path.join(tiles_dir, 'mosaic.vrt')
+    vrt = gdal.BuildVRT(vrt_path, tile_paths)
+    vrt.FlushCache()
+    vrt = None
+
+    # BIGTIFF=IF_SAFER switches to BigTIFF when the output may
+    # exceed the 4 GB limit of a regular TIFF
+    mosaic_path = os.path.join(tiles_dir, output_file)
+    gdal.Translate(mosaic_path, vrt_path, format='COG',
+                   creationOptions=['BIGTIFF=IF_SAFER'])
+
+    # Copy just the final mosaic to the output folder
+    # and remove the tiles folder once everything has succeeded
+    shutil.copy(mosaic_path, local_output_path)
+    shutil.rmtree(tiles_dir)
 
 print(f'Wrote {local_output_path}')
 ```
