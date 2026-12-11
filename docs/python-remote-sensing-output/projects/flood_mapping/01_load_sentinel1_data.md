@@ -6,7 +6,7 @@ In this notebook, we will load the Sentinel-1 images from before and after the f
 
 ### Overview of the Task
 
-We first select the Ernakulam district boundary using the FieldMaps administrative boundaries GeoParquet file. We then search the [Sentinel-1 Radiometrically Terrain Corrected (RTC)](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) collection on Microsoft Planetary Computer for images matching our criteria, and load them as a lazy XArray Dataset. We apply a speckle filter to reduce noise. Finally, we create a *before* and an *after* mosaic, save them as Cloud-Optimized GeoTIFFs and visualize them.
+We first select the Ernakulam district boundary using the FieldMaps administrative boundaries GeoParquet file. We then search the [Sentinel-1 Radiometrically Terrain Corrected (RTC)](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) collection on Microsoft Planetary Computer for images matching our criteria, and load them as a lazy XArray Dataset. We then create a *before* and an *after* mosaic, apply a speckle filter to reduce noise, save them as Cloud-Optimized GeoTIFFs and visualize them.
 
 ### Setup
 
@@ -235,45 +235,68 @@ The Sentinel-1 RTC scenes come with a NoData value of -32768. We set the correct
 ds = ds.where(ds != -32768)
 ```
 
-The backscatter values are in linear power units. SAR images are usually analyzed and visualized in decibels (dB), so we convert them using `10 * log10(x)`. We use [`np.log10()`](https://numpy.org/doc/stable/reference/generated/numpy.log10.html), which works lazily on the Dask-backed Dataset.
+### Create Before and After Mosaics
+
+Split the time series into the images before and after the flood using the date ranges defined earlier. Selecting with a [`slice`](https://docs.xarray.dev/en/stable/user-guide/indexing.html) of date strings includes all images from the start date up to and including the end date.
 
 
 ```python
-ds_db = 10 * np.log10(ds)
+before_collection = ds.sel(time=slice(before_start, before_end))
+after_collection = ds.sel(time=slice(after_start, after_end))
+
+print('Before:', before_collection.time.dt.date.values)
+print('After:', after_collection.time.dt.date.values)
+```
+
+Create a mosaic from each collection. Where images overlap, we keep the pixel from the most recent image. We do this by filling each missing pixel with the last valid value along the time dimension using [`ffill()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.ffill.html), and then selecting the last time step.
+
+
+```python
+before = before_collection.ffill('time').isel(time=-1)
+after = after_collection.ffill('time').isel(time=-1)
+```
+
+The backscatter values are in linear power units. SAR images are usually analyzed and visualized in decibels (dB), so we convert the mosaics using `10 * log10(x)`. We use [`np.log10()`](https://numpy.org/doc/stable/reference/generated/numpy.log10.html), which works lazily on the Dask-backed Datasets.
+
+
+```python
+before_db = 10 * np.log10(before)
+after_db = 10 * np.log10(after)
 ```
 
 ### Visualize the Speckle
 
-SAR images have *speckle* - a grainy salt-and-pepper noise caused by the interference of radar echoes from many scatterers within each pixel. Speckle is only visible at full resolution, so we zoom into a 10km x 10km area around Aluva, a town on the banks of the Periyar river that was severely flooded. Convert the location of Aluva to the CRS of our images and define the area around it.
+SAR images have *speckle* - a grainy salt-and-pepper noise caused by the interference of radar echoes from many scatterers within each pixel. Speckle is only visible at full resolution, so we zoom into a 10km x 10km area around Aluva, a town on the banks of the Periyar river that was severely flooded. Convert the location of Aluva to the CRS of our mosaics and define the area around it.
 
 
 ```python
 roi_latitude = 10.11
 roi_longitude = 76.35
-roi = gpd.GeoSeries.from_xy([roi_longitude], [roi_latitude], crs='EPSG:4326').to_crs(ds.rio.crs)
+roi = gpd.GeoSeries.from_xy([roi_longitude], [roi_latitude], crs='EPSG:4326').to_crs(before.rio.crs)
 x, y = roi.x[0], roi.y[0]
 subset = dict(x=slice(x - 5000, x + 5000), y=slice(y + 5000, y - 5000))
 ```
 
-Select the first image after the flood and plot the VH band for the area. Notice the grainy salt-and-pepper texture, even within the dark flooded areas.
+Plot the before and after mosaics for this area. Areas that turned dark after the flood are potentially flooded. Notice the grainy salt-and-pepper texture in both images, even within the dark water areas.
 
 
 ```python
-image_db = ds_db.sel(time=slice(after_start, after_end)).isel(time=0)
+fig, axes = plt.subplots(1, 2)
+fig.set_size_inches(12, 6)
 
-fig, ax = plt.subplots(1, 1)
-fig.set_size_inches(6, 6)
-image_db.vh.sel(**subset).plot.imshow(
-    ax=ax, cmap='gray', vmin=-25, vmax=-5, add_colorbar=False)
-ax.set_axis_off()
-ax.set_aspect('equal')
-ax.set_title('Original (VH)')
+for ax, image, title in zip(axes, [before_db, after_db], ['Before', 'After']):
+    image.vh.sel(**subset).plot.imshow(
+        ax=ax, cmap='gray', vmin=-25, vmax=-5, add_colorbar=False)
+    ax.set_axis_off()
+    ax.set_aspect('equal')
+    ax.set_title(f'{title} Flood (VH)')
+
 plt.show()
 ```
 
 
     
-![](python-remote-sensing-output/projects/flood_mapping/01_load_sentinel1_data_files/01_load_sentinel1_data_41_0.png)
+![](python-remote-sensing-output/projects/flood_mapping/01_load_sentinel1_data_files/01_load_sentinel1_data_45_0.png)
     
 
 
@@ -284,7 +307,7 @@ Speckle makes it harder to separate water from land, so we reduce it using the L
 - In uniform areas, such as open water, the variation is mostly speckle and the pixel is replaced by the window mean.
 - Near edges and bright targets, the variation is mostly real signal and the original pixel value is preserved.
 
-The expected speckle variation depends on the *Equivalent Number of Looks* (ENL) of the sensor. Sentinel-1 IW GRD high resolution products have an ENL of 4.4 ([ESA Sentinel-1 Technical Guide](https://sentinel.esa.int/web/sentinel/technical-guides/sentinel-1-sar/products-algorithms/level-1-algorithms/ground-range-detected/iw)). Our implementation matches the Lee filter in ESA's SNAP software ([source code](https://github.com/senbox-org/microwave-toolbox/blob/master/sar-op-sar-processing/src/main/java/eu/esa/sar/sar/gpf/filtering/SpeckleFilters/Lee.java)). The filter must be applied on backscatter values in linear power units, so we apply it on `ds` and not on `ds_db`.
+The expected speckle variation depends on the *Equivalent Number of Looks* (ENL) of the sensor. Sentinel-1 IW GRD high resolution products have an ENL of 4.4 ([ESA Sentinel-1 Technical Guide](https://sentinel.esa.int/web/sentinel/technical-guides/sentinel-1-sar/products-algorithms/level-1-algorithms/ground-range-detected/iw)). Our implementation matches the Lee filter in ESA's SNAP software ([source code](https://github.com/senbox-org/microwave-toolbox/blob/master/sar-op-sar-processing/src/main/java/eu/esa/sar/sar/gpf/filtering/SpeckleFilters/Lee.java)). The filter must be applied on backscatter values in linear power units, so we apply it on the `before` and `after` mosaics and not on their decibel versions.
 
 Define a function for the Lee filter. We compute the local mean and variance using [`rolling()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.rolling.html), which works lazily on the Dask-backed Dataset.
 
@@ -304,30 +327,30 @@ def lee_filter(da, size=7, enl=4.4):
     return weight * da + (1 - weight) * mean
 ```
 
-Apply the filter with a 7x7 window.
+Apply the filter with a 7x7 window to both mosaics.
 
 
 ```python
-ds_filtered = lee_filter(ds, size=7)
+before_filtered = lee_filter(before, size=7)
+after_filtered = lee_filter(after, size=7)
 ```
 
 Convert the filtered values to decibels.
 
 
 ```python
-ds_filtered_db = 10 * np.log10(ds_filtered)
+before_filtered_db = 10 * np.log10(before_filtered)
+after_filtered_db = 10 * np.log10(after_filtered)
 ```
 
-Compare the original and the filtered image for the same area. The filter smooths out the speckle while preserving the edges between water and land.
+Compare the original and the filtered *after* mosaic for the same area. The filter smooths out the speckle while preserving the edges between water and land.
 
 
 ```python
-filtered_db = ds_filtered_db.sel(time=slice(after_start, after_end)).isel(time=0)
-
 fig, axes = plt.subplots(1, 2)
 fig.set_size_inches(12, 6)
 
-for ax, image, title in zip(axes, [image_db, filtered_db], ['Original', 'Lee Filtered']):
+for ax, image, title in zip(axes, [after_db, after_filtered_db], ['Original', 'Lee Filtered']):
     image.vh.sel(**subset).plot.imshow(
         ax=ax, cmap='gray', vmin=-25, vmax=-5, add_colorbar=False)
     ax.set_axis_off()
@@ -339,50 +362,29 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/flood_mapping/01_load_sentinel1_data_files/01_load_sentinel1_data_50_0.png)
+![](python-remote-sensing-output/projects/flood_mapping/01_load_sentinel1_data_files/01_load_sentinel1_data_54_0.png)
     
 
 
-### Create Before and After Mosaics
-
-Split the time series into the images before and after the flood using the date ranges defined earlier. Selecting with a [`slice`](https://docs.xarray.dev/en/stable/user-guide/indexing.html) of date strings includes all images from the start date up to and including the end date.
-
-
-```python
-before_collection = ds_filtered_db.sel(time=slice(before_start, before_end))
-after_collection = ds_filtered_db.sel(time=slice(after_start, after_end))
-
-print('Before:', before_collection.time.dt.date.values)
-print('After:', after_collection.time.dt.date.values)
-```
-
-Create a mosaic from each collection. Where images overlap, we keep the pixel from the most recent image. We do this by filling each missing pixel with the last valid value along the time dimension using [`ffill()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.ffill.html), and then selecting the last time step.
-
-
-```python
-before = before_collection.ffill('time').isel(time=-1)
-after = after_collection.ffill('time').isel(time=-1)
-```
-
 ### Clip and Save the Mosaics
 
-So far all our operations have been lazy. We now load both mosaics into memory using [`compute()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.compute.html). This is the step where the data is actually read and processed.
+So far all our operations have been lazy. We now load both filtered mosaics into memory using [`compute()`](https://docs.xarray.dev/en/stable/generated/xarray.Dataset.compute.html). This is the step where the data is actually read and processed.
 
 
 ```python
 %%time
-before = before.compute()
-after = after.compute()
+before_filtered_db = before_filtered_db.compute()
+after_filtered_db = after_filtered_db.compute()
 ```
 
 Select the `vh` band and clip each mosaic to the district boundary using [`rio.clip()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip). The boundary must be in the same CRS as the mosaics. Before clipping, we set the NoData value to `NaN` using [`rio.write_nodata()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.write_nodata), so the pixels outside the district are filled with `NaN` and recognized as NoData by GIS software.
 
 
 ```python
-admin2_reprojected = aoi_gdf.to_crs(before.rio.crs)
+admin2_reprojected = aoi_gdf.to_crs(before_filtered_db.rio.crs)
 
-before_clipped = before.vh.rio.write_nodata(np.nan).rio.clip(admin2_reprojected.geometry)
-after_clipped = after.vh.rio.write_nodata(np.nan).rio.clip(admin2_reprojected.geometry)
+before_clipped = before_filtered_db.vh.rio.write_nodata(np.nan).rio.clip(admin2_reprojected.geometry)
+after_clipped = after_filtered_db.vh.rio.write_nodata(np.nan).rio.clip(admin2_reprojected.geometry)
 ```
 
 Save the filtered and clipped mosaics as Cloud-Optimized GeoTIFFs (COGs) using [`rio.to_raster()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.to_raster). Each file has a single VH band. The COG driver also creates overviews - lower resolution copies of the image - that we will use for visualization.
