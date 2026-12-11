@@ -53,7 +53,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 ```python
 %%capture
 if environment in ['colab', 'colab_enterprise']:
-  !pip install pystac-client odc-stac planetary-computer rioxarray xarray-spatial
+  !pip install odc-stac rioxarray xarray-spatial
 ```
 
 Import all required libraries.
@@ -64,15 +64,15 @@ import geopandas as gpd
 import matplotlib.pyplot as plt
 import numpy as np
 import odc.geo.xr  # noqa: F401 - registers the .odc accessor
-import planetary_computer as pc
 import pystac
-import pystac_client
 import rasterio.features
 import rioxarray as rxr
 import xrspatial
 from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch
 from odc.stac import load
-from shapely.geometry import box, shape
+from rasterio.enums import Resampling
+from rioxarray.merge import merge_arrays
 ```
 
 ### Load the Mosaics
@@ -150,41 +150,57 @@ The initial flood map shows all the areas where the possibility of water is dete
 - Areas with steep slopes
 - Isolated pixels
 
-The permanent water mask comes from a dataset on Planetary Computer. Open the catalog and get the bounding box of our mosaics in Lat/Lon to search for the matching items. The datasets have a different CRS and resolution than our mosaics. We load them directly on the same pixel grid as our mosaics by passing the *GeoBox* of the mosaics - which has the CRS, extent and resolution - to the `geobox` parameter of `load()`.
+The datasets for the masks have a different CRS and resolution than our mosaics. Get the bounding box of our mosaics in Lat/Lon to find the matching data, and the *GeoBox* of the mosaics - which has the CRS, extent and resolution - to load the data on the same pixel grid as our mosaics.
 
 
 ```python
-catalog = pystac_client.Client.open(
-    'https://planetarycomputer.microsoft.com/api/stac/v1')
-
 bbox = before.rio.transform_bounds('EPSG:4326')
+west, south, east, north = bbox
 geobox = before.odc.geobox
 ```
 
 #### Permanent Water
 
-We use the [JRC Global Surface Water](https://planetarycomputer.microsoft.com/dataset/jrc-gsw) dataset to find permanent water. The `seasonality` band has the number of months in a year when the pixel was covered by water. Load it on the grid of our mosaics. We use the nearest neighbor resampling, as the values are counts of months.
+We use the [JRC Global Surface Water](https://global-surface-water.appspot.com/download) dataset to find permanent water. The `occurrence` layer has the percentage of observations from 1984 to 2024 in which the pixel was covered by water. The data is available as Cloud-Optimized GeoTIFFs in tiles of 10x10 degrees, named after the longitude and latitude of their top-left corner (`70E_20N` is the tile from 70°E to 80°E and 10°N to 20°N). Find the tiles that cover our region.
 
 
 ```python
-gsw_items = catalog.search(collections=['jrc-gsw'], bbox=bbox).item_collection()
+def jrc_tile_name(lat, lon):
+    lon10 = int(np.floor(lon / 10) * 10)
+    lat10 = int(np.ceil(lat / 10) * 10)
+    return f"{abs(lon10)}{'E' if lon10 >= 0 else 'W'}_{abs(lat10)}{'N' if lat10 >= 0 else 'S'}"
 
-gsw = load(
-    gsw_items,
-    bands=['seasonality'],
-    geobox=geobox,
-    resampling='nearest',
-    chunks={},
-    patch_url=pc.sign,
-)
-seasonality = gsw['seasonality'].squeeze('time', drop=True)
+tiles = {jrc_tile_name(lat, lon) for lat in [south, north] for lon in [west, east]}
+tiles
 ```
 
-Consider the pixels that were covered with water for 5 or more months as permanent water and remove them from the flooded pixels.
+Open each tile and clip it to our region. Then merge the clipped tiles into a single image using [`merge_arrays()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.merge.merge_arrays).
 
 
 ```python
-permanent_water = seasonality >= 5
+jrc_url = 'https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/download2024/Aggregated/VER1-5/occurrence'
+
+occurrence_tiles = []
+for tile in tiles:
+    tile_url = f'{jrc_url}/occurrence_{tile}_v1_5_2024.tif'
+    tile_da = rxr.open_rasterio(tile_url, chunks=True).squeeze(drop=True)
+    occurrence_tiles.append(tile_da.rio.clip_box(*bbox))
+
+occurrence = merge_arrays(occurrence_tiles)
+```
+
+Reproject the merged image to match the grid of our mosaics using [`rio.reproject_match()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.reproject_match). We use the nearest neighbor resampling to keep the original values.
+
+
+```python
+occurrence = occurrence.rio.reproject_match(before, resampling=Resampling.nearest)
+```
+
+Consider the pixels that were covered with water in 80% or more of the observations as permanent water and remove them from the flooded pixels.
+
+
+```python
+permanent_water = occurrence >= 80
 flooded = flooded & ~permanent_water
 ```
 
@@ -208,18 +224,15 @@ blocks = {block_name(lat, lon) for lat in [south, north] for lon in [west, east]
 blocks
 ```
 
-Read the items from these blocks and keep the ones that intersect our region.
+Read all the items from these blocks. We do not need to filter them, as `load()` reads only the items that overlap our region.
 
 
 ```python
 %%time
-region = box(*bbox)
 gem_items = []
 for block in blocks:
     block_catalog = pystac.Catalog.from_file(f'{gem_url}/{block}/catalog.json')
-    for item in block_catalog.get_items():
-        if shape(item.geometry).intersects(region):
-            gem_items.append(item)
+    gem_items.extend(block_catalog.get_items())
 len(gem_items)
 ```
 
@@ -267,31 +280,38 @@ flooded_sieved = flooded.copy(data=sieved)
 flooded_sieved = flooded_sieved.where(before.notnull())
 ```
 
-Compare the initial estimate with the final flooded area.
+Plot the final flooded area over the *after* image. The pixels from the initial estimate that were removed by the masks are shown in red.
 
 
 ```python
 initial = (difference > diff_threshold).sel(**subset)
-final = flooded_sieved.sel(**subset)
+final = flooded_sieved.sel(**subset) == 1
+removed = initial & ~final
 
-fig, axes = plt.subplots(1, 2)
-fig.set_size_inches(14, 7)
+fig, ax = plt.subplots(1, 1)
+fig.set_size_inches(8, 8)
 
-for ax, result, title in zip(axes, [initial, final], ['Initial Flood Area', 'Final Flood Area']):
-    after.sel(**subset).plot.imshow(
-        ax=ax, cmap='gray', vmin=-25, vmax=-5, add_colorbar=False)
-    result.where(result == 1).plot.imshow(
-        ax=ax, cmap=ListedColormap(['orange']), add_colorbar=False)
-    ax.set_axis_off()
-    ax.set_aspect('equal')
-    ax.set_title(title)
+after.sel(**subset).plot.imshow(
+    ax=ax, cmap='gray', vmin=-25, vmax=-5, add_colorbar=False)
+removed.where(removed).plot.imshow(
+    ax=ax, cmap=ListedColormap(['red']), add_colorbar=False)
+final.where(final).plot.imshow(
+    ax=ax, cmap=ListedColormap(['orange']), add_colorbar=False)
 
+legend_items = [
+    Patch(color='orange', label='Flooded'),
+    Patch(color='red', label='Removed by masks'),
+]
+ax.legend(handles=legend_items, loc='lower right')
+ax.set_axis_off()
+ax.set_aspect('equal')
+ax.set_title('Final Flood Area')
 plt.show()
 ```
 
 
     
-![](python-remote-sensing-output/projects/flood_mapping/02_detect_flooded_regions_files/02_detect_flooded_regions_37_0.png)
+![](python-remote-sensing-output/projects/flood_mapping/02_detect_flooded_regions_files/02_detect_flooded_regions_41_0.png)
     
 
 
