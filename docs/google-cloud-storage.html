@@ -13,8 +13,8 @@
 
 <title>Google Cloud Storage (GCS) Setup Guide</title>
 
-<script src="site_libs/header-attrs-2.10/header-attrs.js"></script>
-<script src="site_libs/jquery-1.11.3/jquery.min.js"></script>
+<script src="site_libs/header-attrs-2.32/header-attrs.js"></script>
+<script src="site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link href="site_libs/bootstrap-3.3.5/css/flatly.min.css" rel="stylesheet" />
 <script src="site_libs/bootstrap-3.3.5/js/bootstrap.min.js"></script>
@@ -59,6 +59,7 @@
 
 
 
+
 <style type = "text/css">
 .main-container {
   max-width: 940px;
@@ -79,6 +80,9 @@ button.code-folding-btn:focus {
 }
 summary {
   display: list-item;
+}
+details > summary > p:only-child {
+  display: inline;
 }
 pre code {
   padding: 0;
@@ -136,11 +140,15 @@ $(document).ready(function () {
     href = "index.html";
   var menuAnchor = $('a[href="' + href + '"]');
 
-  // mark it active
-  menuAnchor.tab('show');
-
-  // if it's got a parent navbar menu mark it active as well
-  menuAnchor.closest('li.dropdown').addClass('active');
+  // mark the anchor link active (and if it's in a dropdown, also mark that active)
+  var dropdown = menuAnchor.closest('li.dropdown');
+  if (window.bootstrap) { // Bootstrap 4+
+    menuAnchor.addClass('active');
+    dropdown.find('> .dropdown-toggle').addClass('active');
+  } else { // Bootstrap 3
+    menuAnchor.parent().addClass('active');
+    dropdown.addClass('active');
+  }
 
   // Navbar adjustments
   var navHeight = $(".navbar").first().height() + 15;
@@ -169,8 +177,8 @@ $(document).ready(function () {
   border-radius: 4px;
 }
 
-.tabset-dropdown > .nav-tabs > li.active:before {
-  content: "";
+.tabset-dropdown > .nav-tabs > li.active:before, .tabset-dropdown > .nav-tabs.nav-tabs-open:before {
+  content: "\e259";
   font-family: 'Glyphicons Halflings';
   display: inline-block;
   padding: 10px;
@@ -178,16 +186,9 @@ $(document).ready(function () {
 }
 
 .tabset-dropdown > .nav-tabs.nav-tabs-open > li.active:before {
-  content: "&#xe258;";
-  border: none;
-}
-
-.tabset-dropdown > .nav-tabs.nav-tabs-open:before {
-  content: "";
+  content: "\e258";
   font-family: 'Glyphicons Halflings';
-  display: inline-block;
-  padding: 10px;
-  border-right: 1px solid #ddd;
+  border: none;
 }
 
 .tabset-dropdown > .nav-tabs > li.active {
@@ -231,7 +232,7 @@ $(document).ready(function () {
 <div class="navbar navbar-default  navbar-fixed-top" role="navigation">
   <div class="container">
     <div class="navbar-header">
-      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar">
+      <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-bs-toggle="collapse" data-target="#navbar" data-bs-target="#navbar">
         <span class="icon-bar"></span>
         <span class="icon-bar"></span>
         <span class="icon-bar"></span>
@@ -268,12 +269,31 @@ Google Cloud Storage buckets.</h3>
 <li><a href="#before-you-start" id="toc-before-you-start">Before You
 Start</a></li>
 <li><a href="#create-a-public-bucket"
-id="toc-create-a-public-bucket">Create a Public Bucket</a></li>
+id="toc-create-a-public-bucket">Create a Public Bucket</a>
+<ul>
+<li><a href="#grant-public-access" id="toc-grant-public-access">Grant
+Public Access</a></li>
 <li><a href="#setup-a-cors-configuration"
 id="toc-setup-a-cors-configuration">Setup a CORS configuration</a></li>
+</ul></li>
+<li><a href="#setup-a-private-bucket"
+id="toc-setup-a-private-bucket">Setup a Private Bucket</a>
+<ul>
 <li><a href="#setup-access-for-a-private-bucket"
 id="toc-setup-access-for-a-private-bucket">Setup Access for a Private
 Bucket</a></li>
+<li><a href="#configure-hmac-keys-for-a-private-bucket"
+id="toc-configure-hmac-keys-for-a-private-bucket">Configure HMAC Keys
+for a Private Bucket</a></li>
+<li><a href="#grant-access-to-the-bucket"
+id="toc-grant-access-to-the-bucket">Grant Access to the Bucket</a></li>
+<li><a href="#setup-a-cors-configuration-1"
+id="toc-setup-a-cors-configuration-1">Setup a CORS
+Configuration</a></li>
+<li><a href="#connect-to-the-private-bucket-from-geolibre"
+id="toc-connect-to-the-private-bucket-from-geolibre">Connect to the
+Private Bucket from GeoLibre</a></li>
+</ul></li>
 </ul>
 </div>
 
@@ -308,11 +328,11 @@ target="_blank">Google Cloud Console</a>. Open the menu from the
 left-hand panel and go to the <strong>Cloud Storage →
 Overview</strong>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/bucket1.png" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/bucket1.png" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="2" style="list-style-type: decimal">
 <li>Click the <em>+ Create bucket</em> button.</li>
 </ol>
-<p><img src="images/google_cloud_storage/bucket2.png" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/bucket2.png" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="3" style="list-style-type: decimal">
 <li>Enter a bucket name. The bucket name has to be globally-unique as
 you can refer to your bucket with just it’s name like
@@ -320,33 +340,83 @@ you can refer to your bucket with just it’s name like
 or an account name. Once you find a unique name for your bucket, click
 <em>Continue</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/bucket3.png" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/bucket3.png" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <ol start="4" style="list-style-type: decimal">
 <li>Next, choose a region for your data. The data will be stored in a
 data center in the chosen region. You should choose a region closest to
 the users who will access the data. Click <em>Continue</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/bucket4.png" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/bucket4.png" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <ol start="5" style="list-style-type: decimal">
 <li>Next, you need to decide the storage class. For data that will be
 accessed in your web applications and GIS viewers, the *Standard**
 storage class is a good choice. Click <em>Continue</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/bucket5.png" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/bucket5.png" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <ol start="6" style="list-style-type: decimal">
 <li>If you are create a bucket for public access (i.e. hosting data for
 a website), uncheck the <em>Enforce public access prevention on this
 bucket</em> option. You can review the defaults for <em>Choose how to
 protect object data</em> and Click <em>Create</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/bucket6.png" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/bucket6.png" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <ol start="7" style="list-style-type: decimal">
 <li>Your bucket is now created.</li>
 </ol>
-<p><img src="images/google_cloud_storage/bucket7.png" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/bucket7.png" alt="" width="75%" style="display: block; margin: auto;" /></p>
+<div id="grant-public-access" class="section level3">
+<h3>Grant Public Access</h3>
+<p>Unchecking <em>Enforce public access prevention</em> allows the
+bucket to be made public, but the data is not public yet. We will now
+make all files in the bucket readable by anyone on the internet by
+giving the <strong>Storage Object Viewer</strong> role to
+<code>allUsers</code> - a special identifier that represents everyone on
+the internet. You can learn more in the <a
+href="https://docs.cloud.google.com/storage/docs/access-control/making-data-public"
+target="_blank">Making data public</a> documentation.</p>
+<ol style="list-style-type: decimal">
+<li>Click your bucket name and select the <em>Permissions</em> tab. The
+<em>Public access</em> panel shows that the bucket is <em>Not
+public</em>. Under <em>Permissions</em>, click <em>Grant
+access</em>.</li>
+</ol>
+<p><img src="images/google_cloud_storage/public1.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
+<ol start="2" style="list-style-type: decimal">
+<li>In the <em>Grant access</em> dialog, enter <strong>allUsers</strong>
+in the <em>New principals</em> field. You will see a warning that adding
+<em>allUsers</em> makes this resource public and accessible to anyone on
+the internet.</li>
+</ol>
+<p><img src="images/google_cloud_storage/public2.jpg" alt="" width="50%" style="display: block; margin: auto;" /></p>
+<ol start="3" style="list-style-type: decimal">
+<li>Under <em>Assign roles</em>, click <em>Select a role</em>. Select
+<strong>Cloud Storage</strong> from the list on the left and choose
+<strong>Storage Object Viewer</strong>. This role allows anyone to view
+and list the files in the bucket, but not modify or delete them. You can
+learn more about other roles in the <a
+href="https://docs.cloud.google.com/storage/docs/access-control/iam-roles"
+target="_blank">IAM roles for Cloud Storage</a> documentation.</li>
+</ol>
+<p><img src="images/google_cloud_storage/public3.jpg" alt="" width="50%" style="display: block; margin: auto;" /></p>
+<ol start="4" style="list-style-type: decimal">
+<li>Verify that <em>New principals</em> is <strong>allUsers</strong> and
+<em>Role</em> is <strong>Storage Object Viewer</strong>. Click
+<em>Save</em>.</li>
+</ol>
+<p><img src="images/google_cloud_storage/public4.jpg" alt="" width="50%" style="display: block; margin: auto;" /></p>
+<ol start="5" style="list-style-type: decimal">
+<li>A confirmation dialog <em>Are you sure you want to make this
+resource public?</em> will appear. Click <em>Allow Public Access</em>.
+All files in your bucket are now publicly readable.</li>
+</ol>
+<p><img src="images/google_cloud_storage/public5.jpg" alt="" width="50%" style="display: block; margin: auto;" /></p>
+<blockquote>
+<p>Warning: Anyone on the internet can read and download the files in a
+public bucket. Only upload data that you intend to share publicly.</p>
+</blockquote>
 </div>
-<div id="setup-a-cors-configuration" class="section level2">
-<h2>Setup a CORS configuration</h2>
+<div id="setup-a-cors-configuration" class="section level3">
+<h3>Setup a CORS configuration</h3>
 <p>Cross-Origin Resource Sharing (CORS) is a browser security mechanism
 that allows servers to allow or block reading of data from a different
 domain. If you plan to access the data from your cloud storage bucket
@@ -358,13 +428,13 @@ the same-origin policy.</p>
 Locate the <em>Cross-origin resource sharing</em> option and click
 <em>Edit</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/cors1.png" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/cors1.png" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="2" style="list-style-type: decimal">
 <li>In the <em>Edit Cross-Origin Resource Sharing configuration</em>
 dialog, check the <em>Allow cross-origin resource sharing</em> box and
 click <em>Add a configuration</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/cors2.png" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/cors2.png" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <ol start="3" style="list-style-type: decimal">
 <li>Enter <strong><code>*</code></strong> as the <em>List of allowed
 origins</em> and check the <strong>Head</strong> and
@@ -375,15 +445,25 @@ allows readers to fetch metadata (used by cloud-native files) and
 <em>Get</em> method allows fetching the data from the file. Click
 <em>Save</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/cors3.png" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/cors3.png" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <ol start="4" style="list-style-type: decimal">
 <li>The CORS configuration is now complete. You can now upload data to
 your bucket which can be read by any app or website.</li>
 </ol>
-<p><img src="images/google_cloud_storage/cors4.png" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/cors4.png" alt="" width="75%" style="display: block; margin: auto;" /></p>
 </div>
-<div id="setup-access-for-a-private-bucket" class="section level2">
-<h2>Setup Access for a Private Bucket</h2>
+</div>
+<div id="setup-a-private-bucket" class="section level2">
+<h2>Setup a Private Bucket</h2>
+<p>A private bucket can only be accessed by authorized users and
+applications. To create a private bucket, follow the same steps as in <a
+href="#create-a-public-bucket">Create a Public Bucket</a>, but keep the
+<em>Enforce public access prevention on this bucket</em> option checked
+in step 6. This ensures that the data in this bucket can never be made
+public, even by mistake. Once the bucket is created, follow the steps
+below to setup private access and CORS configuration.</p>
+<div id="setup-access-for-a-private-bucket" class="section level3">
+<h3>Setup Access for a Private Bucket</h3>
 <p>You may also create private buckets which can only be accessed by
 authorized users and applications. To access data from private buckets,
 you will need to supply the credentials with your request. For Google
@@ -409,6 +489,7 @@ target="_blank">XML API</a> which is supported by many applications. We
 will specifically focus on the web application <a
 href="https://web.geolibre.app/" target="_blank">GeoLibre</a> which is
 used in many of our courses.</p>
+</div>
 <div id="configure-hmac-keys-for-a-private-bucket"
 class="section level3">
 <h3>Configure HMAC Keys for a Private Bucket</h3>
@@ -424,7 +505,7 @@ the previous section.</p>
 <li>In the Google Cloud Console, go to <strong>Cloud Storage →
 Settings</strong> and select the <em>Interoperability</em> tab.</li>
 </ol>
-<p><img src="images/google_cloud_storage/hmac1.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/hmac1.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="2" style="list-style-type: decimal">
 <li>The <em>Request endpoint</em> section shows the <em>Storage URI</em>
 <code>https://storage.googleapis.com</code>. This is the endpoint that
@@ -435,7 +516,7 @@ is a special account used by applications instead of a person. It is
 recommended over using your own user account because you can limit its
 access to just the buckets it needs.</li>
 </ol>
-<p><img src="images/google_cloud_storage/hmac2.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/hmac2.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="3" style="list-style-type: decimal">
 <li>In the <em>Create service account</em> panel, enter <strong>GeoLibre
 HMAC Access</strong> as the <em>Service account name</em>. The
@@ -447,14 +528,14 @@ description</em>. Click <em>Create and close</em>. We skip the
 <em>Permissions</em> step here, because we will grant access on the
 bucket itself instead of the whole project.</li>
 </ol>
-<p><img src="images/google_cloud_storage/hmac3.jpg" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/hmac3.jpg" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <ol start="4" style="list-style-type: decimal">
 <li>A <em>New service account HMAC key</em> dialog will show the
 <em>Access key</em> and the <em>Secret</em>. Copy both and store them in
 a safe place. As the warning says, the secret cannot be recovered once
 you close this dialog. Click <em>Close</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/hmac4.jpg" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/hmac4.jpg" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <blockquote>
 <p>Warning: Anyone with the access key and secret can read your private
 data. Treat them like a password and never share them in code, notebooks
@@ -471,18 +552,18 @@ now give it read-only access to our private bucket.</p>
 <li>Go to <strong>Cloud Storage → Buckets</strong> and click the name of
 your private bucket.</li>
 </ol>
-<p><img src="images/google_cloud_storage/access1.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/access1.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="2" style="list-style-type: decimal">
 <li>In the <em>Bucket details</em> page, select the <em>Permissions</em>
 tab.</li>
 </ol>
-<p><img src="images/google_cloud_storage/access2.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/access2.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="3" style="list-style-type: decimal">
 <li>The <em>Public access</em> panel confirms that the bucket is <em>Not
 public</em>. Under <em>Permissions</em>, click <em>Grant
 access</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/access3.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/access3.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="4" style="list-style-type: decimal">
 <li>In the <em>Grant access</em> dialog, paste the service account email
 address in the <em>New principals</em> field. Under <em>Assign
@@ -494,13 +575,13 @@ href="https://docs.cloud.google.com/storage/docs/access-control/iam-roles"
 target="_blank">IAM roles for Cloud Storage</a> documentation. Click
 <em>Save</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/access4.jpg" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/access4.jpg" alt="" width="50%" style="display: block; margin: auto;" /></p>
 <blockquote>
 <p>Note: Permission changes can take a minute or two to apply.</p>
 </blockquote>
 </div>
-<div id="update-the-cors-configuration" class="section level3">
-<h3>Update the CORS Configuration</h3>
+<div id="setup-a-cors-configuration-1" class="section level3">
+<h3>Setup a CORS Configuration</h3>
 <p>Requests to a private bucket carry extra headers to prove who is
 making the request. The CORS configuration must allow these headers,
 otherwise the browser will block the requests.</p>
@@ -509,7 +590,7 @@ otherwise the browser will block the requests.</p>
 <em>Cross-origin resource sharing</em> and click the <em>Edit</em>
 (pencil) button next to it.</li>
 </ol>
-<p><img src="images/google_cloud_storage/private_cors1.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/private_cors1.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="2" style="list-style-type: decimal">
 <li>In the <em>Edit Cross-Origin Resource Sharing configuration</em>
 dialog, expand the existing configuration. Keep
@@ -527,7 +608,7 @@ target="_blank">CORS configuration</a> documentation. Click
 <em>Done</em> and then <em>Save</em>.</li>
 </ol>
 <pre><code>&quot;Content-Range&quot;,&quot;Content-Length&quot;,&quot;ETag&quot;,&quot;Range&quot;,&quot;Authorization&quot;,&quot;x-amz-date&quot;,&quot;x-amz-content-sha256&quot;,&quot;x-amz-security-token&quot;</code></pre>
-<p><img src="images/google_cloud_storage/private_cors2.jpg" width="50%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/private_cors2.jpg" alt="" width="50%" style="display: block; margin: auto;" /></p>
 </div>
 <div id="connect-to-the-private-bucket-from-geolibre"
 class="section level3">
@@ -536,7 +617,7 @@ class="section level3">
 <li>Open GeoLibre and go to <strong>Settings → Cloud
 storage</strong>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/geolibre1.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/geolibre1.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="2" style="list-style-type: decimal">
 <li>In the <em>Settings</em> dialog, click <em>+ Add connection</em> to
 create a new S3 connection. Enter <strong>GCS Private Bucket</strong> as
@@ -547,7 +628,7 @@ token</em>, <em>Role to assume</em> and <em>External ID</em> empty.
 These credentials are stored only in your browser and are never saved in
 GeoLibre projects.</li>
 </ol>
-<p><img src="images/google_cloud_storage/geolibre2.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/geolibre2.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="3" style="list-style-type: decimal">
 <li>Scroll down and enter your bucket name in <em>Buckets</em>. GeoLibre
 will use this connection only for the buckets listed here. Leave
@@ -558,12 +639,12 @@ will use this connection only for the buckets listed here. Leave
 …</em> message once the connection works. Click <em>Save
 settings</em>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/geolibre3.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/geolibre3.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="4" style="list-style-type: decimal">
 <li>We can now browse the bucket. Go to <strong>Plugins → Web services →
 S3 browser</strong>.</li>
 </ol>
-<p><img src="images/google_cloud_storage/geolibre4.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/geolibre4.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="5" style="list-style-type: decimal">
 <li>In the <em>S3 browser</em> panel, select the <strong>GCS Private
 Bucket</strong> connection. Enter the bucket path as
@@ -572,12 +653,12 @@ Bucket</strong> connection. Enter the bucket path as
 not a <code>gs://</code> path. The contents of the bucket will be
 listed. Click <em>Add</em> next to the file you want to load.</li>
 </ol>
-<p><img src="images/google_cloud_storage/geolibre5.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/geolibre5.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <ol start="6" style="list-style-type: decimal">
 <li>The file will be added as a new layer and displayed on the map.
 GeoLibre streams the data directly from your private bucket.</li>
 </ol>
-<p><img src="images/google_cloud_storage/geolibre6.jpg" width="75%" style="display: block; margin: auto;" /></p>
+<p><img src="images/google_cloud_storage/geolibre6.jpg" alt="" width="75%" style="display: block; margin: auto;" /></p>
 <hr />
 </div>
 </div>
