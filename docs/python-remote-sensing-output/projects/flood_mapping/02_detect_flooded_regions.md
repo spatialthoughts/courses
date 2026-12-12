@@ -128,7 +128,7 @@ after.sel(**subset).plot.imshow(
     ax=ax, cmap='gray', vmin=-25, vmax=-5, add_colorbar=False)
 flooded_subset = flooded.sel(**subset)
 flooded_subset.where(flooded_subset).plot.imshow(
-    ax=ax, cmap=ListedColormap(['orange']), add_colorbar=False)
+    ax=ax, cmap=ListedColormap(['blue']), add_colorbar=False)
 
 ax.set_axis_off()
 ax.set_aspect('equal')
@@ -296,10 +296,10 @@ after.sel(**subset).plot.imshow(
 removed.where(removed).plot.imshow(
     ax=ax, cmap=ListedColormap(['red']), add_colorbar=False)
 final.where(final).plot.imshow(
-    ax=ax, cmap=ListedColormap(['orange']), add_colorbar=False)
+    ax=ax, cmap=ListedColormap(['blue']), add_colorbar=False)
 
 legend_items = [
-    Patch(color='orange', label='Flooded'),
+    Patch(color='blue', label='Flooded'),
     Patch(color='red', label='Removed by masks'),
 ]
 ax.legend(handles=legend_items, loc='lower right')
@@ -317,11 +317,43 @@ plt.show()
 
 ### Save the Flooded Area
 
-Save the flooded area as a Cloud-Optimized GeoTIFF. Pixels with value 1 are flooded, 0 are not flooded and the pixels outside the district are NoData.
+Save the flooded area as a paletted Cloud-Optimized GeoTIFF. We convert the result to an image where the flooded pixels have the value 1 and all other pixels have the value 0. We set 0 as the NoData value, so only the flooded pixels are displayed in GIS software.
+
+
+```python
+flooded_mask = (flooded_sieved == 1).astype('uint8')
+flooded_mask = flooded_mask.rio.write_nodata(0)
+```
+
+Define a function to save a single-band `uint8` image as a COG with a color table. We first save the image as a regular GeoTIFF, then copy it to a COG and attach the color table using [`write_colormap()`](https://rasterio.readthedocs.io/en/stable/topics/color.html#writing-colormaps).
+
+
+```python
+def write_cog_with_colormap(data_array, output_path, color_table):
+    # Write to a temp file, add color table, then convert to COG
+    tmp_path = output_path + '.tmp.tif'
+    data_array.rio.to_raster(tmp_path)
+
+    with rasterio.open(tmp_path) as src:
+        profile = src.profile.copy()
+        profile['driver'] = 'COG'
+        data = src.read(1)
+        with rasterio.open(output_path, 'w', **profile) as dst:
+            dst.write(data, 1)
+            dst.write_colormap(1, color_table)
+
+    os.remove(tmp_path)
+```
+
+Save the flooded area colored blue.
 
 
 ```python
 flooded_path = os.path.join(output_folder, 'flooded.tif')
-flooded_sieved.rio.write_nodata(np.nan).rio.to_raster(flooded_path, driver='COG')
+
+# Define the color table: 0 for transparent, 1 for blue (RGBA)
+color_table = {0: (0, 0, 0, 0), 1: (0, 0, 255, 255)}
+
+write_cog_with_colormap(flooded_mask, flooded_path, color_table)
 print(f'Saved {flooded_path}')
 ```
