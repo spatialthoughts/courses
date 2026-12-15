@@ -53,7 +53,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 ```python
 %%capture
 if environment in ['colab', 'colab_enterprise']:
-  !pip install lonboard
+  !pip install lonboard "duckdb>=2.0.1"
 ```
 
 Import all required libraries.
@@ -87,12 +87,11 @@ The source is a single large GeoParquet file containing global Admin2 boundaries
 parquet_url = 'https://data.fieldmaps.io/edge-matched/open/intl/adm2_polygons.parquet'
 ```
 
-Query all Admin2 districts within the state of Karnataka, India. `adm0_src` is the [3-digit ISO code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3) for the country.
+Query all Admin2 districts within a country. `adm0_src` is the [3-digit ISO code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3) for the country.
 
 
 ```python
 country = 'IND'
-adm1_name = 'Karnātaka'
 
 query = f'''
 SELECT adm1_name, adm1_id, adm2_name, adm2_id, ST_AsWKB(geometry) AS geometry
@@ -117,25 +116,25 @@ admin2_gdf = gpd.GeoDataFrame(
 admin2_gdf
 ```
 
-Visualize all the districts of Karnataka to see the exact `adm2_name` spelling for the district you want to pick.
+Visualize all the admin2 regions and to select a region of your choice. Click on any polygon to see all the attributes. Copy the `adm2_id` for the next step.
 
 
 ```python
 viz(admin2_gdf)
 ```
 
-Set the name of the district you want to use as your target boundary.
+Set the `adm2_id` of the district you want to use as your target boundary.
 
 
 ```python
-selected = 'Mysore'
+selected = 'IND-20230119-16-23'
 ```
 
 Filter the GeoDataFrame to the selected district.
 
 
 ```python
-target_gdf = admin2_gdf[admin2_gdf['adm2_name'] == selected].reset_index(drop=True)
+target_gdf = admin2_gdf[admin2_gdf['adm2_id'] == selected].reset_index(drop=True)
 target_gdf
 ```
 
@@ -146,7 +145,7 @@ Visualize the selected district boundary.
 viz(target_gdf)
 ```
 
-Extract the bounding box and geometry of the selected district. We will use these to query field boundaries in the next section.
+Extract the bounding box and geometry of the selected region. We will use these to query field boundaries in the next section.
 
 
 ```python
@@ -216,17 +215,6 @@ fields_gdf = gpd.GeoDataFrame(
 fields_gdf
 ```
 
-Visualize the queried fields. The query above matches on a bounding-box overlap, so some fields outside the actual district shape are also included.
-
-
-```python
-viz(fields_gdf)
-```
-
-### Filter and Sample Fields
-
-We refine the bounding-box query results to the exact district shape, remove fields below a minimum size, and randomly sample a subset for our analysis.
-
 Clip the fields to the exact district boundary using [`gpd.clip()`](https://geopandas.org/en/stable/docs/reference/api/geopandas.clip.html).
 
 
@@ -240,6 +228,10 @@ Visualize all fields after clipping.
 ```python
 viz(fields_clipped)
 ```
+
+### Filter and Sample Fields
+
+We refine the results by remove fields below a minimum size and randomly sample a subset for our analysis.
 
 Compute each field's area in hectares. We reproject to the local UTM zone first so the area is calculated in meters rather than degrees.
 

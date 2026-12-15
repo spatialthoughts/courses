@@ -260,7 +260,7 @@ task = ee.batch.Export.table.toDrive(
     collection=ndvi_wide,
     description='NDVI_Time_Series_Export',
     folder='earthengine',
-    fileNamePrefix='ndvi_timeseries',
+    fileNamePrefix='field_boundaries_ndvi_timeseries',
     fileFormat='CSV',
     selectors=selectors)
 task.start()

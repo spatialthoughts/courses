@@ -358,7 +358,7 @@ Save the merged NDVI time series to the output folder, which points to Google Dr
 
 
 ```python
-output_filename = 'ndvi_timeseries.csv'
+output_filename = 'field_boundaries_ndvi_timeseries.csv'
 output_path = os.path.join(output_folder, output_filename)
 ndvi_wide.to_csv(output_path, index=False)
 print(f'Saved to {output_path}')

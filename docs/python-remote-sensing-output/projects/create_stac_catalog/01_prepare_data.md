@@ -60,7 +60,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 ```python
 %%capture
 if environment in ['colab', 'colab_enterprise']:
-  !pip install xee rioxarray dask['distributed'] lonboard
+  !pip install xee rioxarray dask['distributed'] lonboard "duckdb>=2.0.1"
 ```
 
 Import all required libraries.

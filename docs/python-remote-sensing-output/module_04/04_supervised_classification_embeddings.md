@@ -53,7 +53,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 ```python
 if environment in ['colab', 'colab_enterprise']:
     !pip install rioxarray scikit-learn aef-loader dask[distributed]
-    # Due to version conflict, you maybe prompted to
+    # Due to version conflict, you may be prompted to
     # restart the runtime after the installation
     # After restarting proceed to run all the cells from the top again
 ```

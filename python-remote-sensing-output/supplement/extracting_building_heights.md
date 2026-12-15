@@ -50,7 +50,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 ```python
 %%capture
 if environment in ['colab', 'colab_enterprise']:
-  !pip install lonboard
+  !pip install lonboard "duckdb>=2.0.1"
 ```
 
 Import packages.

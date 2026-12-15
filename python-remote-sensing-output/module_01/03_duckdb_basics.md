@@ -31,7 +31,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 ```python
 %%capture
 if environment in ['colab', 'colab_enterprise']:
-  !pip install lonboard
+  !pip install lonboard "duckdb>=2.0.1"
 ```
 
 Import packages.
@@ -73,7 +73,7 @@ DuckDB supports standard SQL syntax for querying. Let's check some basic informa
 query = f'''
 SELECT COUNT(*) FROM read_parquet('{parquet_url}')
 '''
-result = con.sql(query).fetchone()
+result = con.sql(query).fetchall()[0]
 print('Total Features', result)
 ```
 
@@ -211,7 +211,7 @@ region = 'IN-KA'
 # We find the latest release at https://stac.overturemaps.org/
 OVERTURE_RELEASE = con.sql('''
     SELECT latest FROM read_json('https://stac.overturemaps.org/catalog.json')
-''').fetchone()[0]
+''').fetchall()[0][0]
 OVERTURE_RELEASE
 ```
 

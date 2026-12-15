@@ -12,7 +12,7 @@ The following blocks of code will install the required packages and download the
 %%capture
 if 'google.colab' in str(get_ipython()):
     !pip install pystac-client odc-stac rioxarray dask['distributed'] \
-     jupyter-server-proxy
+     jupyter-server-proxy "duckdb>=2.0.1"
 ```
 
 

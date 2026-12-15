@@ -47,10 +47,12 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 
 
 ```python
-%%capture
 if environment in ['colab', 'colab_enterprise']:
   !pip install pystac-client odc-stac rioxarray dask['distributed'] botocore \
       jupyter-server-proxy pyngrok
+  # Due to version conflict, you may be prompted to
+  # restart the runtime after the installation
+  # After restarting proceed to run all the cells from the top again
 ```
 
 Import all required libraries. Make sure to import everything at the beginning as certain XArray extensions are activated on import and register certain accessors, like `.rio` and `.odc` for XArray objects.

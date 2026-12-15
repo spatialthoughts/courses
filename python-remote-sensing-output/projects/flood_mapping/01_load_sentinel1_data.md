@@ -56,7 +56,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 %%capture
 if environment in ['colab', 'colab_enterprise']:
   !pip install pystac-client odc-stac planetary-computer rioxarray \
-      dask['distributed'] lonboard jupyter-server-proxy
+      dask['distributed'] lonboard jupyter-server-proxy "duckdb>=2.0.1"
 ```
 
 Import all required libraries.
