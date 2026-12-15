@@ -231,7 +231,7 @@ viz(fields_clipped)
 
 ### Filter and Sample Fields
 
-We refine the results by remove fields below a minimum size and randomly sample a subset for our analysis.
+We refine the results by removing fields below a minimum size and randomly sample a subset for our analysis.
 
 Compute each field's area in hectares. We reproject to the local UTM zone first so the area is calculated in meters rather than degrees.
 

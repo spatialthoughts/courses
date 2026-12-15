@@ -77,12 +77,25 @@ from rioxarray.merge import merge_arrays
 
 ### Load the Mosaics
 
-Load the filtered *before* and *after* mosaics created in the previous notebook. The pixel values are backscatter in decibels (dB). Setting `chunks=True` loads them lazily as Dask arrays, so the data is read only when needed. We use [`squeeze()`](https://docs.xarray.dev/en/stable/generated/xarray.DataArray.squeeze.html) to remove the `band` dimension, as each file has a single band.
+Load the filtered *before* and *after* mosaics created in the previous notebook. If the files are not found locally, we use the default files hosted in cloud storage. The pixel values are backscatter in decibels (dB). Setting `chunks=True` loads them lazily as Dask arrays, so the data is read only when needed. We use [`squeeze()`](https://docs.xarray.dev/en/stable/generated/xarray.DataArray.squeeze.html) to remove the `band` dimension, as each file has a single band.
 
 
 ```python
 before_path = os.path.join(output_folder, 'before.tif')
+if not os.path.exists(before_path):
+    print(f'Before mosaic not found at {before_path}.',
+          'Using default mosaic.')
+    before_path = (
+        'https://storage.googleapis.com/spatialthoughts-public-data'
+        '/python-remote-sensing/before.tif')
+
 after_path = os.path.join(output_folder, 'after.tif')
+if not os.path.exists(after_path):
+    print(f'After mosaic not found at {after_path}.',
+          'Using default mosaic.')
+    after_path = (
+        'https://storage.googleapis.com/spatialthoughts-public-data'
+        '/python-remote-sensing/after.tif')
 
 before = rxr.open_rasterio(before_path, masked=True, chunks=True).squeeze(drop=True)
 after = rxr.open_rasterio(after_path, masked=True, chunks=True).squeeze(drop=True)

@@ -71,6 +71,9 @@ if [ "$UPDATE_RELEASE" = true ]; then
         "1_LlMfxZ54QESEb0iKpclYWLqruzGXVW_d3w9q5epenA"
         "1rC3wh7hqZzWRmb5AP7hlteCJf3KbS5fL7csndGE7bNo"
         "1AHlQq75wm3G5H-KRDhnaAdjtfmVW1Gbm3tBQLCBx2Uk"
+        "1kdT86-8108MwHW34D5QqI-Id4Bn2pPmceDkvDjOcuTM"
+        "1MAd_iGp3uaPvB28DwRLBBnSDdF2bV9PTZzF4T0ohXfo"
+        "1TUnM4Dr4vSktY4g12KyHTE8GEEzGKrCK_lKd9lplkpg"
     )
     SLIDE_NAMES=(
         "Cloud_Native_Remote_Sensing_with_Python_Introduction_and_Course_Overview.pdf"
@@ -78,6 +81,9 @@ if [ "$UPDATE_RELEASE" = true ]; then
         "Cloud_Native_Remote_Sensing_with_Python_Remote_Sensing_Fundamentals.pdf"
         "Cloud_Native_Remote_Sensing_with_Python_Computation_and_Data_Processing.pdf"
         "Cloud_Native_Remote_Sensing_with_Python_Machine_Learning_and_AI.pdf"
+        "Cloud_Native_Remote_Sensing_with_Python_Project_Extracting_NDVI_Time_Series.pdf"
+        "Cloud_Native_Remote_Sensing_with_Python_Project_Creating_a_STAC_Catalog.pdf"
+        "Cloud_Native_Remote_Sensing_with_Python_Project_Flood_Mapping.pdf"
     )
 
     FILES=()

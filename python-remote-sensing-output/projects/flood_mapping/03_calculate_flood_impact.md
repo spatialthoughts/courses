@@ -69,11 +69,18 @@ from rasterio.enums import Resampling
 
 ### Load the Flooded Area
 
-Load the flooded area created in the previous notebook. The flooded pixels have the value 1 and all other pixels have the value 0. We use [`squeeze()`](https://docs.xarray.dev/en/stable/generated/xarray.DataArray.squeeze.html) to remove the `band` dimension, as the file has a single band.
+Load the flooded area created in the previous notebook. If the file is not found locally, we use the default file hosted in cloud storage. The flooded pixels have the value 1 and all other pixels have the value 0. We use [`squeeze()`](https://docs.xarray.dev/en/stable/generated/xarray.DataArray.squeeze.html) to remove the `band` dimension, as the file has a single band.
 
 
 ```python
 flooded_path = os.path.join(output_folder, 'flooded.tif')
+if not os.path.exists(flooded_path):
+    print(f'Flooded area file not found at {flooded_path}.',
+          'Using default flooded area.')
+    flooded_path = (
+        'https://storage.googleapis.com/spatialthoughts-public-data'
+        '/python-remote-sensing/flooded.tif')
+
 flooded = rxr.open_rasterio(flooded_path, chunks=True).squeeze(drop=True)
 flooded
 ```
@@ -134,6 +141,13 @@ The GLAD image covers the full bounding box of the district. Load the *before* m
 cropland = (glad >= 244) & (glad <= 249)
 
 before_path = os.path.join(output_folder, 'before.tif')
+if not os.path.exists(before_path):
+    print(f'Before mosaic not found at {before_path}.',
+          'Using default mosaic.')
+    before_path = (
+        'https://storage.googleapis.com/spatialthoughts-public-data'
+        '/python-remote-sensing/before.tif')
+
 before = rxr.open_rasterio(before_path, masked=True, chunks=True).squeeze(drop=True)
 cropland = cropland & before.notnull()
 ```
