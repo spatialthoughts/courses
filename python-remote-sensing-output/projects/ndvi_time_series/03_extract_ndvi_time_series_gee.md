@@ -33,7 +33,7 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing'
+    drive_data_folder = 'python-remote-sensing/ndvi_time_series'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
@@ -42,9 +42,9 @@ else:
     output_folder = 'data'
 
 if not os.path.exists(data_folder):
-    os.mkdir(data_folder)
+    os.makedirs(data_folder)
 if not os.path.exists(output_folder):
-    os.mkdir(output_folder)
+    os.makedirs(output_folder)
 
 print(f'Environment: {environment}')
 print(f'Data folder: {data_folder}')
@@ -82,13 +82,15 @@ Load the field boundaries saved by the first notebook. We don't need the grid fr
 
 
 ```python
-fields_filepath = os.path.join(data_folder, 'field_boundaries.gpkg')
+ftw_edition = 1
+
+fields_filepath = os.path.join(data_folder, f'field_boundaries_v{ftw_edition}.gpkg')
 if not os.path.exists(fields_filepath):
     print(f'Field boundaries file not found at {fields_filepath}.',
           'Using default field boundaries.')
     fields_filepath = (
         'https://storage.googleapis.com/spatialthoughts-public-data'
-        '/python-remote-sensing/field_boundaries.gpkg')
+        '/python-remote-sensing/field_boundaries_v1.gpkg')
 
 fields_gdf = gpd.read_file(fields_filepath)
 print(f'{len(fields_gdf)} fields')

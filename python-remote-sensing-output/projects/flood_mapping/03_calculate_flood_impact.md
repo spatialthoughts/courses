@@ -22,7 +22,7 @@ else:
     environment = 'local'
 
 # Set to True to use Google Drive for data storage in Colab
-use_google_drive = True
+use_google_drive = False
 
 # Google Drive is available only in 'colab' environment
 if environment == 'colab' and use_google_drive:
@@ -105,6 +105,9 @@ flooded_area_ha = flooded_pixels * pixel_area_m2 / 10000
 print(f'Total inundated area: {flooded_area_ha:,.0f} hectares')
 ```
 
+    Total inundated area: 3,254 hectares
+
+
 ### Load the Cropland
 
 We use the [UMD GLAD Global Land Cover and Land Use (GLCLUC)](https://glad.umd.edu/dataset/GLCLUC2020) dataset to find the cropland. The dataset is available for every 5 years from 2000 to 2020. There is no map for 2018, so we use the closest year - 2020. The data is available as a single global Cloud-Optimized GeoTIFF on the [OpenLandMap STAC Catalog](https://stac.openlandmap.org/).
@@ -165,6 +168,9 @@ flooded_cropland_area_ha = flooded_cropland_pixels * pixel_area_m2 / 10000
 print(f'Affected cropland area: {flooded_cropland_area_ha:,.0f} hectares')
 ```
 
+    Affected cropland area: 230 hectares
+
+
 Calculate the share of the inundated area that was cropland.
 
 
@@ -172,6 +178,9 @@ Calculate the share of the inundated area that was cropland.
 cropland_share = flooded_cropland_area_ha / flooded_area_ha * 100
 print(f'{cropland_share:.1f}% of the inundated area was cropland')
 ```
+
+    7.1% of the inundated area was cropland
+
 
 ### Visualize the Affected Cropland
 
@@ -205,3 +214,9 @@ ax.set_aspect('equal')
 ax.set_title('Cropland Affected by the 2018 Floods')
 plt.show()
 ```
+
+
+    
+![](python-remote-sensing-output/projects/flood_mapping/03_calculate_flood_impact_files/03_calculate_flood_impact_28_0.png)
+    
+

@@ -29,7 +29,7 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing'
+    drive_data_folder = 'python-remote-sensing/ndvi_time_series'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
@@ -38,9 +38,9 @@ else:
     output_folder = 'data'
 
 if not os.path.exists(data_folder):
-    os.mkdir(data_folder)
+    os.makedirs(data_folder)
 if not os.path.exists(output_folder):
-    os.mkdir(output_folder)
+    os.makedirs(output_folder)
 
 print(f'Environment: {environment}')
 print(f'Data folder: {data_folder}')

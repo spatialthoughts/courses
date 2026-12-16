@@ -1,6 +1,6 @@
 ### Overview
 
-We build a regular 10 km x 10 km grid over the field boundaries extracted in the previous notebook, and select only the grid cells that contain at least one field. This grid will be used in the following notebook to process each cell independently.
+We build a regular grid over the field boundaries extracted in the previous notebook, and select only the grid cells that contain at least one field. This grid will be used in the following notebook to process each cell independently.
 
 ### Overview of the Task
 
@@ -29,18 +29,18 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing'
+    drive_data_folder = 'python-remote-sensing/ndvi_time_series'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
 else:
-    data_folder = 'output'
-    output_folder = 'output'
+    data_folder = 'data'
+    output_folder = 'data'
 
 if not os.path.exists(data_folder):
-    os.mkdir(data_folder)
+    os.makedirs(data_folder)
 if not os.path.exists(output_folder):
-    os.mkdir(output_folder)
+    os.makedirs(output_folder)
 
 print(f'Environment: {environment}')
 print(f'Data folder: {data_folder}')
@@ -60,11 +60,20 @@ from shapely.geometry import box
 
 ### Load Field Boundaries
 
-Load the field boundaries saved by the previous notebook.
+Load the field boundaries saved by the previous notebook. Set `ftw_edition` to the same edition (**1** or **2**) that was used in the previous notebook. Falls back to a default 1st Edition file hosted in cloud storage if it isn't found locally.
 
 
 ```python
-fields_filepath = os.path.join(output_folder, 'field_boundaries.gpkg')
+ftw_edition = 1
+
+fields_filepath = os.path.join(data_folder, f'field_boundaries_v{ftw_edition}.gpkg')
+if not os.path.exists(fields_filepath):
+    print(f'Field boundaries file not found at {fields_filepath}.',
+          'Using default field boundaries.')
+    fields_filepath = (
+        'https://storage.googleapis.com/spatialthoughts-public-data'
+        '/python-remote-sensing/field_boundaries_v1.gpkg')
+
 fields_gdf = gpd.read_file(fields_filepath)
 fields_gdf
 ```
@@ -87,7 +96,7 @@ admin2_gdf
 
 ### Create a Grid
 
-We build a regular 10 km x 10 km grid covering the extent of the field boundaries.
+We build a regular grid covering the extent of the field boundaries.
 
 Reproject the field boundaries to the local UTM zone so we can define the grid size in meters.
 

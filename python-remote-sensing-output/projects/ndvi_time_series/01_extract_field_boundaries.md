@@ -4,7 +4,7 @@ We will build a sample dataset of real farm field boundaries for a district in K
 
 ### Overview of the Task
 
-We first select an Admin2 (district) boundary for Karnataka using the FieldMaps administrative boundaries GeoParquet file. We then query the [Global Fields of The World (FTW)](https://beta.source.coop/repositories/ftw/global-data/description/) dataset - a global field boundary dataset derived from Sentinel-2 imagery - for all fields within the district. Finally, we filter out small fields, take a random sample and save the result to Google Drive.
+We first select an Admin2 (district) boundary for Karnataka using the FieldMaps administrative boundaries GeoParquet file. We then query the [Global Fields of The World (FTW)](https://source.coop/ftw/global-data-2e) dataset - a global field boundary dataset derived from Sentinel-2 imagery - for all fields within the district. Finally, we filter out small fields, take a random sample and save the result to Google Drive.
 
 ### Setup
 
@@ -29,7 +29,7 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing/projects/ndvi_time_series'
+    drive_data_folder = 'python-remote-sensing/ndvi_time_series'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
@@ -38,9 +38,9 @@ else:
     output_folder = 'data'
 
 if not os.path.exists(data_folder):
-    os.mkdir(data_folder)
+    os.makedirs(data_folder)
 if not os.path.exists(output_folder):
-    os.mkdir(output_folder)
+    os.makedirs(output_folder)
 
 print(f'Environment: {environment}')
 print(f'Data folder: {data_folder}')
@@ -97,8 +97,7 @@ query = f'''
 SELECT adm1_name, adm1_id, adm2_name, adm2_id, ST_AsWKB(geometry) AS geometry
 FROM read_parquet('{parquet_url}')
 WHERE
-  adm0_src = '{country}' and
-  adm1_name = '{adm1_name}'
+  adm0_src = '{country}'
 '''
 
 admin2_df = con.sql(query).df()
@@ -156,51 +155,62 @@ district_geometry = target_gdf.geometry.union_all()
 
 ### Extract Field Boundaries
 
-Taylor Geospatial and the Microsoft AI for Good Lab have mapped field boundaries across the world using Sentinel-2 imagery, released as [Global Fields of The World (FTW)](https://beta.source.coop/repositories/ftw/global-data/description/) on Source Cooperative. We query this dataset directly from cloud storage using DuckDB, restricting the query to our selected district.
+Taylor Geospatial and the Microsoft AI for Good Lab have mapped field boundaries across the world using Sentinel-2 imagery, released as Global Fields of The World (FTW) on Source Cooperative. The dataset is available as a [1st Edition](https://source.coop/ftw/global-data) and a [2nd Edition](https://source.coop/ftw/global-data-2e). We query this dataset directly from cloud storage using DuckDB, restricting the query to our selected district.
 
-Source Cooperative datasets are hosted on Amazon S3. We create a separate DuckDB connection and configure S3 access.
+Source Cooperative datasets can be accessed anonymously using the S3 protocol. We configure DuckDB to use the Source Cooperative endpoint by creating a [secret](https://duckdb.org/docs/stable/core_extensions/httpfs/s3api).
 
 
 ```python
-coop_con = duckdb.connect()
-coop_con.execute("INSTALL spatial; LOAD spatial;")
-coop_con.execute("INSTALL httpfs; LOAD httpfs;")
-coop_con.execute("SET s3_endpoint='data.source.coop';")
-coop_con.execute("SET s3_url_style='path';")
-coop_con.execute("SET s3_region='us-east-1';")
-coop_con.execute("SET s3_access_key_id='';")
-coop_con.execute("SET s3_secret_access_key='';")
-coop_con.execute("SET s3_use_ssl=true;")
+con.install_extension('httpfs')
+con.load_extension('httpfs')
+con.execute('''
+CREATE OR REPLACE SECRET (
+    TYPE s3,
+    PROVIDER config,
+    ENDPOINT 'data.source.coop',
+    URL_STYLE 'path'
+)
+''')
 ```
 
-Path to the FTW field predictions, partitioned as Parquet files.
+Choose the edition and the year. Set `ftw_edition` to **1** or **2** to switch between the editions. The 1st Edition has all years in a single collection of files, so we filter it by label and time. The 2nd Edition has a separate folder for each year and does not need any filtering.
 
 
 ```python
-s3_path = 's3://ftw/global-data/predictions/vectors/alpha/results/*.parquet'
-```
-
-Query all fields (`label = 'field'`) whose bounding box overlaps our district's bounding box, for the most recent full year of predictions.
-
-
-```python
+ftw_edition = 1
 year = 2025
 
+if ftw_edition == 1:
+    s3_path = 's3://ftw/global-data/predictions/vectors/alpha/results/*.parquet'
+    columns = 'time, label, bbox'
+    edition_filter = f'''
+      AND label = 'field'
+      AND time >= '{year}-01-01'
+      AND time < '{year + 1}-01-01'
+'''
+elif ftw_edition == 2:
+    s3_path = f's3://ftw/global-data-2e/vector/{year}/zone=*/utm*.parquet'
+    columns = 'id, score, bbox'
+    edition_filter = ''
+```
+
+Query all fields whose bounding box overlaps our district's bounding box. The 2nd Edition also has a `score` column with the mean field probability predicted by the model (0-100) within each field.
+
+
+```python
 query = f'''
 SELECT
-    time, label, bbox,
+    {columns},
     ST_AsWKB(geometry) AS geometry
-FROM read_parquet('{s3_path}', hive_partitioning=1)
-WHERE label = 'field'
-  AND struct_extract(bbox, 'xmax') >= {xmin}
+FROM read_parquet('{s3_path}')
+WHERE struct_extract(bbox, 'xmax') >= {xmin}
   AND struct_extract(bbox, 'xmin') <= {xmax}
   AND struct_extract(bbox, 'ymax') >= {ymin}
   AND struct_extract(bbox, 'ymin') <= {ymax}
-  AND time >= '{year}-01-01'
-  AND time < '{year + 1}-01-01'
+  {edition_filter}
 '''
 
-result = coop_con.sql(query).df()
+result = con.sql(query).df()
 len(result)
 ```
 
@@ -227,6 +237,16 @@ Visualize all fields after clipping.
 
 ```python
 viz(fields_clipped)
+```
+
+Optionally save all the fields as a GeoPackage to the output folder. This file can be large, so the lines are commented. Uncomment and run to save them.
+
+
+```python
+# output_filename = f'fields_clipped_v{ftw_edition}.gpkg'
+# output_path = os.path.join(output_folder, output_filename)
+# fields_clipped.to_file(output_path)
+# print(f'Saved to {output_path}')
 ```
 
 ### Filter and Sample Fields
@@ -278,7 +298,7 @@ Visualize the final sample of fields.
 viz(fields_sample)
 ```
 
-The saved field boundaries have no stable identifier. Add one so we can track each field through the extraction below.
+Add a simple numeric identifier so we can track each field through the extraction below.
 
 
 ```python
@@ -288,7 +308,7 @@ fields_sample['field_id'] = fields_sample.index
 
 ### Save the Results
 
-We save the selected district boundary and the sampled field boundaries as a GeoPackage to the output folder.
+We save the selected district boundary and the sampled field boundaries as GeoPackages to the output folder.
 
 
 ```python
@@ -303,7 +323,7 @@ print(f'Saved to {output_path}')
 
 
 ```python
-output_filename = 'field_boundaries.gpkg'
+output_filename = f'field_boundaries_v{ftw_edition}.gpkg'
 output_path = os.path.join(output_folder, output_filename)
 fields_sample.to_file(output_path)
 print(f'Saved to {output_path}')
