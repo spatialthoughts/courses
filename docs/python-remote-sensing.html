@@ -7425,10 +7425,10 @@ time-series for each field.</p>
 </div>
 <div id="overview-of-the-task-2" class="section level3">
 <h3>Overview of the Task</h3>
-<p>We first select an Admin2 (district) boundary for Karnataka using the
-FieldMaps administrative boundaries GeoParquet file. We then query the
-<a href="https://source.coop/ftw/global-data-2e">Global Fields of The
-World (FTW)</a> dataset - a global field boundary dataset derived from
+<p>We first select an Admin2 boundary using the FieldMaps administrative
+boundaries GeoParquet file. We then query the <a
+href="https://source.coop/ftw/global-data-2e">Global Fields of The World
+(FTW)</a> dataset - a global field boundary dataset derived from
 Sentinel-2 imagery - for all fields within the district. Finally, we
 filter out small fields, take a random sample and save the result to
 Google Drive.</p>
@@ -7941,10 +7941,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb450-1"><a 
 <p>If we are on Google Colab, install the required packages. Local
 runtimes are expected to have the packages already installed.</p>
 <div class="sourceCode" id="cb451"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb451-1"><a href="#cb451-1" tabindex="-1"></a><span class="op">%%</span>capture</span>
-<span id="cb451-2"><a href="#cb451-2" tabindex="-1"></a><span class="cf">if</span> environment <span class="kw">in</span> [<span class="st">&#39;colab&#39;</span>, <span class="st">&#39;colab_enterprise&#39;</span>]:</span>
-<span id="cb451-3"><a href="#cb451-3" tabindex="-1"></a>  <span class="op">!</span>pip install pystac<span class="op">-</span>client odc<span class="op">-</span>stac rioxarray dask[<span class="st">&#39;distributed&#39;</span>] <span class="op">\</span></span>
-<span id="cb451-4"><a href="#cb451-4" tabindex="-1"></a>      xvec exactextract jupyter<span class="op">-</span>server<span class="op">-</span>proxy botocore</span></code></pre></div>
+class="sourceCode python"><code class="sourceCode python"><span id="cb451-1"><a href="#cb451-1" tabindex="-1"></a><span class="cf">if</span> environment <span class="kw">in</span> [<span class="st">&#39;colab&#39;</span>, <span class="st">&#39;colab_enterprise&#39;</span>]:</span>
+<span id="cb451-2"><a href="#cb451-2" tabindex="-1"></a>  <span class="op">!</span>pip install pystac<span class="op">-</span>client odc<span class="op">-</span>stac rioxarray dask[<span class="st">&#39;distributed&#39;</span>] <span class="op">\</span></span>
+<span id="cb451-3"><a href="#cb451-3" tabindex="-1"></a>      xvec exactextract jupyter<span class="op">-</span>server<span class="op">-</span>proxy botocore</span></code></pre></div>
 <p>Import all required libraries.</p>
 <div class="sourceCode" id="cb452"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb452-1"><a href="#cb452-1" tabindex="-1"></a><span class="im">import</span> exactextract</span>
@@ -8027,12 +8026,13 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb457-1"><a 
 <span id="cb457-10"><a href="#cb457-10" tabindex="-1"></a>    collections<span class="op">=</span>[<span class="st">&#39;sentinel-2-c1-l2a&#39;</span>],</span>
 <span id="cb457-11"><a href="#cb457-11" tabindex="-1"></a>    bbox<span class="op">=</span>bbox,</span>
 <span id="cb457-12"><a href="#cb457-12" tabindex="-1"></a>    datetime<span class="op">=</span><span class="ss">f&#39;</span><span class="sc">{</span>year<span class="sc">}</span><span class="ss">&#39;</span>,</span>
-<span id="cb457-13"><a href="#cb457-13" tabindex="-1"></a>    query<span class="op">=</span>{</span>
-<span id="cb457-14"><a href="#cb457-14" tabindex="-1"></a>        <span class="st">&#39;eo:cloud_cover&#39;</span>: {<span class="st">&#39;lt&#39;</span>: <span class="dv">30</span>},</span>
-<span id="cb457-15"><a href="#cb457-15" tabindex="-1"></a>    },</span>
-<span id="cb457-16"><a href="#cb457-16" tabindex="-1"></a>)</span>
-<span id="cb457-17"><a href="#cb457-17" tabindex="-1"></a>items <span class="op">=</span> search.item_collection()</span>
-<span id="cb457-18"><a href="#cb457-18" tabindex="-1"></a><span class="bu">len</span>(items)</span></code></pre></div>
+<span id="cb457-13"><a href="#cb457-13" tabindex="-1"></a>    <span class="co"># Keep all but the most cloudy scenes</span></span>
+<span id="cb457-14"><a href="#cb457-14" tabindex="-1"></a>    query<span class="op">=</span>{</span>
+<span id="cb457-15"><a href="#cb457-15" tabindex="-1"></a>        <span class="st">&#39;eo:cloud_cover&#39;</span>: {<span class="st">&#39;lt&#39;</span>: <span class="dv">80</span>},</span>
+<span id="cb457-16"><a href="#cb457-16" tabindex="-1"></a>    },</span>
+<span id="cb457-17"><a href="#cb457-17" tabindex="-1"></a>)</span>
+<span id="cb457-18"><a href="#cb457-18" tabindex="-1"></a>items <span class="op">=</span> search.item_collection()</span>
+<span id="cb457-19"><a href="#cb457-19" tabindex="-1"></a><span class="bu">len</span>(items)</span></code></pre></div>
 <p>Load the matching images as a lazy XArray Dataset. Passing
 <code>bbox</code> here too ensures we only read the pixels within the
 grid extent, not the full Sentinel-2 tiles.</p>
@@ -8127,20 +8127,29 @@ function on one tile and inspect the result.</p>
 class="sourceCode python"><code class="sourceCode python"><span id="cb464-1"><a href="#cb464-1" tabindex="-1"></a>test_tile <span class="op">=</span> grid_gdf.iloc[<span class="dv">0</span>]</span>
 <span id="cb464-2"><a href="#cb464-2" tabindex="-1"></a>test_result <span class="op">=</span> process_tile(test_tile, fields_gdf, ndvi_cube)</span>
 <span id="cb464-3"><a href="#cb464-3" tabindex="-1"></a>test_result</span></code></pre></div>
-<p>Plot the NDVI time series for the fields in this test tile.</p>
+<p>Plot the NDVI time series for each field in this test tile. Each
+field is shown in a separate row with the same Y-axis range, so they are
+easy to compare.</p>
 <div class="sourceCode" id="cb465"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb465-1"><a href="#cb465-1" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
-<span id="cb465-2"><a href="#cb465-2" tabindex="-1"></a>fig.set_size_inches(<span class="dv">8</span>, <span class="dv">4</span>)</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb465-1"><a href="#cb465-1" tabindex="-1"></a>field_groups <span class="op">=</span> test_result.groupby(<span class="st">&#39;field_id&#39;</span>)</span>
+<span id="cb465-2"><a href="#cb465-2" tabindex="-1"></a>num_fields <span class="op">=</span> <span class="bu">len</span>(field_groups)</span>
 <span id="cb465-3"><a href="#cb465-3" tabindex="-1"></a></span>
-<span id="cb465-4"><a href="#cb465-4" tabindex="-1"></a><span class="cf">for</span> field_id, group <span class="kw">in</span> test_result.groupby(<span class="st">&#39;field_id&#39;</span>):</span>
-<span id="cb465-5"><a href="#cb465-5" tabindex="-1"></a>    ax.plot(group[<span class="st">&#39;time&#39;</span>], group[<span class="st">&#39;ndvi_mean&#39;</span>], marker<span class="op">=</span><span class="st">&#39;o&#39;</span>, markersize<span class="op">=</span><span class="dv">3</span>, label<span class="op">=</span><span class="ss">f&#39;field </span><span class="sc">{</span>field_id<span class="sc">}</span><span class="ss">&#39;</span>)</span>
-<span id="cb465-6"><a href="#cb465-6" tabindex="-1"></a></span>
-<span id="cb465-7"><a href="#cb465-7" tabindex="-1"></a>ax.xaxis.set_major_formatter(mdates.DateFormatter(<span class="st">&#39;%Y-%m-</span><span class="sc">%d</span><span class="st">&#39;</span>))</span>
-<span id="cb465-8"><a href="#cb465-8" tabindex="-1"></a>ax.set_ylabel(<span class="st">&#39;Mean NDVI&#39;</span>)</span>
-<span id="cb465-9"><a href="#cb465-9" tabindex="-1"></a>ax.set_title(<span class="ss">f&quot;NDVI Time Series - </span><span class="sc">{</span>test_tile[<span class="st">&#39;tile_id&#39;</span>]<span class="sc">}</span><span class="ss">&quot;</span>)</span>
-<span id="cb465-10"><a href="#cb465-10" tabindex="-1"></a>ax.legend(fontsize<span class="op">=</span><span class="dv">8</span>)</span>
-<span id="cb465-11"><a href="#cb465-11" tabindex="-1"></a>fig.autofmt_xdate()</span>
-<span id="cb465-12"><a href="#cb465-12" tabindex="-1"></a>plt.show()</span></code></pre></div>
+<span id="cb465-4"><a href="#cb465-4" tabindex="-1"></a><span class="co"># Create one row per field. squeeze=False ensures axes is always an array,</span></span>
+<span id="cb465-5"><a href="#cb465-5" tabindex="-1"></a><span class="co"># even when the tile has a single field.</span></span>
+<span id="cb465-6"><a href="#cb465-6" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(num_fields, <span class="dv">1</span>, sharex<span class="op">=</span><span class="va">True</span>, squeeze<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb465-7"><a href="#cb465-7" tabindex="-1"></a>fig.set_size_inches(<span class="dv">8</span>, <span class="dv">3</span> <span class="op">*</span> num_fields <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="cb465-8"><a href="#cb465-8" tabindex="-1"></a></span>
+<span id="cb465-9"><a href="#cb465-9" tabindex="-1"></a><span class="cf">for</span> ax, (field_id, group) <span class="kw">in</span> <span class="bu">zip</span>(axes.flat, field_groups):</span>
+<span id="cb465-10"><a href="#cb465-10" tabindex="-1"></a>    ax.plot(group[<span class="st">&#39;time&#39;</span>], group[<span class="st">&#39;ndvi_mean&#39;</span>], marker<span class="op">=</span><span class="st">&#39;o&#39;</span>, markersize<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb465-11"><a href="#cb465-11" tabindex="-1"></a>    ax.set_ylim(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb465-12"><a href="#cb465-12" tabindex="-1"></a>    ax.set_ylabel(<span class="st">&#39;Mean NDVI&#39;</span>)</span>
+<span id="cb465-13"><a href="#cb465-13" tabindex="-1"></a>    ax.set_title(<span class="ss">f&#39;Field </span><span class="sc">{</span>field_id<span class="sc">}</span><span class="ss">&#39;</span>)</span>
+<span id="cb465-14"><a href="#cb465-14" tabindex="-1"></a>    ax.xaxis.set_major_formatter(mdates.DateFormatter(<span class="st">&#39;%Y-%m-</span><span class="sc">%d</span><span class="st">&#39;</span>))</span>
+<span id="cb465-15"><a href="#cb465-15" tabindex="-1"></a></span>
+<span id="cb465-16"><a href="#cb465-16" tabindex="-1"></a>fig.suptitle(<span class="ss">f&quot;NDVI Time Series - </span><span class="sc">{</span>test_tile[<span class="st">&#39;tile_id&#39;</span>]<span class="sc">}</span><span class="ss">&quot;</span>)</span>
+<span id="cb465-17"><a href="#cb465-17" tabindex="-1"></a>fig.autofmt_xdate()</span>
+<span id="cb465-18"><a href="#cb465-18" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb465-19"><a href="#cb465-19" tabindex="-1"></a>plt.show()</span></code></pre></div>
 <p><img
 src="python-remote-sensing-output/projects/ndvi_time_series/03_extract_ndvi_time_series_files/03_extract_ndvi_time_series_34_0.png" /></p>
 </div>
@@ -8282,7 +8291,7 @@ it as a set of 10000 x 10000 pixel tiles.</li>
 <li><strong>JRC Global Surface Water Monthly History (2024)</strong>:
 monthly water maps published by the European Commission Joint Research
 Centre as individual tiles for each month. We read only the pixels for
-our district directly from the cloud and save one file per month.</li>
+our region directly from the cloud and save one file per month.</li>
 </ul>
 <p>These datasets are representative of a typical workflow of publishing
 datasets which can be split by space (tiled across a region) and time
@@ -8291,7 +8300,7 @@ dataset of your choice for this project.</p>
 </div>
 <div id="overview-of-the-task-5" class="section level3">
 <h3>Overview of the Task</h3>
-<p>We first select an Admin2 (district) boundary using the FieldMaps
+<p>We first select an Admin2 region boundary using the FieldMaps
 administrative boundaries GeoParquet file. We then export the canopy
 height tiles and the monthly surface water maps as COGs. For each
 source, we also save the metadata (dates, resolution, license, etc.)
@@ -8323,7 +8332,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb473-1"><a 
 <span id="cb473-15"><a href="#cb473-15" tabindex="-1"></a>    <span class="im">from</span> google.colab <span class="im">import</span> drive</span>
 <span id="cb473-16"><a href="#cb473-16" tabindex="-1"></a>    drive.mount(<span class="st">&#39;/content/drive&#39;</span>)</span>
 <span id="cb473-17"><a href="#cb473-17" tabindex="-1"></a>    drive_folder_root <span class="op">=</span> <span class="st">&#39;MyDrive&#39;</span></span>
-<span id="cb473-18"><a href="#cb473-18" tabindex="-1"></a>    drive_data_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing&#39;</span></span>
+<span id="cb473-18"><a href="#cb473-18" tabindex="-1"></a>    drive_data_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing/create_stac_catalog&#39;</span></span>
 <span id="cb473-19"><a href="#cb473-19" tabindex="-1"></a>    drive_folder_path <span class="op">=</span> os.path.join(<span class="st">&#39;/content/drive&#39;</span>, drive_folder_root, drive_data_folder)</span>
 <span id="cb473-20"><a href="#cb473-20" tabindex="-1"></a>    data_folder <span class="op">=</span> drive_folder_path</span>
 <span id="cb473-21"><a href="#cb473-21" tabindex="-1"></a>    output_folder <span class="op">=</span> drive_folder_path</span>
@@ -8332,9 +8341,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb473-1"><a 
 <span id="cb473-24"><a href="#cb473-24" tabindex="-1"></a>    output_folder <span class="op">=</span> <span class="st">&#39;output&#39;</span></span>
 <span id="cb473-25"><a href="#cb473-25" tabindex="-1"></a></span>
 <span id="cb473-26"><a href="#cb473-26" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(data_folder):</span>
-<span id="cb473-27"><a href="#cb473-27" tabindex="-1"></a>    os.mkdir(data_folder)</span>
+<span id="cb473-27"><a href="#cb473-27" tabindex="-1"></a>    os.makedirs(data_folder)</span>
 <span id="cb473-28"><a href="#cb473-28" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(output_folder):</span>
-<span id="cb473-29"><a href="#cb473-29" tabindex="-1"></a>    os.mkdir(output_folder)</span>
+<span id="cb473-29"><a href="#cb473-29" tabindex="-1"></a>    os.makedirs(output_folder)</span>
 <span id="cb473-30"><a href="#cb473-30" tabindex="-1"></a></span>
 <span id="cb473-31"><a href="#cb473-31" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Environment: </span><span class="sc">{</span>environment<span class="sc">}</span><span class="ss">&#39;</span>)</span>
 <span id="cb473-32"><a href="#cb473-32" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Data folder: </span><span class="sc">{</span>data_folder<span class="sc">}</span><span class="ss">&#39;</span>)</span>
@@ -8422,7 +8431,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb479-1"><a 
 <p><a href="https://fieldmaps.io/data/">FieldMaps</a> provides open
 datasets of global administrative boundaries. We use DuckDB to query the
 Admin2 boundaries GeoParquet file directly from the cloud and select a
-single district in Karnataka as our target.</p>
+single Admin2 region as our target.</p>
 <p>Initialize DuckDB and enable the spatial extension.</p>
 <div class="sourceCode" id="cb480"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb480-1"><a href="#cb480-1" tabindex="-1"></a>con <span class="op">=</span> duckdb.<span class="ex">connect</span>()</span>
@@ -8432,24 +8441,21 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb480-1"><a 
 boundaries.</p>
 <div class="sourceCode" id="cb481"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb481-1"><a href="#cb481-1" tabindex="-1"></a>parquet_url <span class="op">=</span> <span class="st">&#39;https://data.fieldmaps.io/edge-matched/open/intl/adm2_polygons.parquet&#39;</span></span></code></pre></div>
-<p>Query all Admin2 districts within the state of Karnataka, India.
-<code>adm0_src</code> is the <a
-href="https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3">3-digit ISO
-code</a> for the country.</p>
+<p>Query all Admin2 regions within a country. <code>adm0_src</code> is
+the <a href="https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3">3-digit
+ISO code</a> for the country.</p>
 <div class="sourceCode" id="cb482"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb482-1"><a href="#cb482-1" tabindex="-1"></a>country <span class="op">=</span> <span class="st">&#39;IND&#39;</span></span>
-<span id="cb482-2"><a href="#cb482-2" tabindex="-1"></a>adm1_name <span class="op">=</span> <span class="st">&#39;Karnātaka&#39;</span></span>
-<span id="cb482-3"><a href="#cb482-3" tabindex="-1"></a></span>
-<span id="cb482-4"><a href="#cb482-4" tabindex="-1"></a>query <span class="op">=</span> <span class="ss">f&#39;&#39;&#39;</span></span>
-<span id="cb482-5"><a href="#cb482-5" tabindex="-1"></a><span class="ss">SELECT adm1_name, adm1_id, adm2_name, adm2_id, ST_AsWKB(geometry) AS geometry</span></span>
-<span id="cb482-6"><a href="#cb482-6" tabindex="-1"></a><span class="ss">FROM read_parquet(&#39;</span><span class="sc">{</span>parquet_url<span class="sc">}</span><span class="ss">&#39;)</span></span>
-<span id="cb482-7"><a href="#cb482-7" tabindex="-1"></a><span class="ss">WHERE</span></span>
-<span id="cb482-8"><a href="#cb482-8" tabindex="-1"></a><span class="ss">  adm0_src = &#39;</span><span class="sc">{</span>country<span class="sc">}</span><span class="ss">&#39; and</span></span>
-<span id="cb482-9"><a href="#cb482-9" tabindex="-1"></a><span class="ss">  adm1_name = &#39;</span><span class="sc">{</span>adm1_name<span class="sc">}</span><span class="ss">&#39;</span></span>
-<span id="cb482-10"><a href="#cb482-10" tabindex="-1"></a><span class="ss">&#39;&#39;&#39;</span></span>
-<span id="cb482-11"><a href="#cb482-11" tabindex="-1"></a></span>
-<span id="cb482-12"><a href="#cb482-12" tabindex="-1"></a>admin2_df <span class="op">=</span> con.sql(query).df()</span>
-<span id="cb482-13"><a href="#cb482-13" tabindex="-1"></a>admin2_df</span></code></pre></div>
+<span id="cb482-2"><a href="#cb482-2" tabindex="-1"></a></span>
+<span id="cb482-3"><a href="#cb482-3" tabindex="-1"></a>query <span class="op">=</span> <span class="ss">f&#39;&#39;&#39;</span></span>
+<span id="cb482-4"><a href="#cb482-4" tabindex="-1"></a><span class="ss">SELECT adm1_name, adm1_id, adm2_name, adm2_id, ST_AsWKB(geometry) AS geometry</span></span>
+<span id="cb482-5"><a href="#cb482-5" tabindex="-1"></a><span class="ss">FROM read_parquet(&#39;</span><span class="sc">{</span>parquet_url<span class="sc">}</span><span class="ss">&#39;)</span></span>
+<span id="cb482-6"><a href="#cb482-6" tabindex="-1"></a><span class="ss">WHERE</span></span>
+<span id="cb482-7"><a href="#cb482-7" tabindex="-1"></a><span class="ss">  adm0_src = &#39;</span><span class="sc">{</span>country<span class="sc">}</span><span class="ss">&#39;</span></span>
+<span id="cb482-8"><a href="#cb482-8" tabindex="-1"></a><span class="ss">&#39;&#39;&#39;</span></span>
+<span id="cb482-9"><a href="#cb482-9" tabindex="-1"></a></span>
+<span id="cb482-10"><a href="#cb482-10" tabindex="-1"></a>admin2_df <span class="op">=</span> con.sql(query).df()</span>
+<span id="cb482-11"><a href="#cb482-11" tabindex="-1"></a>admin2_df</span></code></pre></div>
 <p>Convert the query result to a GeoPandas GeoDataFrame.</p>
 <div class="sourceCode" id="cb483"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb483-1"><a href="#cb483-1" tabindex="-1"></a>admin2_gdf <span class="op">=</span> gpd.GeoDataFrame(</span>
@@ -8457,23 +8463,24 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb483-1"><a 
 <span id="cb483-3"><a href="#cb483-3" tabindex="-1"></a>    geometry<span class="op">=</span>gpd.GeoSeries.from_wkb(admin2_df[<span class="st">&#39;geometry&#39;</span>].<span class="bu">apply</span>(<span class="bu">bytes</span>)),</span>
 <span id="cb483-4"><a href="#cb483-4" tabindex="-1"></a>    crs<span class="op">=</span><span class="st">&#39;EPSG:4326&#39;</span>)</span>
 <span id="cb483-5"><a href="#cb483-5" tabindex="-1"></a>admin2_gdf</span></code></pre></div>
-<p>Visualize all the districts of Karnataka to see the exact
-<code>adm2_name</code> spelling for the district you want to pick.</p>
+<p>Visualize all the Admin2 regions and select a region of your choice.
+Click on any polygon to see all the attributes. Copy the
+<code>adm2_id</code> for the next step.</p>
 <div class="sourceCode" id="cb484"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb484-1"><a href="#cb484-1" tabindex="-1"></a>viz(admin2_gdf)</span></code></pre></div>
-<p>Set the name of the district you want to use as your target
-boundary.</p>
+<p>Set the <code>adm2_id</code> of the region you want to use as your
+target boundary.</p>
 <div class="sourceCode" id="cb485"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb485-1"><a href="#cb485-1" tabindex="-1"></a>selected <span class="op">=</span> <span class="st">&#39;Mysore&#39;</span></span></code></pre></div>
-<p>Filter the GeoDataFrame to the selected district.</p>
+class="sourceCode python"><code class="sourceCode python"><span id="cb485-1"><a href="#cb485-1" tabindex="-1"></a>selected <span class="op">=</span> <span class="st">&#39;IND-20230119-16-23&#39;</span></span></code></pre></div>
+<p>Filter the GeoDataFrame to the selected region.</p>
 <div class="sourceCode" id="cb486"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb486-1"><a href="#cb486-1" tabindex="-1"></a>target_gdf <span class="op">=</span> admin2_gdf[admin2_gdf[<span class="st">&#39;adm2_name&#39;</span>] <span class="op">==</span> selected].reset_index(drop<span class="op">=</span><span class="va">True</span>)</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb486-1"><a href="#cb486-1" tabindex="-1"></a>target_gdf <span class="op">=</span> admin2_gdf[admin2_gdf[<span class="st">&#39;adm2_id&#39;</span>] <span class="op">==</span> selected].reset_index(drop<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb486-2"><a href="#cb486-2" tabindex="-1"></a>target_gdf</span></code></pre></div>
-<p>Visualize the selected district boundary.</p>
+<p>Visualize the selected region boundary.</p>
 <div class="sourceCode" id="cb487"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb487-1"><a href="#cb487-1" tabindex="-1"></a>viz(target_gdf)</span></code></pre></div>
-<p>Extract the bounding box and geometry of the selected district. We
-will use these to select the tiles and pixels to export.</p>
+<p>Extract the bounding box and geometry of the selected region. We will
+use these to select the tiles and pixels to export.</p>
 <div class="sourceCode" id="cb488"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb488-1"><a href="#cb488-1" tabindex="-1"></a>bbox <span class="op">=</span> target_gdf.total_bounds</span>
 <span id="cb488-2"><a href="#cb488-2" tabindex="-1"></a>xmin, ymin, xmax, ymax <span class="op">=</span> bbox</span>
@@ -8522,14 +8529,14 @@ means no loss of information, and every tile lines up exactly with its
 neighbours.</li>
 <li>Anchor the tiles to a fixed global grid starting at the origin of
 the dataset. Each tile then gets a stable row/column id. If you later
-export a neighbouring district, the shared tiles have the same id and
+export a neighbouring region, the shared tiles have the same id and
 never overlap.</li>
 <li>Use a fixed tile size. Each tile becomes one STAC Item, so the tile
 size controls how many Items the catalog has.</li>
-<li>Keep the full tile extent, but clip the data to the district. Every
+<li>Keep the full tile extent, but clip the data to the region. Every
 tile covers its complete block of the grid, while the pixels outside the
-district boundary are set to nodata. The nodata pixels compress very
-well, so they add little to the file size.</li>
+region boundary are set to nodata. The nodata pixels compress very well,
+so they add little to the file size.</li>
 </ul>
 <p>Set the tile size and extract the pixel size and origin from the
 native grid.</p>
@@ -8540,7 +8547,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb492-1"><a 
 <span id="cb492-4"><a href="#cb492-4" tabindex="-1"></a>tile_height <span class="op">=</span> tile_size <span class="op">*</span> <span class="op">-</span>y_res</span>
 <span id="cb492-5"><a href="#cb492-5" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Each tile covers </span><span class="sc">{</span>tile_width<span class="sc">:.4f}</span><span class="ss"> x </span><span class="sc">{</span>tile_height<span class="sc">:.4f}</span><span class="ss"> degrees&#39;</span>)</span></code></pre></div>
 <p>Find the range of tile rows and columns covering the bounding box of
-the district. Rows are counted southwards from the top of the grid and
+the region. Rows are counted southwards from the top of the grid and
 columns eastwards from the left edge.</p>
 <div class="sourceCode" id="cb493"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb493-1"><a href="#cb493-1" tabindex="-1"></a>col_start <span class="op">=</span> math.floor((xmin <span class="op">-</span> origin_x) <span class="op">/</span> tile_width)</span>
@@ -8550,7 +8557,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb493-1"><a 
 <span id="cb493-5"><a href="#cb493-5" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Rows: </span><span class="sc">{</span>row_start<span class="sc">}</span><span class="ss">-</span><span class="sc">{</span>row_end<span class="sc">}</span><span class="ss">, Columns: </span><span class="sc">{</span>col_start<span class="sc">}</span><span class="ss">-</span><span class="sc">{</span>col_end<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
 <p>Create a polygon for each tile using <a
 href="https://shapely.readthedocs.io/en/stable/reference/shapely.box.html"><code>shapely.geometry.box()</code></a>
-and keep only the tiles that intersect the district.</p>
+and keep only the tiles that intersect the region.</p>
 <div class="sourceCode" id="cb494"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb494-1"><a href="#cb494-1" tabindex="-1"></a>rows <span class="op">=</span> <span class="bu">range</span>(row_start, row_end <span class="op">+</span> <span class="dv">1</span>)</span>
 <span id="cb494-2"><a href="#cb494-2" tabindex="-1"></a>cols <span class="op">=</span> <span class="bu">range</span>(col_start, col_end <span class="op">+</span> <span class="dv">1</span>)</span>
@@ -8567,8 +8574,8 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb494-1"><a 
 <span id="cb494-13"><a href="#cb494-13" tabindex="-1"></a>tiles_gdf <span class="op">=</span> tiles_gdf[tiles_gdf.intersects(district_geometry)].reset_index(drop<span class="op">=</span><span class="va">True</span>)</span>
 <span id="cb494-14"><a href="#cb494-14" tabindex="-1"></a>tiles_gdf[<span class="st">&#39;tile_id&#39;</span>] <span class="op">=</span> [<span class="ss">f&#39;r</span><span class="sc">{</span>row<span class="sc">:04d}</span><span class="ss">_c</span><span class="sc">{</span>col<span class="sc">:04d}</span><span class="ss">&#39;</span></span>
 <span id="cb494-15"><a href="#cb494-15" tabindex="-1"></a>                        <span class="cf">for</span> row, col <span class="kw">in</span> <span class="bu">zip</span>(tiles_gdf[<span class="st">&#39;row&#39;</span>], tiles_gdf[<span class="st">&#39;col&#39;</span>])]</span>
-<span id="cb494-16"><a href="#cb494-16" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;</span><span class="sc">{</span><span class="bu">len</span>(tiles_gdf)<span class="sc">}</span><span class="ss"> tiles intersect the district&#39;</span>)</span></code></pre></div>
-<p>Visualize the tile grid with the district boundary.</p>
+<span id="cb494-16"><a href="#cb494-16" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;</span><span class="sc">{</span><span class="bu">len</span>(tiles_gdf)<span class="sc">}</span><span class="ss"> tiles intersect the region&#39;</span>)</span></code></pre></div>
+<p>Visualize the tile grid with the region boundary.</p>
 <div class="sourceCode" id="cb495"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb495-1"><a href="#cb495-1" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(<span class="dv">1</span>, <span class="dv">1</span>)</span>
 <span id="cb495-2"><a href="#cb495-2" tabindex="-1"></a>fig.set_size_inches(<span class="dv">6</span>, <span class="dv">6</span>)</span>
@@ -8628,11 +8635,11 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb497-1"><a 
 href="https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#catalog-layout">STAC
 catalog layout best practice</a> of keeping each collection in its own
 folder. Each tile is selected from the full array by its pixel offsets
-and clipped to the district boundary with <a
+and clipped to the region boundary with <a
 href="https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip"><code>rio.clip()</code></a>.
 We set <code>drop=False</code> to keep the full tile extent, and the
-pixels outside the district are set to the nodata value. The tile is
-then written as a COG with <a
+pixels outside the region are set to the nodata value. The tile is then
+written as a COG with <a
 href="https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.to_raster"><code>rio.to_raster()</code></a>
 using the <a
 href="https://gdal.org/en/stable/drivers/raster/cog.html">GDAL COG
@@ -8704,7 +8711,7 @@ assets</a>: small PNG or JPEG images, ideally smaller than 600 x 600
 pixels, that load quickly in a web browser.</p>
 <p>We create a thumbnail for each tile by reading a coarser overview of
 the COG. Since the tiles are clipped, we crop it to the part of the tile
-within the district with <a
+within the region with <a
 href="https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box"><code>rio.clip_box()</code></a>
 and save it with <a
 href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.imsave.html"><code>plt.imsave()</code></a>
@@ -8724,7 +8731,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb501-1"><a 
 <span id="cb501-10"><a href="#cb501-10" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;Saved </span><span class="sc">{</span>output_path<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
 <p>Create a thumbnail for the collection from a mosaic of all the tiles.
 We read the coarsest overview of each tile, merge them and crop the
-mosaic to the bounding box of the district.</p>
+mosaic to the bounding box of the region.</p>
 <div class="sourceCode" id="cb502"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb502-1"><a href="#cb502-1" tabindex="-1"></a>collection_previews <span class="op">=</span> []</span>
 <span id="cb502-2"><a href="#cb502-2" tabindex="-1"></a><span class="cf">for</span> tile <span class="kw">in</span> tiles_gdf.itertuples():</span>
@@ -8746,7 +8753,7 @@ file names of the COG and thumbnail, date range and footprint) as a
 GeoJSON file, with one feature per tile. The file name is stored
 relative to the collection folder so the catalog stays portable. Since
 the tiles are clipped, the footprint of each tile is the part of the
-tile that falls within the district.</p>
+tile that falls within the region.</p>
 <div class="sourceCode" id="cb503"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb503-1"><a href="#cb503-1" tabindex="-1"></a>canopy_items <span class="op">=</span> tiles_gdf.copy()</span>
 <span id="cb503-2"><a href="#cb503-2" tabindex="-1"></a>canopy_items[<span class="st">&#39;id&#39;</span>] <span class="op">=</span> <span class="st">&#39;eth_canopy_height_2020_&#39;</span> <span class="op">+</span> canopy_items[<span class="st">&#39;tile_id&#39;</span>]</span>
@@ -8837,9 +8844,9 @@ detected in each pixel in each month.</p>
 href="https://global-surface-water.appspot.com/download">download
 page</a> provides a Python script that downloads the data as 10 x 10
 degree GeoTIFF tiles of 40000 x 40000 pixels. Each tile is around 40MB
-and our district covers a small part of it. These tiles are COGs, so
+and our region covers a small part of it. These tiles are COGs, so
 instead of downloading whole tiles, we adapt the URL pattern from the
-script and read only the pixels within our district.</p>
+script and read only the pixels within our region.</p>
 <blockquote>
 <p>Note: The <em>Yearly Water History</em> for 2022-2024 is only
 available as an Earth Engine asset, so we use the <em>Monthly Water
@@ -8855,7 +8862,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb505-1"><a 
 <p>The tiles are named after their top-left corner, for example
 <code>70E_20N</code> covers longitudes 70E to 80E and latitudes 10N to
 20N. Find the ids of all tiles covering the bounding box of our
-district.</p>
+region.</p>
 <div class="sourceCode" id="cb506"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb506-1"><a href="#cb506-1" tabindex="-1"></a>gsw_tiles <span class="op">=</span> []</span>
 <span id="cb506-2"><a href="#cb506-2" tabindex="-1"></a><span class="cf">for</span> lng <span class="kw">in</span> <span class="bu">range</span>(math.floor(xmin <span class="op">/</span> <span class="dv">10</span>) <span class="op">*</span> <span class="dv">10</span>, math.ceil(xmax <span class="op">/</span> <span class="dv">10</span>) <span class="op">*</span> <span class="dv">10</span>, <span class="dv">10</span>):</span>
@@ -8866,16 +8873,16 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb506-1"><a 
 <span id="cb506-7"><a href="#cb506-7" tabindex="-1"></a>gsw_tiles</span></code></pre></div>
 <div id="clip-and-export-the-monthly-tiles" class="section level4">
 <h4>Clip and Export the Monthly Tiles</h4>
-<p>For each month, we read the tiles covering the district and use <a
+<p>For each month, we read the tiles covering the region and use <a
 href="https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box"><code>rio.clip_box()</code></a>
-to read only the pixels within its bounding box. If the district spans
+to read only the pixels within its bounding box. If the region spans
 multiple tiles, <a
 href="https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.merge.merge_arrays"><code>merge_arrays()</code></a>
-stitches them together. We then clip the result to the district boundary
+stitches them together. We then clip the result to the region boundary
 and save it as a COG.</p>
 <p>The source files have no nodata value, and 0 is a valid value meaning
 <em>No observations</em>. We set 255 as the nodata value so the pixels
-outside the district boundary are not confused with real data.</p>
+outside the region boundary are not confused with real data.</p>
 <p>Unlike the canopy height data, the monthly maps are not split into
 tiles. Every month covers the same small area, so one file per month
 (one STAC Item per month) is the simplest structure.</p>
@@ -9087,7 +9094,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb514-1"><a 
 <span id="cb514-15"><a href="#cb514-15" tabindex="-1"></a>    <span class="im">from</span> google.colab <span class="im">import</span> drive</span>
 <span id="cb514-16"><a href="#cb514-16" tabindex="-1"></a>    drive.mount(<span class="st">&#39;/content/drive&#39;</span>)</span>
 <span id="cb514-17"><a href="#cb514-17" tabindex="-1"></a>    drive_folder_root <span class="op">=</span> <span class="st">&#39;MyDrive&#39;</span></span>
-<span id="cb514-18"><a href="#cb514-18" tabindex="-1"></a>    drive_data_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing&#39;</span></span>
+<span id="cb514-18"><a href="#cb514-18" tabindex="-1"></a>    drive_data_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing/create_stac_catalog&#39;</span></span>
 <span id="cb514-19"><a href="#cb514-19" tabindex="-1"></a>    drive_folder_path <span class="op">=</span> os.path.join(<span class="st">&#39;/content/drive&#39;</span>, drive_folder_root, drive_data_folder)</span>
 <span id="cb514-20"><a href="#cb514-20" tabindex="-1"></a>    data_folder <span class="op">=</span> drive_folder_path</span>
 <span id="cb514-21"><a href="#cb514-21" tabindex="-1"></a>    output_folder <span class="op">=</span> drive_folder_path</span>
@@ -9096,9 +9103,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb514-1"><a 
 <span id="cb514-24"><a href="#cb514-24" tabindex="-1"></a>    output_folder <span class="op">=</span> <span class="st">&#39;output&#39;</span></span>
 <span id="cb514-25"><a href="#cb514-25" tabindex="-1"></a></span>
 <span id="cb514-26"><a href="#cb514-26" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(data_folder):</span>
-<span id="cb514-27"><a href="#cb514-27" tabindex="-1"></a>    os.mkdir(data_folder)</span>
+<span id="cb514-27"><a href="#cb514-27" tabindex="-1"></a>    os.makedirs(data_folder)</span>
 <span id="cb514-28"><a href="#cb514-28" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(output_folder):</span>
-<span id="cb514-29"><a href="#cb514-29" tabindex="-1"></a>    os.mkdir(output_folder)</span>
+<span id="cb514-29"><a href="#cb514-29" tabindex="-1"></a>    os.makedirs(output_folder)</span>
 <span id="cb514-30"><a href="#cb514-30" tabindex="-1"></a></span>
 <span id="cb514-31"><a href="#cb514-31" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Environment: </span><span class="sc">{</span>environment<span class="sc">}</span><span class="ss">&#39;</span>)</span>
 <span id="cb514-32"><a href="#cb514-32" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Data folder: </span><span class="sc">{</span>data_folder<span class="sc">}</span><span class="ss">&#39;</span>)</span>
@@ -9184,7 +9191,7 @@ actual files).</li>
 class="sourceCode python"><code class="sourceCode python"><span id="cb522-1"><a href="#cb522-1" tabindex="-1"></a>catalog <span class="op">=</span> pystac.Catalog(</span>
 <span id="cb522-2"><a href="#cb522-2" tabindex="-1"></a>    <span class="bu">id</span><span class="op">=</span><span class="st">&#39;stac-catalog&#39;</span>,</span>
 <span id="cb522-3"><a href="#cb522-3" tabindex="-1"></a>    title<span class="op">=</span><span class="st">&#39;STAC Catalog&#39;</span>,</span>
-<span id="cb522-4"><a href="#cb522-4" tabindex="-1"></a>    description<span class="op">=</span><span class="st">&#39;Canopy height and surface water data for Mysore district, Karnataka, India.&#39;</span></span>
+<span id="cb522-4"><a href="#cb522-4" tabindex="-1"></a>    description<span class="op">=</span><span class="st">&#39;Canopy height and surface water data for an Admin2 region.&#39;</span></span>
 <span id="cb522-5"><a href="#cb522-5" tabindex="-1"></a>)</span></code></pre></div>
 <div id="create-an-item" class="section level4">
 <h4>Create an Item</h4>
@@ -9414,12 +9421,12 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb532-1"><a 
 <span id="cb532-3"><a href="#cb532-3" tabindex="-1"></a><span class="bu">len</span>(canopy_items)</span></code></pre></div>
 <p>Load the items with <a
 href="https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html"><code>odc.stac.load()</code></a>.
-The 4 tiles are combined into a single mosaic. Setting
+The tiles are combined into a single mosaic. Setting
 <code>crs='utm'</code> reprojects the data to the local UTM zone, so the
 <code>resolution</code> is in meters. For a quick preview, we request a
 coarser resolution of 50m. Since the files are COGs, only the overviews
 are read instead of the full resolution pixels. The tiles are clipped to
-the district, so we pass the bounding box of the collection to load only
+the region, so we pass the bounding box of the collection to load only
 the area covered by the data.</p>
 <div class="sourceCode" id="cb533"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb533-1"><a href="#cb533-1" tabindex="-1"></a>canopy_ds <span class="op">=</span> stac.load(</span>
@@ -9465,7 +9472,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb535-1"><a 
 <span id="cb535-10"><a href="#cb535-10" tabindex="-1"></a>)</span>
 <span id="cb535-11"><a href="#cb535-11" tabindex="-1"></a>water_ds</span></code></pre></div>
 <p>Count the number of months in which water was detected (class value
-2) at each pixel, and mask the pixels outside the district.</p>
+2) at each pixel, and mask the pixels outside the region.</p>
 <div class="sourceCode" id="cb536"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb536-1"><a href="#cb536-1" tabindex="-1"></a>water_da <span class="op">=</span> water_ds[<span class="st">&#39;water&#39;</span>]</span>
 <span id="cb536-2"><a href="#cb536-2" tabindex="-1"></a>water_months <span class="op">=</span> (water_da <span class="op">==</span> <span class="dv">2</span>).<span class="bu">sum</span>(dim<span class="op">=</span><span class="st">&#39;time&#39;</span>)</span>
@@ -9529,7 +9536,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb537-1"><a 
 <span id="cb537-15"><a href="#cb537-15" tabindex="-1"></a>    <span class="im">from</span> google.colab <span class="im">import</span> drive</span>
 <span id="cb537-16"><a href="#cb537-16" tabindex="-1"></a>    drive.mount(<span class="st">&#39;/content/drive&#39;</span>)</span>
 <span id="cb537-17"><a href="#cb537-17" tabindex="-1"></a>    drive_folder_root <span class="op">=</span> <span class="st">&#39;MyDrive&#39;</span></span>
-<span id="cb537-18"><a href="#cb537-18" tabindex="-1"></a>    drive_data_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing/projects/create_stac_catalog&#39;</span></span>
+<span id="cb537-18"><a href="#cb537-18" tabindex="-1"></a>    drive_data_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing/create_stac_catalog&#39;</span></span>
 <span id="cb537-19"><a href="#cb537-19" tabindex="-1"></a>    drive_folder_path <span class="op">=</span> os.path.join(<span class="st">&#39;/content/drive&#39;</span>, drive_folder_root, drive_data_folder)</span>
 <span id="cb537-20"><a href="#cb537-20" tabindex="-1"></a>    data_folder <span class="op">=</span> drive_folder_path</span>
 <span id="cb537-21"><a href="#cb537-21" tabindex="-1"></a>    output_folder <span class="op">=</span> drive_folder_path</span>
@@ -9538,9 +9545,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb537-1"><a 
 <span id="cb537-24"><a href="#cb537-24" tabindex="-1"></a>    output_folder <span class="op">=</span> <span class="st">&#39;output&#39;</span></span>
 <span id="cb537-25"><a href="#cb537-25" tabindex="-1"></a></span>
 <span id="cb537-26"><a href="#cb537-26" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(data_folder):</span>
-<span id="cb537-27"><a href="#cb537-27" tabindex="-1"></a>    os.mkdir(data_folder)</span>
+<span id="cb537-27"><a href="#cb537-27" tabindex="-1"></a>    os.makedirs(data_folder)</span>
 <span id="cb537-28"><a href="#cb537-28" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(output_folder):</span>
-<span id="cb537-29"><a href="#cb537-29" tabindex="-1"></a>    os.mkdir(output_folder)</span>
+<span id="cb537-29"><a href="#cb537-29" tabindex="-1"></a>    os.makedirs(output_folder)</span>
 <span id="cb537-30"><a href="#cb537-30" tabindex="-1"></a></span>
 <span id="cb537-31"><a href="#cb537-31" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Environment: </span><span class="sc">{</span>environment<span class="sc">}</span><span class="ss">&#39;</span>)</span>
 <span id="cb537-32"><a href="#cb537-32" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f&#39;Data folder: </span><span class="sc">{</span>data_folder<span class="sc">}</span><span class="ss">&#39;</span>)</span>

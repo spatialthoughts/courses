@@ -4,7 +4,7 @@ We will build a sample dataset of real farm field boundaries for a district in K
 
 ### Overview of the Task
 
-We first select an Admin2 (district) boundary for Karnataka using the FieldMaps administrative boundaries GeoParquet file. We then query the [Global Fields of The World (FTW)](https://source.coop/ftw/global-data-2e) dataset - a global field boundary dataset derived from Sentinel-2 imagery - for all fields within the district. Finally, we filter out small fields, take a random sample and save the result to Google Drive.
+We first select an Admin2 boundary using the FieldMaps administrative boundaries GeoParquet file. We then query the [Global Fields of The World (FTW)](https://source.coop/ftw/global-data-2e) dataset - a global field boundary dataset derived from Sentinel-2 imagery - for all fields within the district. Finally, we filter out small fields, take a random sample and save the result to Google Drive.
 
 ### Setup
 

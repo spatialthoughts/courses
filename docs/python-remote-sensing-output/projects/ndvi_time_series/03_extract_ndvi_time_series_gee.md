@@ -121,7 +121,7 @@ We build an NDVI `ImageCollection` for the fields. Earth Engine evaluates it laz
 year = 2025
 ```
 
-Earth Engine's [Harmonized Sentinel-2 Level-2A](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED) collection is the equivalent of the `sentinel-2-c1-l2a` collection on Earth Search. We filter it to scenes that intersect the fields, in the selected year, with less than 30% cloud cover. We keep only the `B4` (red), `B8` (NIR) and `SCL` bands and rename them to match the original notebook.
+Earth Engine's [Harmonized Sentinel-2 Level-2A](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED) collection is the equivalent of the `sentinel-2-c1-l2a` collection on Earth Search. We filter it to scenes that intersect the fields, in the selected year, with less than 80% cloud cover. We keep only the `B4` (red), `B8` (NIR) and `SCL` bands and rename them to match the original notebook.
 
 
 ```python
@@ -130,7 +130,7 @@ s2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
 filtered = s2 \
     .filter(ee.Filter.bounds(fields_fc.geometry())) \
     .filter(ee.Filter.date(f'{year}-01-01', f'{year + 1}-01-01')) \
-    .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 30)) \
+    .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 80)) \
     .select(['B4', 'B8', 'SCL'], ['red', 'nir', 'scl'])
 
 filtered.size().getInfo()
@@ -292,7 +292,7 @@ eecu_hours = eecu_seconds / 3600
 print(f'EECU-hours used: {eecu_hours:.4f}')
 ```
 
-    EECU-hours used: 0.4716
+    EECU-hours used: 0.6153
 
 
 Convert the EECU-hours into a cost using the on-demand rate from the [Earth Engine pricing page](https://cloud.google.com/earth-engine/pricing). At the time of writing, both batch and online compute cost $0.40 per EECU-hour for the first 10,000 hours in a month. Paid plans include a monthly quota of EECU-hours, and noncommercial users can use Earth Engine for free within their quota. Check the pricing page for the current rates. We also compute the cost per 1,000 fields to help you estimate the cost of a larger run.
@@ -307,6 +307,6 @@ print(f'Estimated cost for {len(fields_gdf)} fields: ${cost:.4f}')
 print(f'Estimated cost per 1,000 fields: ${cost_per_1000_fields:.4f}')
 ```
 
-    Estimated cost for 100 fields: $0.1887
-    Estimated cost per 1,000 fields: $1.8866
+    Estimated cost for 100 fields: $0.2461
+    Estimated cost per 1,000 fields: $2.4614
 

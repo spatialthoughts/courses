@@ -29,7 +29,7 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing'
+    drive_data_folder = 'python-remote-sensing/create_stac_catalog'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
@@ -38,9 +38,9 @@ else:
     output_folder = 'output'
 
 if not os.path.exists(data_folder):
-    os.mkdir(data_folder)
+    os.makedirs(data_folder)
 if not os.path.exists(output_folder):
-    os.mkdir(output_folder)
+    os.makedirs(output_folder)
 
 print(f'Environment: {environment}')
 print(f'Data folder: {data_folder}')
@@ -141,7 +141,7 @@ Create the root catalog.
 catalog = pystac.Catalog(
     id='stac-catalog',
     title='STAC Catalog',
-    description='Canopy height and surface water data for Mysore district, Karnataka, India.'
+    description='Canopy height and surface water data for an Admin2 region.'
 )
 ```
 
@@ -357,7 +357,7 @@ canopy_items = list(canopy_collection.get_items())
 len(canopy_items)
 ```
 
-Load the items with [`odc.stac.load()`](https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html). The 4 tiles are combined into a single mosaic. Setting `crs='utm'` reprojects the data to the local UTM zone, so the `resolution` is in meters. For a quick preview, we request a coarser resolution of 50m. Since the files are COGs, only the overviews are read instead of the full resolution pixels. The tiles are clipped to the district, so we pass the bounding box of the collection to load only the area covered by the data.
+Load the items with [`odc.stac.load()`](https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html). The tiles are combined into a single mosaic. Setting `crs='utm'` reprojects the data to the local UTM zone, so the `resolution` is in meters. For a quick preview, we request a coarser resolution of 50m. Since the files are COGs, only the overviews are read instead of the full resolution pixels. The tiles are clipped to the region, so we pass the bounding box of the collection to load only the area covered by the data.
 
 
 ```python
@@ -414,7 +414,7 @@ water_ds = stac.load(
 water_ds
 ```
 
-Count the number of months in which water was detected (class value 2) at each pixel, and mask the pixels outside the district.
+Count the number of months in which water was detected (class value 2) at each pixel, and mask the pixels outside the region.
 
 
 ```python

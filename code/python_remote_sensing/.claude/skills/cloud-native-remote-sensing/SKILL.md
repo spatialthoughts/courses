@@ -147,6 +147,20 @@ aoi_gdf_reprojected = aoi_gdf.to_crs(map_data.rio.crs)
 map_data_clipped = map_data.rio.clip(aoi_gdf_reprojected.geometry)
 ```
 
+**Always call `.compute()` before `rio.clip()`.** `rio.clip()` builds an in-memory mask the size of the raster. On a Dask-backed array, that mask gets embedded in the graph and sent to the scheduler, causing a `Sending large graph of size ...` warning and slowdowns. Build the full lazy graph first, then compute and clip as the last steps before exporting:
+
+```python
+# Bad: the clip mask is embedded in the Dask graph
+tile_da.rio.clip(aoi_gdf_reprojected.geometry, drop=False).rio.to_raster(path, driver='COG')
+
+# Good: workers load the pixels in parallel, then clip in memory
+tile_da = tile_da.compute()
+tile_da = tile_da.rio.clip(aoi_gdf_reprojected.geometry, drop=False)
+tile_da.rio.to_raster(path, driver='COG')
+```
+
+If the raster is too large to fit in memory, split it into tiles and compute, clip and export one tile at a time.
+
 As an alternative, `odc.geo.xr.crop()` can be used to clip a raster to a bounding box. It is Dask-aware and lazy.
 
 

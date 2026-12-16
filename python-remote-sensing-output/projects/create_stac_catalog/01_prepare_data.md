@@ -3,13 +3,13 @@
 In this notebook, we will prepare the data for creating a [STAC](https://stacspec.org/) catalog for your chosen region of interest. The catalog will have two collections from two very different sources:
 
 - **ETH Global Canopy Height (2020)**: a 10m canopy height model hosted on Google Earth Engine. A single band image that we fetch it with [XEE](https://github.com/google/Xee) and export it as a set of 10000 x 10000 pixel tiles.
-- **JRC Global Surface Water Monthly History (2024)**: monthly water maps published by the European Commission Joint Research Centre as individual tiles for each month. We read only the pixels for our district directly from the cloud and save one file per month.
+- **JRC Global Surface Water Monthly History (2024)**: monthly water maps published by the European Commission Joint Research Centre as individual tiles for each month. We read only the pixels for our region directly from the cloud and save one file per month.
 
 These datasets are representative of a typical workflow of publishing datasets which can be split by space (tiled across a region) and time (tiled by time step). You may replace the above datasets with any other dataset of your choice for this project.
 
 ### Overview of the Task
 
-We first select an Admin2 (district) boundary using the FieldMaps administrative boundaries GeoParquet file. We then export the canopy height tiles and the monthly surface water maps as COGs. For each source, we also save the metadata (dates, resolution, license, etc.) needed to create the STAC catalog in the next notebook.
+We first select an Admin2 region boundary using the FieldMaps administrative boundaries GeoParquet file. We then export the canopy height tiles and the monthly surface water maps as COGs. For each source, we also save the metadata (dates, resolution, license, etc.) needed to create the STAC catalog in the next notebook.
 
 *Note: You must have a Google Earth Engine account to complete this section. If you do not have one, [follow our guide](https://courses.spatialthoughts.com/gee-sign-up.html) to sign up.*
 
@@ -36,7 +36,7 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing'
+    drive_data_folder = 'python-remote-sensing/create_stac_catalog'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
@@ -45,9 +45,9 @@ else:
     output_folder = 'output'
 
 if not os.path.exists(data_folder):
-    os.mkdir(data_folder)
+    os.makedirs(data_folder)
 if not os.path.exists(output_folder):
-    os.mkdir(output_folder)
+    os.makedirs(output_folder)
 
 print(f'Environment: {environment}')
 print(f'Data folder: {data_folder}')
@@ -147,7 +147,7 @@ client.register_plugin(ee_plugin)
 
 ### Select the Target Admin Boundary
 
-[FieldMaps](https://fieldmaps.io/data/) provides open datasets of global administrative boundaries. We use DuckDB to query the Admin2 boundaries GeoParquet file directly from the cloud and select a single district in Karnataka as our target.
+[FieldMaps](https://fieldmaps.io/data/) provides open datasets of global administrative boundaries. We use DuckDB to query the Admin2 boundaries GeoParquet file directly from the cloud and select a single Admin2 region as our target.
 
 Initialize DuckDB and enable the spatial extension.
 
@@ -165,19 +165,17 @@ The source is a single large GeoParquet file containing global Admin2 boundaries
 parquet_url = 'https://data.fieldmaps.io/edge-matched/open/intl/adm2_polygons.parquet'
 ```
 
-Query all Admin2 districts within the state of Karnataka, India. `adm0_src` is the [3-digit ISO code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3) for the country.
+Query all Admin2 regions within a country. `adm0_src` is the [3-digit ISO code](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-3) for the country.
 
 
 ```python
 country = 'IND'
-adm1_name = 'Karnātaka'
 
 query = f'''
 SELECT adm1_name, adm1_id, adm2_name, adm2_id, ST_AsWKB(geometry) AS geometry
 FROM read_parquet('{parquet_url}')
 WHERE
-  adm0_src = '{country}' and
-  adm1_name = '{adm1_name}'
+  adm0_src = '{country}'
 '''
 
 admin2_df = con.sql(query).df()
@@ -195,36 +193,36 @@ admin2_gdf = gpd.GeoDataFrame(
 admin2_gdf
 ```
 
-Visualize all the districts of Karnataka to see the exact `adm2_name` spelling for the district you want to pick.
+Visualize all the Admin2 regions and select a region of your choice. Click on any polygon to see all the attributes. Copy the `adm2_id` for the next step.
 
 
 ```python
 viz(admin2_gdf)
 ```
 
-Set the name of the district you want to use as your target boundary.
+Set the `adm2_id` of the region you want to use as your target boundary.
 
 
 ```python
-selected = 'Mysore'
+selected = 'IND-20230119-16-23'
 ```
 
-Filter the GeoDataFrame to the selected district.
+Filter the GeoDataFrame to the selected region.
 
 
 ```python
-target_gdf = admin2_gdf[admin2_gdf['adm2_name'] == selected].reset_index(drop=True)
+target_gdf = admin2_gdf[admin2_gdf['adm2_id'] == selected].reset_index(drop=True)
 target_gdf
 ```
 
-Visualize the selected district boundary.
+Visualize the selected region boundary.
 
 
 ```python
 viz(target_gdf)
 ```
 
-Extract the bounding box and geometry of the selected district. We will use these to select the tiles and pixels to export.
+Extract the bounding box and geometry of the selected region. We will use these to select the tiles and pixels to export.
 
 
 ```python
@@ -267,9 +265,9 @@ print(canopy_start, canopy_end)
 When splitting a large raster into tiles for a STAC catalog, a few [best practices](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md) help keep the catalog consistent and easy to extend.
 
 - Keep the native CRS and pixel grid of the source. No resampling means no loss of information, and every tile lines up exactly with its neighbours.
-- Anchor the tiles to a fixed global grid starting at the origin of the dataset. Each tile then gets a stable row/column id. If you later export a neighbouring district, the shared tiles have the same id and never overlap.
+- Anchor the tiles to a fixed global grid starting at the origin of the dataset. Each tile then gets a stable row/column id. If you later export a neighbouring region, the shared tiles have the same id and never overlap.
 - Use a fixed tile size. Each tile becomes one STAC Item, so the tile size controls how many Items the catalog has.
-- Keep the full tile extent, but clip the data to the district. Every tile covers its complete block of the grid, while the pixels outside the district boundary are set to nodata. The nodata pixels compress very well, so they add little to the file size.
+- Keep the full tile extent, but clip the data to the region. Every tile covers its complete block of the grid, while the pixels outside the region boundary are set to nodata. The nodata pixels compress very well, so they add little to the file size.
 
 Set the tile size and extract the pixel size and origin from the native grid.
 
@@ -282,7 +280,7 @@ tile_height = tile_size * -y_res
 print(f'Each tile covers {tile_width:.4f} x {tile_height:.4f} degrees')
 ```
 
-Find the range of tile rows and columns covering the bounding box of the district. Rows are counted southwards from the top of the grid and columns eastwards from the left edge.
+Find the range of tile rows and columns covering the bounding box of the region. Rows are counted southwards from the top of the grid and columns eastwards from the left edge.
 
 
 ```python
@@ -293,7 +291,7 @@ row_end = math.floor((origin_y - ymin) / tile_height)
 print(f'Rows: {row_start}-{row_end}, Columns: {col_start}-{col_end}')
 ```
 
-Create a polygon for each tile using [`shapely.geometry.box()`](https://shapely.readthedocs.io/en/stable/reference/shapely.box.html) and keep only the tiles that intersect the district.
+Create a polygon for each tile using [`shapely.geometry.box()`](https://shapely.readthedocs.io/en/stable/reference/shapely.box.html) and keep only the tiles that intersect the region.
 
 
 ```python
@@ -312,10 +310,10 @@ tiles_gdf['col'] = [col for row in rows for col in cols]
 tiles_gdf = tiles_gdf[tiles_gdf.intersects(district_geometry)].reset_index(drop=True)
 tiles_gdf['tile_id'] = [f'r{row:04d}_c{col:04d}'
                         for row, col in zip(tiles_gdf['row'], tiles_gdf['col'])]
-print(f'{len(tiles_gdf)} tiles intersect the district')
+print(f'{len(tiles_gdf)} tiles intersect the region')
 ```
 
-Visualize the tile grid with the district boundary.
+Visualize the tile grid with the region boundary.
 
 
 ```python
@@ -376,7 +374,7 @@ canopy_da
 
 #### Clip and Export the Tiles
 
-We follow the [STAC catalog layout best practice](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#catalog-layout) of keeping each collection in its own folder. Each tile is selected from the full array by its pixel offsets and clipped to the district boundary with [`rio.clip()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip). We set `drop=False` to keep the full tile extent, and the pixels outside the district are set to the nodata value. The tile is then written as a COG with [`rio.to_raster()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.to_raster) using the [GDAL COG driver](https://gdal.org/en/stable/drivers/raster/cog.html). The driver adds internal tiling and overviews automatically. Calling `to_raster()` triggers the Dask computation, and the workers fetch the pixels for each tile from Earth Engine in parallel. Tiles that already exist are skipped so you can re-run the cell if it is interrupted.
+We follow the [STAC catalog layout best practice](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#catalog-layout) of keeping each collection in its own folder. Each tile is selected from the full array by its pixel offsets and clipped to the region boundary with [`rio.clip()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip). We set `drop=False` to keep the full tile extent, and the pixels outside the region are set to the nodata value. The tile is then written as a COG with [`rio.to_raster()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.to_raster) using the [GDAL COG driver](https://gdal.org/en/stable/drivers/raster/cog.html). The driver adds internal tiling and overviews automatically. Calling `to_raster()` triggers the Dask computation, and the workers fetch the pixels for each tile from Earth Engine in parallel. Tiles that already exist are skipped so you can re-run the cell if it is interrupted.
 
 
 ```python
@@ -440,7 +438,7 @@ plt.show()
 
 STAC clients such as [STAC Browser](https://radiantearth.github.io/stac-browser/) show a small preview image for each Item and Collection. These are added to the catalog as [thumbnail assets](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#list-of-asset-roles): small PNG or JPEG images, ideally smaller than 600 x 600 pixels, that load quickly in a web browser.
 
-We create a thumbnail for each tile by reading a coarser overview of the COG. Since the tiles are clipped, we crop it to the part of the tile within the district with [`rio.clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) and save it with [`plt.imsave()`](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.imsave.html) using the same colormap as our preview. The nodata pixels are set to NaN, which are saved as transparent pixels. Each thumbnail is saved next to its COG with the same name.
+We create a thumbnail for each tile by reading a coarser overview of the COG. Since the tiles are clipped, we crop it to the part of the tile within the region with [`rio.clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) and save it with [`plt.imsave()`](https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.imsave.html) using the same colormap as our preview. The nodata pixels are set to NaN, which are saved as transparent pixels. Each thumbnail is saved next to its COG with the same name.
 
 
 ```python
@@ -456,7 +454,7 @@ for tile in tiles_gdf.itertuples():
     print(f'Saved {output_path}')
 ```
 
-Create a thumbnail for the collection from a mosaic of all the tiles. We read the coarsest overview of each tile, merge them and crop the mosaic to the bounding box of the district.
+Create a thumbnail for the collection from a mosaic of all the tiles. We read the coarsest overview of each tile, merge them and crop the mosaic to the bounding box of the region.
 
 
 ```python
@@ -475,7 +473,7 @@ print(f'Saved {output_path}')
 
 #### Save the Metadata
 
-The next notebook will turn each tile into a STAC Item and the dataset into a STAC Collection. We save the item-level metadata (id, file names of the COG and thumbnail, date range and footprint) as a GeoJSON file, with one feature per tile. The file name is stored relative to the collection folder so the catalog stays portable. Since the tiles are clipped, the footprint of each tile is the part of the tile that falls within the district.
+The next notebook will turn each tile into a STAC Item and the dataset into a STAC Collection. We save the item-level metadata (id, file names of the COG and thumbnail, date range and footprint) as a GeoJSON file, with one feature per tile. The file name is stored relative to the collection folder so the catalog stays portable. Since the tiles are clipped, the footprint of each tile is the part of the tile that falls within the region.
 
 
 ```python
@@ -544,7 +542,7 @@ The [JRC Global Surface Water](https://global-surface-water.appspot.com/) datase
 | 1 | Not water |
 | 2 | Water detected |
 
-The [download page](https://global-surface-water.appspot.com/download) provides a Python script that downloads the data as 10 x 10 degree GeoTIFF tiles of 40000 x 40000 pixels. Each tile is around 40MB and our district covers a small part of it. These tiles are COGs, so instead of downloading whole tiles, we adapt the URL pattern from the script and read only the pixels within our district.
+The [download page](https://global-surface-water.appspot.com/download) provides a Python script that downloads the data as 10 x 10 degree GeoTIFF tiles of 40000 x 40000 pixels. Each tile is around 40MB and our region covers a small part of it. These tiles are COGs, so instead of downloading whole tiles, we adapt the URL pattern from the script and read only the pixels within our region.
 
 > Note: The *Yearly Water History* for 2022-2024 is only available as an Earth Engine asset, so we use the *Monthly Water History*, which is available for download as GeoTIFF files.
 
@@ -557,7 +555,7 @@ base_url = ('https://s3.waw4-1.cloudferro.com/swift/v1/global-surface-water/'
 year = 2024
 ```
 
-The tiles are named after their top-left corner, for example `70E_20N` covers longitudes 70E to 80E and latitudes 10N to 20N. Find the ids of all tiles covering the bounding box of our district.
+The tiles are named after their top-left corner, for example `70E_20N` covers longitudes 70E to 80E and latitudes 10N to 20N. Find the ids of all tiles covering the bounding box of our region.
 
 
 ```python
@@ -572,9 +570,9 @@ gsw_tiles
 
 #### Clip and Export the Monthly Tiles
 
-For each month, we read the tiles covering the district and use [`rio.clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) to read only the pixels within its bounding box. If the district spans multiple tiles, [`merge_arrays()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.merge.merge_arrays) stitches them together. We then clip the result to the district boundary and save it as a COG.
+For each month, we read the tiles covering the region and use [`rio.clip_box()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip_box) to read only the pixels within its bounding box. If the region spans multiple tiles, [`merge_arrays()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.merge.merge_arrays) stitches them together. We then clip the result to the region boundary and save it as a COG.
 
-The source files have no nodata value, and 0 is a valid value meaning *No observations*. We set 255 as the nodata value so the pixels outside the district boundary are not confused with real data.
+The source files have no nodata value, and 0 is a valid value meaning *No observations*. We set 255 as the nodata value so the pixels outside the region boundary are not confused with real data.
 
 Unlike the canopy height data, the monthly maps are not split into tiles. Every month covers the same small area, so one file per month (one STAC Item per month) is the simplest structure.
 

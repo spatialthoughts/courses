@@ -51,7 +51,6 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 
 
 ```python
-%%capture
 if environment in ['colab', 'colab_enterprise']:
   !pip install pystac-client odc-stac rioxarray dask['distributed'] \
       xvec exactextract jupyter-server-proxy botocore
@@ -152,8 +151,9 @@ search = catalog.search(
     collections=['sentinel-2-c1-l2a'],
     bbox=bbox,
     datetime=f'{year}',
+    # Keep all but the most cloudy scenes
     query={
-        'eo:cloud_cover': {'lt': 30},
+        'eo:cloud_cover': {'lt': 80},
     },
 )
 items = search.item_collection()
@@ -264,21 +264,28 @@ test_result = process_tile(test_tile, fields_gdf, ndvi_cube)
 test_result
 ```
 
-Plot the NDVI time series for the fields in this test tile.
+Plot the NDVI time series for each field in this test tile. Each field is shown in a separate row with the same Y-axis range, so they are easy to compare.
 
 
 ```python
-fig, ax = plt.subplots(1, 1)
-fig.set_size_inches(8, 4)
+field_groups = test_result.groupby('field_id')
+num_fields = len(field_groups)
 
-for field_id, group in test_result.groupby('field_id'):
-    ax.plot(group['time'], group['ndvi_mean'], marker='o', markersize=3, label=f'field {field_id}')
+# Create one row per field. squeeze=False ensures axes is always an array,
+# even when the tile has a single field.
+fig, axes = plt.subplots(num_fields, 1, sharex=True, squeeze=False)
+fig.set_size_inches(8, 3 * num_fields + 1)
 
-ax.xaxis.set_major_formatter(mdates.DateFormatter('%Y-%m-%d'))
-ax.set_ylabel('Mean NDVI')
-ax.set_title(f"NDVI Time Series - {test_tile['tile_id']}")
-ax.legend(fontsize=8)
+for ax, (field_id, group) in zip(axes.flat, field_groups):
+    ax.plot(group['time'], group['ndvi_mean'], marker='o', markersize=3)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel('Mean NDVI')
+    ax.set_title(f'Field {field_id}')
+    ax.xaxis.set_major_formatter(mdates.DateFormatter('%Y-%m-%d'))
+
+fig.suptitle(f"NDVI Time Series - {test_tile['tile_id']}")
 fig.autofmt_xdate()
+plt.tight_layout()
 plt.show()
 ```
 
