@@ -116,11 +116,11 @@ bucket_name = 'spatialthoughts-public-data'
 sub_folder = 'python-remote-sensing/stac-catalog'
 ```
 
-If you are running this notebook in Colab, authenticate with your Google account. On a local machine, the client uses your [Application Default Credentials](https://cloud.google.com/docs/authentication/provide-credentials-adc).
+If you are running this notebook in Colab, authenticate with your Google account. Colab Enterprise runtimes are already authenticated, so no extra step is needed. On a local machine, install the [gcloud CLI](https://cloud.google.com/sdk/docs/install) and run `gcloud auth application-default login` once in a terminal to set up your [Application Default Credentials](https://cloud.google.com/docs/authentication/provide-credentials-adc).
 
 
 ```python
-if environment in ['colab', 'colab_enterprise']:
+if environment == 'colab':
     from google.colab import auth
     auth.authenticate_user()
 

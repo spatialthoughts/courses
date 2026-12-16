@@ -374,7 +374,7 @@ canopy_da
 
 #### Clip and Export the Tiles
 
-We follow the [STAC catalog layout best practice](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#catalog-layout) of keeping each collection in its own folder. Each tile is selected from the full array by its pixel offsets and clipped to the region boundary with [`rio.clip()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip). We set `drop=False` to keep the full tile extent, and the pixels outside the region are set to the nodata value. The tile is then written as a COG with [`rio.to_raster()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.to_raster) using the [GDAL COG driver](https://gdal.org/en/stable/drivers/raster/cog.html). The driver adds internal tiling and overviews automatically. Calling `to_raster()` triggers the Dask computation, and the workers fetch the pixels for each tile from Earth Engine in parallel. Tiles that already exist are skipped so you can re-run the cell if it is interrupted.
+We follow the [STAC catalog layout best practice](https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#catalog-layout) of keeping each collection in its own folder.
 
 
 ```python
@@ -382,6 +382,8 @@ canopy_folder = os.path.join(output_folder, 'eth_canopy_height')
 if not os.path.exists(canopy_folder):
     os.mkdir(canopy_folder)
 ```
+
+We now compute and save each tile. Each tile is selected from the full array by its pixel offsets and loaded into memory. We then clip the tile to the region boundary keeping `drop=False` to keep the full tile extent, and the pixels outside the region are set to the nodata value.
 
 
 ```python
@@ -396,7 +398,7 @@ for tile in tiles_gdf.itertuples():
     x_start = (tile.col - col_start) * tile_size
     tile_da = canopy_da.isel(
         y=slice(y_start, y_start + tile_size),
-        x=slice(x_start, x_start + tile_size))
+        x=slice(x_start, x_start + tile_size)).compute()
     tile_da = tile_da.rio.clip(target_gdf.geometry, drop=False)
     tile_da.rio.to_raster(output_path, driver='COG', compress='DEFLATE')
     print(f'Saved {output_path}')
@@ -430,7 +432,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_58_0.png)
+![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_59_0.png)
     
 
 
@@ -632,7 +634,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_76_0.png)
+![](python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_77_0.png)
     
 
 

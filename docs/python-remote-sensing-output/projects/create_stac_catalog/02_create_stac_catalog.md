@@ -141,7 +141,7 @@ Create the root catalog.
 catalog = pystac.Catalog(
     id='stac-catalog',
     title='STAC Catalog',
-    description='Canopy height and surface water data for an Admin2 region.'
+    description='A STAC catalog created in Cloud Native Remote Sensing with Python course'
 )
 ```
 
@@ -229,7 +229,7 @@ The Collection is created from `metadata.json`. Its [extent](https://pystac.read
 ```python
 def create_collection(metadata, items_gdf, collection_folder):
     extent = pystac.Extent(
-        spatial=pystac.SpatialExtent([list(items_gdf.total_bounds)]),
+        spatial=pystac.SpatialExtent([items_gdf.total_bounds.tolist()]),
         temporal=pystac.TemporalExtent([[
             str_to_datetime(metadata['start_datetime']),
             str_to_datetime(metadata['end_datetime'])

@@ -775,7 +775,7 @@ from below.</li>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="ex">conda</span> install <span class="at">-c</span> conda-forge <span class="at">-y</span> <span class="kw">`</span></span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="ex">botocore</span> bottleneck coiled dask dask-labextension distributed duckdb earthengine-api <span class="kw">`</span></span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="ex">exactextract</span> geopandas icechunk jupyterlab jupyter-server-proxy lonboard <span class="kw">`</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="ex">exactextract</span> geopandas google-cloud-storage icechunk jupyterlab jupyter-server-proxy lonboard <span class="kw">`</span></span>
 <span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="ex">matplotlib</span> netcdf4 numpy odc-algo odc-stac omnicloudmask openpyxl pandas <span class="kw">`</span></span>
 <span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="ex">pcodec</span> planetary-computer pyproj pystac-client python-graphviz rioxarray <span class="kw">`</span></span>
 <span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="ex">scikit-learn</span> xarray xarray-spatial xee xvec</span></code></pre></div>
@@ -783,7 +783,7 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="ex">conda</span> install <span class="at">-c</span> conda-forge <span class="at">-y</span> <span class="dt">\</span></span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  botocore bottleneck coiled dask dask-labextension distributed duckdb earthengine-api <span class="dt">\</span></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  exactextract geopandas icechunk jupyterlab jupyter-server-proxy lonboard <span class="dt">\</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  exactextract geopandas google-cloud-storage icechunk jupyterlab jupyter-server-proxy lonboard <span class="dt">\</span></span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  matplotlib netcdf4 numpy odc-algo odc-stac omnicloudmask openpyxl pandas <span class="dt">\</span></span>
 <span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  pcodec planetary-computer pyproj pystac-client python-graphviz rioxarray <span class="dt">\</span></span>
 <span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  scikit-learn xarray xarray-spatial xee xvec</span></code></pre></div>
@@ -8634,24 +8634,16 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb497-1"><a 
 <p>We follow the <a
 href="https://github.com/radiantearth/stac-spec/blob/master/best-practices.md#catalog-layout">STAC
 catalog layout best practice</a> of keeping each collection in its own
-folder. Each tile is selected from the full array by its pixel offsets
-and clipped to the region boundary with <a
-href="https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.clip"><code>rio.clip()</code></a>.
-We set <code>drop=False</code> to keep the full tile extent, and the
-pixels outside the region are set to the nodata value. The tile is then
-written as a COG with <a
-href="https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.raster_array.RasterArray.to_raster"><code>rio.to_raster()</code></a>
-using the <a
-href="https://gdal.org/en/stable/drivers/raster/cog.html">GDAL COG
-driver</a>. The driver adds internal tiling and overviews automatically.
-Calling <code>to_raster()</code> triggers the Dask computation, and the
-workers fetch the pixels for each tile from Earth Engine in parallel.
-Tiles that already exist are skipped so you can re-run the cell if it is
-interrupted.</p>
+folder.</p>
 <div class="sourceCode" id="cb498"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb498-1"><a href="#cb498-1" tabindex="-1"></a>canopy_folder <span class="op">=</span> os.path.join(output_folder, <span class="st">&#39;eth_canopy_height&#39;</span>)</span>
 <span id="cb498-2"><a href="#cb498-2" tabindex="-1"></a><span class="cf">if</span> <span class="kw">not</span> os.path.exists(canopy_folder):</span>
 <span id="cb498-3"><a href="#cb498-3" tabindex="-1"></a>    os.mkdir(canopy_folder)</span></code></pre></div>
+<p>We now compute and save each tile. Each tile is selected from the
+full array by its pixel offsets and loaded into memory. We then clip the
+tile to the region boundary keeping <code>drop=False</code> to keep the
+full tile extent, and the pixels outside the region are set to the
+nodata value.</p>
 <div class="sourceCode" id="cb499"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb499-1"><a href="#cb499-1" tabindex="-1"></a><span class="op">%%</span>time</span>
 <span id="cb499-2"><a href="#cb499-2" tabindex="-1"></a><span class="cf">for</span> tile <span class="kw">in</span> tiles_gdf.itertuples():</span>
@@ -8664,7 +8656,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb499-1"><a 
 <span id="cb499-9"><a href="#cb499-9" tabindex="-1"></a>    x_start <span class="op">=</span> (tile.col <span class="op">-</span> col_start) <span class="op">*</span> tile_size</span>
 <span id="cb499-10"><a href="#cb499-10" tabindex="-1"></a>    tile_da <span class="op">=</span> canopy_da.isel(</span>
 <span id="cb499-11"><a href="#cb499-11" tabindex="-1"></a>        y<span class="op">=</span><span class="bu">slice</span>(y_start, y_start <span class="op">+</span> tile_size),</span>
-<span id="cb499-12"><a href="#cb499-12" tabindex="-1"></a>        x<span class="op">=</span><span class="bu">slice</span>(x_start, x_start <span class="op">+</span> tile_size))</span>
+<span id="cb499-12"><a href="#cb499-12" tabindex="-1"></a>        x<span class="op">=</span><span class="bu">slice</span>(x_start, x_start <span class="op">+</span> tile_size)).compute()</span>
 <span id="cb499-13"><a href="#cb499-13" tabindex="-1"></a>    tile_da <span class="op">=</span> tile_da.rio.clip(target_gdf.geometry, drop<span class="op">=</span><span class="va">False</span>)</span>
 <span id="cb499-14"><a href="#cb499-14" tabindex="-1"></a>    tile_da.rio.to_raster(output_path, driver<span class="op">=</span><span class="st">&#39;COG&#39;</span>, compress<span class="op">=</span><span class="st">&#39;DEFLATE&#39;</span>)</span>
 <span id="cb499-15"><a href="#cb499-15" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f&#39;Saved </span><span class="sc">{</span>output_path<span class="sc">}</span><span class="ss">&#39;</span>)</span></code></pre></div>
@@ -8698,7 +8690,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb500-1"><a 
 <span id="cb500-17"><a href="#cb500-17" tabindex="-1"></a>ax.set_aspect(<span class="st">&#39;equal&#39;</span>)</span>
 <span id="cb500-18"><a href="#cb500-18" tabindex="-1"></a>plt.show()</span></code></pre></div>
 <p><img
-src="python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_58_0.png" /></p>
+src="python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_59_0.png" /></p>
 </div>
 <div id="create-thumbnails" class="section level4">
 <h4>Create Thumbnails</h4>
@@ -8934,7 +8926,7 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb509-1"><a 
 <span id="cb509-15"><a href="#cb509-15" tabindex="-1"></a>plt.tight_layout()</span>
 <span id="cb509-16"><a href="#cb509-16" tabindex="-1"></a>plt.show()</span></code></pre></div>
 <p><img
-src="python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_76_0.png" /></p>
+src="python-remote-sensing-output/projects/create_stac_catalog/01_prepare_data_files/01_prepare_data_77_0.png" /></p>
 </div>
 <div id="create-thumbnails-1" class="section level4">
 <h4>Create Thumbnails</h4>
@@ -9191,7 +9183,7 @@ actual files).</li>
 class="sourceCode python"><code class="sourceCode python"><span id="cb522-1"><a href="#cb522-1" tabindex="-1"></a>catalog <span class="op">=</span> pystac.Catalog(</span>
 <span id="cb522-2"><a href="#cb522-2" tabindex="-1"></a>    <span class="bu">id</span><span class="op">=</span><span class="st">&#39;stac-catalog&#39;</span>,</span>
 <span id="cb522-3"><a href="#cb522-3" tabindex="-1"></a>    title<span class="op">=</span><span class="st">&#39;STAC Catalog&#39;</span>,</span>
-<span id="cb522-4"><a href="#cb522-4" tabindex="-1"></a>    description<span class="op">=</span><span class="st">&#39;Canopy height and surface water data for an Admin2 region.&#39;</span></span>
+<span id="cb522-4"><a href="#cb522-4" tabindex="-1"></a>    description<span class="op">=</span><span class="st">&#39;A STAC catalog created in Cloud Native Remote Sensing with Python course&#39;</span></span>
 <span id="cb522-5"><a href="#cb522-5" tabindex="-1"></a>)</span></code></pre></div>
 <div id="create-an-item" class="section level4">
 <h4>Create an Item</h4>
@@ -9299,7 +9291,7 @@ the terms.</p>
 <div class="sourceCode" id="cb525"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb525-1"><a href="#cb525-1" tabindex="-1"></a><span class="kw">def</span> create_collection(metadata, items_gdf, collection_folder):</span>
 <span id="cb525-2"><a href="#cb525-2" tabindex="-1"></a>    extent <span class="op">=</span> pystac.Extent(</span>
-<span id="cb525-3"><a href="#cb525-3" tabindex="-1"></a>        spatial<span class="op">=</span>pystac.SpatialExtent([<span class="bu">list</span>(items_gdf.total_bounds)]),</span>
+<span id="cb525-3"><a href="#cb525-3" tabindex="-1"></a>        spatial<span class="op">=</span>pystac.SpatialExtent([items_gdf.total_bounds.tolist()]),</span>
 <span id="cb525-4"><a href="#cb525-4" tabindex="-1"></a>        temporal<span class="op">=</span>pystac.TemporalExtent([[</span>
 <span id="cb525-5"><a href="#cb525-5" tabindex="-1"></a>            str_to_datetime(metadata[<span class="st">&#39;start_datetime&#39;</span>]),</span>
 <span id="cb525-6"><a href="#cb525-6" tabindex="-1"></a>            str_to_datetime(metadata[<span class="st">&#39;end_datetime&#39;</span>])</span>
@@ -9622,11 +9614,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb543-1"><a 
 <span id="cb543-3"><a href="#cb543-3" tabindex="-1"></a>bucket_name <span class="op">=</span> <span class="st">&#39;spatialthoughts-public-data&#39;</span></span>
 <span id="cb543-4"><a href="#cb543-4" tabindex="-1"></a>sub_folder <span class="op">=</span> <span class="st">&#39;python-remote-sensing/stac-catalog&#39;</span></span></code></pre></div>
 <p>If you are running this notebook in Colab, authenticate with your
-Google account. On a local machine, the client uses your <a
+Google account. Colab Enterprise runtimes are already authenticated, so
+no extra step is needed. On a local machine, install the <a
+href="https://cloud.google.com/sdk/docs/install">gcloud CLI</a> and run
+<code>gcloud auth application-default login</code> once in a terminal to
+set up your <a
 href="https://cloud.google.com/docs/authentication/provide-credentials-adc">Application
 Default Credentials</a>.</p>
 <div class="sourceCode" id="cb544"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb544-1"><a href="#cb544-1" tabindex="-1"></a><span class="cf">if</span> environment <span class="kw">in</span> [<span class="st">&#39;colab&#39;</span>, <span class="st">&#39;colab_enterprise&#39;</span>]:</span>
+class="sourceCode python"><code class="sourceCode python"><span id="cb544-1"><a href="#cb544-1" tabindex="-1"></a><span class="cf">if</span> environment <span class="op">==</span> <span class="st">&#39;colab&#39;</span>:</span>
 <span id="cb544-2"><a href="#cb544-2" tabindex="-1"></a>    <span class="im">from</span> google.colab <span class="im">import</span> auth</span>
 <span id="cb544-3"><a href="#cb544-3" tabindex="-1"></a>    auth.authenticate_user()</span>
 <span id="cb544-4"><a href="#cb544-4" tabindex="-1"></a></span>
