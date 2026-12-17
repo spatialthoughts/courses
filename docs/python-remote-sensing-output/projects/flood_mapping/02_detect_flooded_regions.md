@@ -29,13 +29,13 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing/projects/flood_mapping'
+    drive_data_folder = 'python-remote-sensing/flood_mapping'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
 else:
     data_folder = 'data'
-    output_folder = 'output'
+    output_folder = 'data'
 
 if not os.path.exists(data_folder):
     os.mkdir(data_folder)
@@ -53,7 +53,8 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 ```python
 %%capture
 if environment in ['colab', 'colab_enterprise']:
-  !pip install odc-stac rioxarray xarray-spatial
+  !pip install odc-stac rioxarray xarray-spatial \
+      dask['distributed'] jupyter-server-proxy
 ```
 
 Import all required libraries.
@@ -73,6 +74,25 @@ from matplotlib.patches import Patch
 from odc.stac import load
 from rasterio.enums import Resampling
 from rioxarray.merge import merge_arrays
+```
+
+Setup a local Dask cluster. This distributes the computation across multiple workers on your computer.
+
+
+```python
+from dask.distributed import Client
+client = Client()  # set up local cluster on the machine
+client
+```
+
+If you are running this notebook in Colab, you will need to create and use a proxy URL to see the dashboard running on the local server.
+
+
+```python
+if environment == 'colab':
+    from google.colab import output
+    port_to_expose = 8787  # This is the default port for Dask dashboard
+    print(output.eval_js(f'google.colab.kernel.proxyPort({port_to_expose})'))
 ```
 
 ### Load the Mosaics
@@ -130,6 +150,14 @@ diff_threshold = 1.25
 flooded = difference > diff_threshold
 ```
 
+Run this computation using the local Dask cluster and load the data into memory using `.compute()`.
+
+
+```python
+%%time
+flooded = flooded.compute()
+```
+
 Plot the initial estimate of the flooded area over the *after* image.
 
 
@@ -151,7 +179,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/flood_mapping/02_detect_flooded_regions_files/02_detect_flooded_regions_17_0.png)
+![](python-remote-sensing-output/projects/flood_mapping/02_detect_flooded_regions_files/02_detect_flooded_regions_23_0.png)
     
 
 
@@ -214,7 +242,7 @@ Consider the pixels that were covered with water in 80% or more of the observati
 
 ```python
 permanent_water = occurrence >= 80
-flooded = flooded & ~permanent_water
+flooded_masked = flooded & ~permanent_water
 ```
 
 #### Steep Slopes
@@ -268,28 +296,28 @@ Compute the slope in degrees using [`xrspatial.slope()`](https://xarray-spatial.
 
 ```python
 slope = xrspatial.slope(elevation)
-flooded = flooded & ~(slope >= 5)
+flooded_masked = flooded_masked & ~(slope >= 5)
 ```
 
 #### Isolated Pixels
 
 Speckle and other noise create small groups of isolated flooded pixels. We remove all groups smaller than 8 connected pixels using the [`rasterio.features.sieve()`](https://rasterio.readthedocs.io/en/stable/api/rasterio.features.html#rasterio.features.sieve) function. It uses the GDAL sieve algorithm, which replaces each small group with the value of its largest neighboring group.
 
-The function works on NumPy arrays, so it needs the full image in memory. So far all our operations have been lazy. We now load the result into memory using `compute()`. This is the step where the data is actually read and processed.
+The function works on NumPy arrays, so it needs the full image in memory. We now load the updated flooded image into memory using `compute()`.
 
 
 ```python
 %%time
-flooded = flooded.compute()
+flooded_masked = flooded_masked.compute()
 ```
 
 Apply the sieve. The function needs integer values, so we convert the boolean image to 0 and 1 values. We put the result back into a DataArray with the same coordinates and set the pixels outside the district to `NaN`.
 
 
 ```python
-sieved = rasterio.features.sieve(flooded.values.astype('uint8'), size=8, connectivity=8)
+sieved = rasterio.features.sieve(flooded_masked.astype('uint8'), size=8, connectivity=8)
 
-flooded_sieved = flooded.copy(data=sieved)
+flooded_sieved = flooded_masked.copy(data=sieved)
 flooded_sieved = flooded_sieved.where(before.notnull())
 ```
 
@@ -297,7 +325,7 @@ Plot the final flooded area over the *after* image. The pixels from the initial 
 
 
 ```python
-initial = (difference > diff_threshold).sel(**subset)
+initial = flooded.sel(**subset)
 final = flooded_sieved.sel(**subset) == 1
 removed = initial & ~final
 
@@ -324,7 +352,7 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/flood_mapping/02_detect_flooded_regions_files/02_detect_flooded_regions_41_0.png)
+![](python-remote-sensing-output/projects/flood_mapping/02_detect_flooded_regions_files/02_detect_flooded_regions_47_0.png)
     
 
 
@@ -369,4 +397,11 @@ color_table = {0: (0, 0, 0, 0), 1: (0, 0, 255, 255)}
 
 write_cog_with_colormap(flooded_mask, flooded_path, color_table)
 print(f'Saved {flooded_path}')
+```
+
+Close the Dask client. This prevents multiple clients being instantiated when running different notebooks on the same machine. This is not required on Colab but a good practice when you are running it on a local machine. Uncomment and run to shut down the Dask cluster.
+
+
+```python
+#client.shutdown()
 ```

@@ -51,6 +51,11 @@ print(f'Data folder: {data_folder}')
 print(f'Output folder: {output_folder}')
 ```
 
+    Environment: local
+    Data folder: data
+    Output folder: data
+
+
 Import all required libraries. The Earth Engine API (`earthengine-api`) comes pre-installed on Colab. Local runtimes are expected to have it installed already.
 
 
@@ -96,6 +101,9 @@ fields_gdf = gpd.read_file(fields_filepath)
 print(f'{len(fields_gdf)} fields')
 ```
 
+    100 fields
+
+
 Convert the GeoDataFrame to an Earth Engine [FeatureCollection](https://developers.google.com/earth-engine/guides/feature_collections). We keep only the `field_id` column and the geometry. This uploads the 100 field polygons with each request, which is fine for a small dataset. For many thousands of fields, upload them as an Earth Engine table asset instead.
 
 
@@ -136,6 +144,13 @@ filtered = s2 \
 filtered.size().getInfo()
 ```
 
+
+
+
+    290
+
+
+
 Each Sentinel-2 scene in Earth Engine covers a single tile, so the same date can have multiple images. The original notebook merges them with `groupby='solar_day'`. We do the same by making a list of unique dates and creating a [mosaic()](https://developers.google.com/earth-engine/apidocs/ee-imagecollection-mosaic) of all images from each date.
 
 
@@ -155,6 +170,13 @@ def mosaic_by_date(date):
 daily = ee.ImageCollection(dates.map(mosaic_by_date))
 daily.size().getInfo()
 ```
+
+
+
+
+    112
+
+
 
 Next we write a function that computes NDVI for one image. It applies the same steps as the original notebook.
 
@@ -252,6 +274,9 @@ selectors = ['field_id'] + date_columns
 print(f'{len(date_columns)} dates')
 ```
 
+    112 dates
+
+
 ### Export the Results
 
 Start a batch export of the wide table to a CSV file in your Google Drive using [Export.table.toDrive()](https://developers.google.com/earth-engine/apidocs/export-table-todrive). The file will be saved in the `earthengine` folder in your Drive. Batch exports run on the server and have no time limit.
@@ -292,21 +317,18 @@ eecu_hours = eecu_seconds / 3600
 print(f'EECU-hours used: {eecu_hours:.4f}')
 ```
 
-    EECU-hours used: 0.6153
+    EECU-hours used: 0.6497
 
 
-Convert the EECU-hours into a cost using the on-demand rate from the [Earth Engine pricing page](https://cloud.google.com/earth-engine/pricing). At the time of writing, both batch and online compute cost $0.40 per EECU-hour for the first 10,000 hours in a month. Paid plans include a monthly quota of EECU-hours, and noncommercial users can use Earth Engine for free within their quota. Check the pricing page for the current rates. We also compute the cost per 1,000 fields to help you estimate the cost of a larger run.
+Convert the EECU-hours into a cost using the on-demand rate from the [Earth Engine pricing page](https://cloud.google.com/earth-engine/pricing). At the time of writing, both batch and online compute cost $0.40 per EECU-hour for the first 10,000 hours in a month. Paid plans include a monthly quota of EECU-hours, and noncommercial users can use Earth Engine for free within their quota. Check the pricing page for the current rates.
 
 
 ```python
 price_per_eecu_hour = 0.40  # USD, on-demand rate
 cost = eecu_hours * price_per_eecu_hour
-cost_per_1000_fields = cost / len(fields_gdf) * 1000
 
 print(f'Estimated cost for {len(fields_gdf)} fields: ${cost:.4f}')
-print(f'Estimated cost per 1,000 fields: ${cost_per_1000_fields:.4f}')
 ```
 
-    Estimated cost for 100 fields: $0.2461
-    Estimated cost per 1,000 fields: $2.4614
+    Estimated cost for 100 fields: $0.2599
 

@@ -29,13 +29,13 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing/projects/flood_mapping'
+    drive_data_folder = 'python-remote-sensing/flood_mapping'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
 else:
     data_folder = 'data'
-    output_folder = 'output'
+    output_folder = 'data'
 
 if not os.path.exists(data_folder):
     os.mkdir(data_folder)
@@ -53,7 +53,7 @@ If we are on Google Colab, install the required packages. Local runtimes are exp
 ```python
 %%capture
 if environment in ['colab', 'colab_enterprise']:
-  !pip install rioxarray
+  !pip install rioxarray dask['distributed'] jupyter-server-proxy
 ```
 
 Import all required libraries.
@@ -65,6 +65,25 @@ import rioxarray as rxr
 from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch
 from rasterio.enums import Resampling
+```
+
+Setup a local Dask cluster. This distributes the computation across multiple workers on your computer.
+
+
+```python
+from dask.distributed import Client
+client = Client()  # set up local cluster on the machine
+client
+```
+
+If you are running this notebook in Colab, you will need to create and use a proxy URL to see the dashboard running on the local server.
+
+
+```python
+if environment == 'colab':
+    from google.colab import output
+    port_to_expose = 8787  # This is the default port for Dask dashboard
+    print(output.eval_js(f'google.colab.kernel.proxyPort({port_to_expose})'))
 ```
 
 ### Load the Flooded Area
@@ -85,6 +104,14 @@ flooded = rxr.open_rasterio(flooded_path, chunks=True).squeeze(drop=True)
 flooded
 ```
 
+Run this computation using the local Dask cluster and load the data into memory using `.compute()`.
+
+
+```python
+%%time
+flooded = flooded.compute()
+```
+
 ### Calculate the Total Inundated Area
 
 Our image is in a projected CRS (UTM), so each pixel covers the same area on the ground. We can count the flooded pixels and multiply the count by the area of a single pixel to get the total area. Get the pixel size using [`rio.resolution()`](https://corteva.github.io/rioxarray/stable/rioxarray.html#rioxarray.rioxarray.XRasterBase.resolution) and compute the area of one pixel in square meters.
@@ -100,7 +127,7 @@ Count the flooded pixels. The sum of a boolean image is the number of `True` pix
 
 
 ```python
-flooded_pixels = (flooded == 1).sum().compute().item()
+flooded_pixels = (flooded == 1).sum().item()
 flooded_area_ha = flooded_pixels * pixel_area_m2 / 10000
 print(f'Total inundated area: {flooded_area_ha:,.0f} hectares')
 ```
@@ -155,6 +182,14 @@ before = rxr.open_rasterio(before_path, masked=True, chunks=True).squeeze(drop=T
 cropland = cropland & before.notnull()
 ```
 
+Run this computation using the local Dask cluster and load the data into memory using `.compute()`.
+
+
+```python
+%%time
+cropland = cropland.compute()
+```
+
 ### Calculate the Affected Cropland Area
 
 A pixel is affected cropland if it is both flooded and cropland. Combine both images using the `&` (and) operator, then count the pixels and convert the count to hectares.
@@ -163,7 +198,7 @@ A pixel is affected cropland if it is both flooded and cropland. Combine both im
 ```python
 flooded_cropland = (flooded == 1) & cropland
 
-flooded_cropland_pixels = flooded_cropland.sum().compute().item()
+flooded_cropland_pixels = flooded_cropland.sum().item()
 flooded_cropland_area_ha = flooded_cropland_pixels * pixel_area_m2 / 10000
 print(f'Affected cropland area: {flooded_cropland_area_ha:,.0f} hectares')
 ```
@@ -217,6 +252,13 @@ plt.show()
 
 
     
-![](python-remote-sensing-output/projects/flood_mapping/03_calculate_flood_impact_files/03_calculate_flood_impact_28_0.png)
+![](python-remote-sensing-output/projects/flood_mapping/03_calculate_flood_impact_files/03_calculate_flood_impact_36_0.png)
     
 
+
+Close the Dask client. This prevents multiple clients being instantiated when running different notebooks on the same machine. This is not required on Colab but a good practice when you are running it on a local machine. Uncomment and run to shut down the Dask cluster.
+
+
+```python
+#client.shutdown()
+```

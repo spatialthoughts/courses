@@ -35,7 +35,7 @@ if environment == 'colab' and use_google_drive:
     output_folder = drive_folder_path
 else:
     data_folder = 'data'
-    output_folder = 'output'
+    output_folder = 'data'
 
 if not os.path.exists(data_folder):
     os.makedirs(data_folder)
@@ -182,7 +182,8 @@ You can also explore the catalog in a web browser with [STAC Browser](https://gi
 
 
 ```python
-browser_url = f'https://browser.moregeo.it/external/storage.googleapis.com/{bucket_name}/{sub_folder}/catalog.json'
+browser_prefix = 'https://browser.moregeo.it/external/'
+browser_url = browser_prefix + catalog_url.removeprefix('https://')
 print(browser_url)
 ```
 

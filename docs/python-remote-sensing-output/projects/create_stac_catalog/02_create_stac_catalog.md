@@ -35,7 +35,7 @@ if environment == 'colab' and use_google_drive:
     output_folder = drive_folder_path
 else:
     data_folder = 'data'
-    output_folder = 'output'
+    output_folder = 'data'
 
 if not os.path.exists(data_folder):
     os.makedirs(data_folder)
@@ -152,7 +152,7 @@ We write a function that creates a STAC Item from a row of `items.geojson`. Each
 - A footprint geometry and bounding box in WGS84 latitude/longitude, as required by STAC.
 - A date range using the `start_datetime` and `end_datetime` fields. Both of our datasets cover a time period rather than a single moment, so `datetime` is set to `None`.
 - The ground sample distance (`gsd`) of the data.
-- A data asset pointing to the COG. The [STAC 1.1 band fields](https://github.com/radiantearth/stac-spec/blob/master/commons/common-metadata.md#bands) `data_type`, `nodata` and `unit` tell readers how to interpret the pixel values.
+- A data asset pointing to the COG. The [STAC 1.1 `bands`](https://github.com/radiantearth/stac-spec/blob/master/commons/common-metadata.md#bands) array lists the bands in the file with the name, description and unit of each. Our files have a single band, but a multi-band file would have one entry per band, in the same order as in the file. The `data_type` and `nodata` are the same for all bands of a GeoTIFF, so they are set on the asset itself. These fields tell readers how to interpret the pixel values.
 - A thumbnail asset pointing to the PNG preview of the COG. The `thumbnail` role tells STAC clients to use it as the preview image of the Item.
 - The [Projection extension](https://github.com/stac-extensions/projection) with the CRS, shape and transform of the file. Tools like odc-stac use these to plan the data loading without opening each file. We read these values from the file using `rioxarray`, which only reads the file header.
 - The [Classification extension](https://github.com/stac-extensions/classification) for categorical data such as the water classes. Each class has a value, a name, a description and a `color_hint` (a hex color without the `#`) that tells clients such as [STAC Browser](https://radiantearth.github.io/stac-browser/) which color to use when displaying it.
@@ -182,10 +182,9 @@ def create_item(row, collection_folder, metadata):
         extra_fields={
             'data_type': metadata['data_type'],
             'nodata': metadata['nodata'],
+            'bands': metadata['bands'],
         }
     )
-    if 'unit' in band:
-        asset.extra_fields['unit'] = band['unit']
     item.add_asset(band['name'], asset)
 
     thumbnail = pystac.Asset(
@@ -223,7 +222,7 @@ item
 
 #### Create a Collection
 
-The Collection is created from `metadata.json`. Its [extent](https://pystac.readthedocs.io/en/stable/api/collection.html#pystac.Extent) covers the footprints and dates of all its items. We add the citation and DOI with the [Scientific Citation extension](https://github.com/stac-extensions/scientific), and a link to the dataset page. The collection thumbnail is added as a collection-level asset. When the license is not a standard [SPDX license](https://spdx.org/licenses/), STAC uses `other` and expects a `license` link explaining the terms.
+The Collection is created from `metadata.json`. Its [extent](https://pystac.readthedocs.io/en/stable/api/collection.html#pystac.Extent) covers the footprints and dates of all its items. We add the citation and DOI with the [Scientific Citation extension](https://github.com/stac-extensions/scientific), and a link to the dataset page. The collection thumbnail is added as a collection-level asset. We also add [`item_assets`](https://github.com/radiantearth/stac-spec/blob/master/collection-spec/collection-spec.md#item_assets) to describe the assets that every Item in the collection has. This lets users and tools such as STAC Browser see the available bands without opening an Item. When the license is not a standard [SPDX license](https://spdx.org/licenses/), STAC uses `other` and expects a `license` link explaining the terms.
 
 
 ```python
@@ -269,6 +268,21 @@ def create_collection(metadata, items_gdf, collection_folder):
         title='Thumbnail'
     )
     collection.add_asset('thumbnail', thumbnail)
+
+    band = metadata['bands'][0]
+    collection.item_assets = {
+        band['name']: pystac.ItemAssetDefinition.create(
+            title=band['description'], description=None,
+            media_type=pystac.MediaType.COG, roles=['data'],
+            extra_fields={
+                'data_type': metadata['data_type'],
+                'nodata': metadata['nodata'],
+                'bands': metadata['bands'],
+            }),
+        'thumbnail': pystac.ItemAssetDefinition.create(
+            title='Thumbnail', description=None,
+            media_type=pystac.MediaType.PNG, roles=['thumbnail']),
+    }
 
     return collection
 ```
@@ -354,7 +368,7 @@ Get the items of the canopy height collection.
 ```python
 canopy_collection = local_catalog.get_child('eth-canopy-height-2020')
 canopy_items = list(canopy_collection.get_items())
-len(canopy_items)
+canopy_items
 ```
 
 Load the items with [`odc.stac.load()`](https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html). The tiles are combined into a single mosaic. Setting `crs='utm'` reprojects the data to the local UTM zone, so the `resolution` is in meters. For a quick preview, we request a coarser resolution of 50m. Since the files are COGs, only the overviews are read instead of the full resolution pixels. The tiles are clipped to the region, so we pass the bounding box of the collection to load only the area covered by the data.
@@ -376,7 +390,7 @@ The nodata value from the catalog is attached to the band. Mask the nodata pixel
 
 
 ```python
-canopy_da = canopy_ds['canopy_height'].isel(time=0)
+canopy_da = canopy_ds['canopy_height'].squeeze()
 canopy_da = canopy_da.where(canopy_da != canopy_da.nodata).compute()
 
 fig, ax = plt.subplots(1, 1)

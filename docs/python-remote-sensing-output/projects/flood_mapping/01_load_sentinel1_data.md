@@ -31,13 +31,13 @@ if environment == 'colab' and use_google_drive:
     from google.colab import drive
     drive.mount('/content/drive')
     drive_folder_root = 'MyDrive'
-    drive_data_folder = 'python-remote-sensing/projects/flood_mapping'
+    drive_data_folder = 'python-remote-sensing/flood_mapping'
     drive_folder_path = os.path.join('/content/drive', drive_folder_root, drive_data_folder)
     data_folder = drive_folder_path
     output_folder = drive_folder_path
 else:
     data_folder = 'data'
-    output_folder = 'output'
+    output_folder = 'data'
 
 if not os.path.exists(data_folder):
     os.mkdir(data_folder)

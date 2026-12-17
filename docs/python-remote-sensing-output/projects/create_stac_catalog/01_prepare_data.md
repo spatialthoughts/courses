@@ -42,7 +42,7 @@ if environment == 'colab' and use_google_drive:
     output_folder = drive_folder_path
 else:
     data_folder = 'data'
-    output_folder = 'output'
+    output_folder = 'data'
 
 if not os.path.exists(data_folder):
     os.makedirs(data_folder)
