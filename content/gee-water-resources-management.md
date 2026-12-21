@@ -1314,6 +1314,12 @@ This section has been moved to the Supplement at [Mann Kendall Test](https://cou
 * **CHIRPS Pentad: Climate Hazards Group InfraRed Precipitation with Station Data (version 2.0 final)**: Funk, Chris, Pete Peterson, Martin Landsfeld, Diego Pedreros, James Verdin, Shraddhanand Shukla, Gregory Husak, James Rowland, Laura Harrison, Andrew Hoell & Joel Michaelsen. "The climate hazards infrared precipitation with stations—a new environmental record for monitoring extremes". Scientific Data 2, 150066. doi:10.1038/sdata.2015.66 2015.
 * **MOD13Q1.006 Terra Vegetation Indices 16-Day Global 250m**: Didan, K. (2015). <i>MOD13Q1 MODIS/Terra Vegetation Indices 16-Day L3 Global 250m SIN Grid V006</i> [Data set]. NASA EOSDIS Land Processes DAAC. Accessed 2021-05-06 from [https://doi.org/10.5067/MODIS/MOD13Q1.006](https://doi.org/10.5067/MODIS/MOD13Q1.006)
 
+# Citing and Referencing
+
+You can cite the course materials as follows
+
+* Gandhi, Ujaval, 2021. *Google Earth Engine for Water Resources Management* Course. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-water-resources-management.html](https://courses.spatialthoughts.com/gee-water-resources-management.html)
+
 # License
 
 {{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
@@ -1325,13 +1331,3 @@ Kindly give appropriate credit to the original author as below:
 
 Copyright &copy; 2021 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 {{< /intro-media >}}
-
-# Citing and Referencing
-
-You can cite the course materials as follows
-
-* Gandhi, Ujaval, 2021. *Google Earth Engine for Water Resources Management* Course. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-water-resources-management.html](https://courses.spatialthoughts.com/gee-water-resources-management.html)
-
-***
-
-**This course is offered as an instructor-led online class. Visit [Spatial Thoughts](https://spatialthoughts.com/events/) to know details of upcoming sessions.**

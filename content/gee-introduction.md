@@ -278,6 +278,12 @@ implemented by FAO within the CountrySTAT and Agricultural Market Information Sy
 
 
 
+# Citing and Referencing
+
+You can cite the course materials as follows
+
+* Gandhi, Ujaval, 2023. *Introduction to Google Earth Engine* workshop. Spatial Thoughts. [https://courses.spatialthoughts.com/end-to-end-gee.html](https://courses.spatialthoughts.com/end-to-end-gee.html)
+
 # License
 
 {{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
@@ -289,11 +295,5 @@ Kindly give appropriate credit to the original author as below:
 
 Copyright &copy; 2023 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 {{< /intro-media >}}
-
-# Citing and Referencing
-
-You can cite the course materials as follows
-
-* Gandhi, Ujaval, 2023. *Introduction to Google Earth Engine* workshop. Spatial Thoughts. [https://courses.spatialthoughts.com/end-to-end-gee.html](https://courses.spatialthoughts.com/end-to-end-gee.html)
 
 ***

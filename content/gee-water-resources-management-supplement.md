@@ -173,6 +173,12 @@ This example script shows how to apply a Gamma MAP (Maximum A-posterior) Speckle
 {{< code-file "gee_water_resources_management/Supplement/Time_Series_Analysis/Mann_Kendall_Test" js >}}
 
 
+# Citing and Referencing
+
+You can cite the course materials as follows
+
+* Gandhi, Ujaval, 2021. *Google Earth Engine for Water Resources Management* Course. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-water-resources-management.html](https://courses.spatialthoughts.com/gee-water-resources-management.html)
+
 # License
 
 {{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
@@ -184,13 +190,3 @@ Kindly give appropriate credit to the original author as below:
 
 Copyright &copy; 2021 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 {{< /intro-media >}}
-
-# Citing and Referencing
-
-You can cite the course materials as follows
-
-* Gandhi, Ujaval, 2021. *Google Earth Engine for Water Resources Management* Course. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-water-resources-management.html](https://courses.spatialthoughts.com/gee-water-resources-management.html)
-
-***
-
-**This course is offered as an instructor-led online class. Visit [Spatial Thoughts](https://spatialthoughts.com/events/) to know details of upcoming sessions.**

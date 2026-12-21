@@ -119,6 +119,12 @@ Default calculations in Earth Engine uses weighted reducers. Weighted reducers a
 
 ----
 
+# Citing and Referencing
+
+You can cite the course materials as follows
+
+* Gandhi, Ujaval, 2023. *Advanced Concepts in Google Earth Engine* course. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-advanced.html](https://courses.spatialthoughts.com/gee-advanced.html)
+
 # License
 
 {{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
@@ -130,11 +136,5 @@ You are free to re-use and adapt the material but are required to give appropria
 
 Copyright &copy; 2023 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 {{< /intro-media >}}
-
-# Citing and Referencing
-
-You can cite the course materials as follows
-
-* Gandhi, Ujaval, 2023. *Advanced Concepts in Google Earth Engine* course. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-advanced.html](https://courses.spatialthoughts.com/gee-advanced.html)
 
 ***

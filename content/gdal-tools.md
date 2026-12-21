@@ -1909,16 +1909,10 @@ This command reads all 3 text files, filters them for matching features, combine
 # License
 
 {{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-This course material is licensed under a [Creative Commons Attribution-NonCommercial 4.0 International License](https://creativecommons.org/licenses/by-nc/4.0/). You are free to use the material for any non-commercial purpose. Kindly give appropriate credit to the original author.
+This course material is licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
 
-If you would like to utilize these materials as part of a commercial offering, you can purchase a *Trainer License* for a small fee. 
+*Mastering GDAL Tools Course* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 
-Please [contact us](https://spatialthoughts.com/contact/) for pricing and terms.
+&copy; 2020 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 
-&copy; 2020 Ujaval Gandhi [www.spatialthoughts.com](http://spatialthoughts.com)
-
-***
-
-**This course is offered as an instructor-led online class. Visit [Spatial Thoughts](https://spatialthoughts.com/events/) to know details of upcoming sessions.**
 {{< /intro-media >}}
-

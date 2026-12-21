@@ -506,10 +506,6 @@ This course material is licensed under a [Creative Commons Attribution 4.0 Inter
 
 *Python Foundation for Spatial Analysis Course* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 
-&copy; 2023 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
+&copy; 2026 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 
-***
-
-**This course is offered as an instructor-led online class. Visit [Spatial Thoughts](https://spatialthoughts.com/events/) to know details of upcoming sessions.**
 {{< /intro-media >}}
-

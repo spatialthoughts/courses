@@ -1125,12 +1125,8 @@ If you would like to white-label these materials as part of a commercial offerin
 This material is part of the *Trainer's Package* and the buyer gets a non-exclusive, non-transferable, perpetual license to the material. You can fully customise and brand the materials to your requirements.
 -->
 
-***
-
-**This course is offered as an instructor-led online class. Visit [Spatial Thoughts](https://spatialthoughts.com/events/) to know details of upcoming sessions.**
 
 ***
 
 &copy; 2022 Spatial Thoughts [www.spatialthoughts.com](https://spatialthoughts.com)
 {{< /intro-media >}}
-

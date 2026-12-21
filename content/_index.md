@@ -5,9 +5,11 @@ title: "Spatial Thoughts OpenCourseWare"
 
 We offer a range of courses to help people upgrade their skills and use modern spatial analysis tools effectively. Our course materials are shared freely and under an open license suitable for self-study as well as adaptation by other trainers. You can access the courses through the links below.
 
-## Courses 
+{{< callout "info" >}}
+These courses are also offered as online instructor-led classes. The online classes cover these materials in much more depth - with discussion, Q&A and support - in a unique teaching style that helps you to learn the nuances and apply these skills to your own spatial analysis problems. [Learn  more](https://spatialthoughts.com/academy/).
+{{< /callout >}}
 
-These courses are also offered as online instructor-led classes. The online classes cover these materials in much more depth - with discussion, Q&A and support - in a unique teaching style that helps you to learn the nuances and apply these skills to your own spatial analysis problems. We are also a QGIS.org certifying organization and offer affordable programs to earn globally recognized official QGIS.org certification. Visit the [Courses Homepage](https://spatialthoughts.com/courses/) to learn more.
+## Courses 
 
 ### QGIS
 
@@ -77,10 +79,3 @@ We offer short hands-on workshops on a variety of topics. The links below contai
 Links, tips and resources for our course materials.
 
 * [Course Notes](course-notes.html)
-
----
-# License
-
-All course materials are licensed under a [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/). You are free to use the material for any purpose as long as you give appropriate credit to the original author as below:
-
-Copyright &copy; 2026 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)

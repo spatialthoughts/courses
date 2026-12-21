@@ -572,6 +572,12 @@ implemented by FAO within the CountrySTAT and Agricultural Market Information Sy
 
 
 
+# Citing and Referencing
+
+You can cite the course materials as follows
+
+* Gandhi, Ujaval, 2023. *Hands-on Introduction to Dynamic World* workshop. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-dynamic-world.html](https://courses.spatialthoughts.com/gee-dynamic-world.html)
+
 # License
 
 The course material (text, images, presentation, videos) is licensed under a [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
@@ -581,12 +587,5 @@ The code (scripts, Jupyter notebooks) is licensed under the MIT License. For a c
 Kindly give appropriate credit to the original author as below:
 
 Copyright &copy; 2023 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-
-# Citing and Referencing
-
-You can cite the course materials as follows
-
-* Gandhi, Ujaval, 2023. *Hands-on Introduction to Dynamic World* workshop. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-dynamic-world.html](https://courses.spatialthoughts.com/gee-dynamic-world.html)
 
 ***

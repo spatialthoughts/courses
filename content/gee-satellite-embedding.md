@@ -201,6 +201,12 @@ We can calculate mean value of satellite embeddings within each polygon of a lay
 * Cordeiro, M. C. R.; Martinez, J.-M.; Peña-Luque, S. Automatic Water Detection from Multidimensional Hierarchical Clustering for Sentinel-2 Images and a Comparison with Level 2A Processors.Remote Sensing of Environment 2021, 253, 112209. [https://doi.org/10.1016/j.rse.2020.112209](https://doi.org/10.1016/j.rse.2020.112209).
 
 
+# Citing and Referencing
+
+You can cite the course materials as follows
+
+* Gandhi, Ujaval, 2025. *Satellite Embedding Deep Dive* workshop. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-satellite-embedding.html](https://courses.spatialthoughts.com/gee-satellite-embedding.html)
+
 # License
 
 The course material (text, images, presentation, videos) is licensed under a [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
@@ -210,12 +216,5 @@ The code (scripts, Jupyter notebooks etc.) is licensed under the MIT License. Fo
 Kindly give appropriate credit to the original author as below:
 
 Copyright &copy; 2025 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-
-# Citing and Referencing
-
-You can cite the course materials as follows
-
-* Gandhi, Ujaval, 2025. *Satellite Embedding Deep Dive* workshop. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-satellite-embedding.html](https://courses.spatialthoughts.com/gee-satellite-embedding.html)
 
 ***

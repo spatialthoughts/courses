@@ -1753,12 +1753,8 @@ This course material is licensed under a [Creative Commons Attribution 4.0 Inter
 *Advanced QGIS Course* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
 
 
-***
-
-**This course is offered as an instructor-led online class. Visit [Spatial Thoughts](https://spatialthoughts.com/events/) to know details of upcoming sessions.**
 
 ***
 
 &copy; 2021 Spatial Thoughts [www.spatialthoughts.com](https://spatialthoughts.com)
 {{< /intro-media >}}
-

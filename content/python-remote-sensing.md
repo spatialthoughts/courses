@@ -5,17 +5,10 @@ description: "A structured introduction to XArray, DuckDB, STAC and Dask for clo
 comments: true
 ---
 
-
-
-
-
 # Introduction 
 
 {{< intro-media video="https://www.youtube.com/watch?v=o9jPS2Z_q3U" >}}
-This is an intermediate-level course that covers tools and techniques for working with climate and earth observation datasets using modern cloud-native approach. With the growing ecosystem of cloud native data formats, open data catalogs and powerful open-source packages - remote sensing practitioners are now able to adopt open and vendor agnostic cloud-based data processing workflows. This class will cover how to implement these workflows using Python-based tooling with hands-on examples. 
-
-We will be using Google Colab as the main cloud-based environment for executing the notebooks in this course.
-[Google Colab](https://research.google.com/colaboratory/faq.html) provides a cloud-hosted Jupyter notebook environment. The notebooks in this course can be accessed by clicking on the **Open in Colab** buttons at the beginning of each section.
+This is an intermediate-level course that covers tools and techniques for working with climate and earth observation datasets using modern cloud-native approach. With the growing ecosystem of cloud native data formats, open data catalogs and powerful open-source packages - remote sensing practitioners are now able to adopt open and vendor agnostic cloud-based data processing workflows. This class will cover how to implement these workflows using Python-based tooling with hands-on examples.
 {{< /intro-media >}}
 
 # Get the Course Videos
@@ -54,9 +47,10 @@ This class needs about 2-hours of pre-work. Please watch the following videos to
 
 ## Install Conda and Set up an Environment
 
-All the notebooks in this course are structured so they can be run in any Jupyter-based notebook environment.  To run the notebooks on your own machine, we first create a new conda environment and install the required packages
+All the notebooks in this course are structured so they can be run in any Jupyter-based notebook environment. We will be using [Google Colab](https://research.google.com/colaboratory/faq.html) as the main cloud-based environment for executing the notebooks in this course.
+ provides a cloud-hosted Jupyter notebook environment. 
 
-Follow our step-by-step [Conda Installation Guide](install-conda.html) to install Miniconda for your operating system. Once you have a working conda installation, follow the steps below.
+You will also learn how to run the notebooks on your own machine. For this, we need to setup a new conda environment and install the required packages. Follow our step-by-step [Conda Installation Guide](install-conda.html) to install Miniconda for your operating system. Once you have a working conda installation, follow the steps below.
 
 1. *(Windows users)*, search for Anaconda Powershell Prompt and launch it. *(Mac/Linux users)*: Launch a Terminal window. Run the following commands to create a fresh environment.
 

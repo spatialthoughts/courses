@@ -1,0 +1,24 @@
+{{- /* Menu links to other sites open in a new tab. The repository link shows its stars and forks: asked of GitHub once per visit;
+       without an answer, the link shows only the repository name. */ -}}
+<script>
+document.querySelectorAll('#menu a').forEach(a => {
+    if (a.host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; }
+});
+(async () => {
+    const link = document.querySelector('.menu-github')?.parentElement;
+    if (!link) return;
+    let stats = JSON.parse(sessionStorage.getItem('repo-stats'));
+    if (!stats) {
+        const reply = await fetch('https://api.github.com/repos/spatialthoughts/courses');
+        if (!reply.ok) return;
+        const repo = await reply.json();
+        stats = [repo.stargazers_count, repo.forks_count];
+        sessionStorage.setItem('repo-stats', JSON.stringify(stats));
+    }
+    const short = n => n < 1000 ? n : (n / 1000).toFixed(1) + 'k';
+    const icon = shape => `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
+    link.insertAdjacentHTML('beforeend', `<span class="repo-stats">
+        ${icon('<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z"/>')}<b aria-label="${stats[0]} stars">${short(stats[0])}</b>
+        ${icon('<circle cx="6" cy="4" r="2.5"/><circle cx="18" cy="4" r="2.5"/><circle cx="12" cy="20" r="2.5"/><path d="M6 6.5V9a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V6.5M12 12v5.5"/>')}<b aria-label="${stats[1]} forks">${short(stats[1])}</b></span>`);
+})().catch(() => {});
+</script>
