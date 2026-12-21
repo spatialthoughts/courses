@@ -4,19 +4,6 @@ This repository powers the content at [courses.spatialthoughts.com](https://cour
 
 The site is built with [Hugo](https://gohugo.io/). Every push to `master` builds it and publishes it to GitHub Pages.
 
-The content has the following course pages
-
-* Spatial Data Visualization and Analytics
-* Advanced QGIS
-* Automating GIS Workflows with QGIS
-* Python Foundation for Spatial Analysis
-* Mapping and Data Visualization with Python
-* Customizing QGIS with Python
-* Mastering GDAL Tools
-* End-to-End Google Earth Engine
-* Google Earth Engine for Water Resources Management
-
-
 ## Updating the content
 
 | Folder | Contents |
@@ -48,13 +35,14 @@ The `docs/` folder holds the previous version of the site and is no longer updat
 
 ### Package scripts
 
-Some courses have a `<course>-package.sh` script. The scripts are not needed to build the site.
+Some courses have a `<course>-package.sh` script. The scripts are not needed to build the site. Depending on the course, a script does one or more of the following:
 
-- **Google Earth Engine courses**: copy the latest code into `code/` from the course's Earth Engine repository. Clone it to the `~/projects` directory first. For example, `end-to-end-gee-package.sh` uses `users/ujavalgandhi/End-to-End-GEE`.
-- **Mapping and Data Visualization with Python**: copies the updated code to spatialthoughts/python-dataviz-web. Commit and push changes there.
-- **Python Foundation for Spatial Analysis**: creates the data package and copies the updated code to python-foundation-web. Commit and push changes there.
-- **Cloud Native Remote Sensing with Python**: copies the course's agent skill to spatialthoughts-ai-skills. Commit and push changes there.
-- **Presentations**: the scripts for the QGIS, Agentic Coding and Geospatial Portfolio courses download the presentations as PDF and upload them to the GitHub release. The Python Foundation and Cloud Native Remote Sensing scripts do the same when run with `--update-release`.
+- Copies the latest code into `code/` from the course's own repository.
+- Copies the updated code to another repository. Commit and push the changes there.
+- Creates the data package for the course.
+- Downloads the presentations as PDF and uploads them to the GitHub release.
+
+The scripts expect the other repositories to be cloned in the `~/projects` directory. Read the script before running it, as some of them upload files to GitHub.
 
 ### Formatting Guide
 
