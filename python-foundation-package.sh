@@ -22,9 +22,6 @@ cp -R code/python_foundation/data/* $PACKAGE_DIR/data
 rm -R $PACKAGE_DIR/data/.ipynb_checkpoints $PACKAGE_DIR/data/*/.ipynb_checkpoints
 # Clear output from cells before packaging
 jupyter-nbconvert --ClearOutputPreprocessor.enabled=True --inplace code/python_foundation/[0-9]*.ipynb
-jupyter-nbconvert --to markdown  code/python_foundation/[0-9]*.ipynb --output-dir python-foundation-output/
-jupyter-nbconvert --to markdown  code/python_foundation/assignment.ipynb --output-dir python-foundation-output/
-jupyter-nbconvert --to markdown  code/python_foundation/common_errors.ipynb --output-dir python-foundation-output/
 cp code/python_foundation/*.ipynb $PACKAGE_DIR/
 
 # Create the data package zip, replacing any existing one
