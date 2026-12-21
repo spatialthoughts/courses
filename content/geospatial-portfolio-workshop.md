@@ -5,35 +5,13 @@ description: "A hands-on workshop for creating a modern portfolio website using 
 comments: true
 ---
 
-
-
-
-
-
 # Introduction 
 
 {{< intro-media video="https://www.youtube.com/watch?v=iN7Nsx3VV5M" >}}
-This workshop is a gentle introduction to Git, GitHub and Web Development with the goal of creating and publishing a personal portfolio website. We will start with a ready-to-use portfolio website template for geospatial professionals and learn how to edit and set up your GitHub repository to publish your website. We will cover best practices for using LLM-based AI assistants to extract and format content from existing documents and populate the portfolio.
-
-At the end of the workshop, you will have a beautiful, modern and customized portfolio website that is hosted for free on GitHub Pages and ready to be shared with your network. 
-
-**No prior experience with Git or GitHub is required.**
-
-This workshop will cover the following topics:
-
-- Introduction to GitHub and GitHub pages
-- Introduction to Static Site Generators
-- Fundamentals of Markdown
-- Introduction to MkDocs
-- Use of AI-Assistants to automatically extract and format content from your CV and Project Reports
-- Setting up a local development environment and advanced customization
+This workshop is a gentle introduction to Git, GitHub and Web Development with the goal of creating and publishing a personal portfolio website. We will learn how to set up your GitHub repository and a static site generator to publish your website. At the end of the workshop, you will have a beautiful, modern and customized portfolio website that is hosted for free on GitHub Pages and ready to be shared with your network. 
 {{< /intro-media >}}
 
-We will use the [MkDocs](https://www.mkdocs.org/) static site generator with [Material theme](https://squidfunk.github.io/mkdocs-material/) that creates modern responsive website from Markdown-formatted content.
 
-{{< figure src="/images/geospatial_portfolio_workshop/portfolio1.png" alt="View Portfolio" width="400" link="https://spatialthoughts.github.io/" >}}
-
-[View Example Portfolio Website &#8599; ](https://spatialthoughts.github.io/)
 
 ----
 
@@ -104,8 +82,7 @@ We are also making combined full-length video for each module available on Vimeo
 
 # 1. Basics of Git and GitHub
 
-{{< intro-media video="https://www.youtube.com/watch?v=OSpOU38ElhA" >}}
-
+{{< intro-media image="/images/geospatial_portfolio_workshop/basics.png" alt="View Presentation" link="https://docs.google.com/presentation/d/1gPhdcBnQPbQLWJTkW2xqbuL9O-xT5E00iW625dGprP4/edit?usp=sharing" >}}
 {{< /intro-media >}}
 
 # 2. Setting up Your Local Development Environment

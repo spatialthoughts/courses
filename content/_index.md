@@ -52,7 +52,6 @@ We offer short hands-on workshops on a variety of topics. The links below contai
 
 ### QGIS
 
-* [Automating GIS Workflows with QGIS](automating-gis-workflows.html)
 * [QGIS Automation using Actions](qgis-actions.html)
 * [Building Your First QGIS Plugin](qgis-plugin-workshop.html)
 * [Cloud Native Geospatial Workflows with QGIS](qgis-cloud-native-geospatial.html)

@@ -1029,7 +1029,8 @@ aggregate(
   )
 ```  
 
-{{< figure src="/images/advanced_qgis/expressions.png" alt="View Presentation" width="400" link="https://docs.google.com/presentation/d/1F-gH729oWv4zcCecXd9BYoNdqHr7KaahgMPm_4XCgBY/edit?usp=sharing" >}}
+{{< intro-media image="/images/advanced_qgis/expressions.png" alt="View Presentation" link="https://docs.google.com/presentation/d/1F-gH729oWv4zcCecXd9BYoNdqHr7KaahgMPm_4XCgBY/edit?usp=sharing" >}}
+{{< /intro-media >}}
 
 [Google Slides &#8599;](https://docs.google.com/presentation/d/1F-gH729oWv4zcCecXd9BYoNdqHr7KaahgMPm_4XCgBY/edit?usp=sharing) [PDF &#8599;](https://github.com/spatialthoughts/courses/releases/download/presentations/Advanced_QGIS_Summary_Aggregate_Expressions.pdf)
 

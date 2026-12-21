@@ -222,7 +222,8 @@ Open the notebook named ``04_loops_and_conditionals.ipynb``.
 
 Open the notebook named ``05_functions.ipynb``.
 
-{{< figure src="/images/python_foundation/coordinate_systems.png" alt="View Presentation" width="400" link="https://docs.google.com/presentation/d/1fFCOHSEPnGamcymzTZGE3Sc9lMJGo4tQ063leEyZMU8/edit?usp=sharing" >}}
+{{< intro-media image="/images/python_foundation/coordinate_systems.png" alt="View Presentation" link="https://docs.google.com/presentation/d/1fFCOHSEPnGamcymzTZGE3Sc9lMJGo4tQ063leEyZMU8/edit?usp=sharing" >}}
+{{< /intro-media >}}
 
 [Google Slides &#8599;](https://docs.google.com/presentation/d/1fFCOHSEPnGamcymzTZGE3Sc9lMJGo4tQ063leEyZMU8/edit?usp=sharing) [PDF &#8599;](https://github.com/spatialthoughts/courses/releases/download/presentations/Python_Foundation_for_Spatial_Analysis_Coordinate_Systems.pdf)
 
@@ -289,7 +290,8 @@ Open the notebook named ``10_reading_csv_files.ipynb``.
 
 Open the notebook named ``11_working_with_pandas.ipynb``.
 
-{{< figure src="/images/python_foundation/pandas_geopandas.png" alt="View Presentation" width="400" link="https://docs.google.com/presentation/d/1fyNe15yhbMq_435yaHRZefKzos4Vpyf54mqNfhC_flQ/edit?usp=sharing" >}}
+{{< intro-media image="/images/python_foundation/pandas_geopandas.png" alt="View Presentation" link="https://docs.google.com/presentation/d/1fyNe15yhbMq_435yaHRZefKzos4Vpyf54mqNfhC_flQ/edit?usp=sharing" >}}
+{{< /intro-media >}}
 
 [Google Slides &#8599;](https://docs.google.com/presentation/d/1fyNe15yhbMq_435yaHRZefKzos4Vpyf54mqNfhC_flQ/edit?usp=sharing) [PDF &#8599;](https://github.com/spatialthoughts/courses/releases/download/presentations/Python_Foundation_for_Spatial_Analysis_Pandas_GeoPandas.pdf)
 
@@ -314,7 +316,8 @@ Open the notebook named ``13_creating_spatial_data.ipynb``.
 
 Open the notebook named ``14_introduction_to_numpy.ipynb``.
 
-{{< figure src="/images/python_foundation/numpy_xarray.png" alt="View Presentation" width="400" link="https://docs.google.com/presentation/d/1nBvuv9-Qa90RmNCOyLxl0kj9sBIs4QQ3O7ytZccu-Y4/edit?usp=sharing" >}}
+{{< intro-media image="/images/python_foundation/numpy_xarray.png" alt="View Presentation" link="https://docs.google.com/presentation/d/1nBvuv9-Qa90RmNCOyLxl0kj9sBIs4QQ3O7ytZccu-Y4/edit?usp=sharing" >}}
+{{< /intro-media >}}
 
 [Google Slides &#8599;](https://docs.google.com/presentation/d/1nBvuv9-Qa90RmNCOyLxl0kj9sBIs4QQ3O7ytZccu-Y4/edit?usp=sharing) [PDF &#8599;](https://github.com/spatialthoughts/courses/releases/download/presentations/Python_Foundation_for_Spatial_Analysis_NumPy_XArray.pdf)
 
