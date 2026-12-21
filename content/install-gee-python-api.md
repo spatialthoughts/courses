@@ -19,7 +19,9 @@ The preferred method for installing the Earth Engine Python API is via Anaconda.
 
 3. Once the prompt launches, it will be in the *base* environment. It is a good practice to install new packages in a separate environment. We will new create a new environment to install Earth Engine related packages. Enter the below code to create a new environment called **ee**. 
 
-> Note: You can use the shortcut *Shift + Insert* to paste commands in Anaconda Prompt.
+{{< callout "info" >}}
+Note: You can use the shortcut *Shift + Insert* to paste commands in Anaconda Prompt.
+{{< /callout >}}
 
 ```
 conda create --name ee
@@ -79,7 +81,9 @@ jupyter lab
 
 11. A new browser tab will open with an instance of JupterLab. Click the *Python 3*  button under *Notebooks*.
 
-> Note: Do not close the Anaconda prompt as the jupyter server is running using this connection, which will be interrupted if the prompt is closed.  
+{{< callout "warning" >}}
+Note: Do not close the Anaconda prompt as the jupyter server is running using this connection, which will be interrupted if the prompt is closed.
+{{< /callout >}}
 
 ![](images/common/eeapi_conda11.png)
 

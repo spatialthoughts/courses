@@ -24,7 +24,9 @@ The code examples in this class use a variety of datasets. All the required laye
 
 Download [pyqgis_masterclass.zip](https://github.com/spatialthoughts/courses/releases/download/data/pyqgis_masterclass.zip).
 
-> Note: Certification and Support are only available for participants in our paid instructor-led classes.
+{{< callout "info" >}}
+Note: Certification and Support are only available for participants in our paid instructor-led classes. [Learn more](https://spatialthoughts.com/academy/).
+{{< /callout >}}
 
 # Get the Presentations
 
@@ -113,7 +115,9 @@ This can be done using the QGIS GUI as follows
 
 QGIS Provides an API to accomplish all of this using Python code. We will now do this task - but using only Python code. Open the *Editor* and enter the following code. Click the *Run Script* button to execute it. 
 
-> Make sure you have selected the `shoreline` layer in the *Layers* panel before running the code.
+{{< callout "warning" >}}
+Make sure you have selected the `shoreline` layer in the *Layers* panel before running the code.
+{{< /callout >}}
 
 ```python
 layer = iface.activeLayer()
@@ -183,7 +187,9 @@ The documentation mentions that if a valid ellipsoid has been set for the QgsDis
 d.setEllipsoid('WGS84')
 ```
 
-> Tip: All valid ellipsoids can be found by calling `QgsEllipsoidUtils.acronyms()`
+{{< callout "info" >}}
+Tip: All valid ellipsoids can be found by calling `QgsEllipsoidUtils.acronyms()`
+{{< /callout >}}
 
 Now our object `d` is capable of performing ellipsoidal distance computations. Browsing through the available methods in the `QgsDistanceArea` class, we can see a `measureLine()` method. This method takes a list [QgsPointXY](https://qgis.org/pyqgis/3.44/core/QgsPointXY.html) objects. We can create these objects from our coordinate pairs and pass them on to the `measureLine()` method to get the distance. The output will be in meters. We divide it by 1000 to convert it to kilometers.
 
@@ -221,7 +227,9 @@ If your code is correct, you should see the output distance to be `4271.02` kilo
 
 The distance returned by the `measureLine()` method in the previous section was in meters, and we divided it by 1000 to convert it to kilometers. Rather than doing this conversion manually, we can use the PyQGIS API. The `QgsDistanceArea` class has a method `convertLengthMeasurement()` that can convert the measured distance to any supported unit. The `convertLengthMeasurement()` method takes 2 arguments - the length measured by `measureLine()` method and the unit to convert the measurement to. The  unit should be a value of the type `Qgis.DistanceUnit`. The permitted values are defined in the [Qgis.DistanceUnit documentation](https://qgis.org/pyqgis/3.44/core/Qgis.html#qgis.core.Qgis.DistanceUnit). The code below shows how to convert the measured distance to Kilometers and Miles.
 
-> Prior to QGIS 3.40, the unit types were specified as `QgsUnitTypes.DistanceKilometers`.
+{{< callout "info" >}}
+Prior to QGIS 3.40, the unit types were specified as `QgsUnitTypes.DistanceKilometers`.
+{{< /callout >}}
 
 {{< code-file "pyqgis/distance_conversion.py" python >}}
 
@@ -301,7 +309,9 @@ elif return_value == QMessageBox.Cancel:
 
 [PyQGIS](https://docs.qgis.org/testing/en/docs/pyqgis_developer_cookbook/) is the Python interface to QGIS. It is created using SIP and integrates with PyQt.
 
-> **_Fun Fact:_**  Most QGIS class names start with the prefix *Qgs*. **Q** is for Qt and **gs** stands for Gary Sherman - the founder of the QGIS project.
+{{< callout "info" >}}
+**_Fun Fact:_**  Most QGIS class names start with the prefix *Qgs*. **Q** is for Qt and **gs** stands for Gary Sherman - the founder of the QGIS project.
+{{< /callout >}}
 
 QGIS C++ API documentation is available at [https://qgis.org/api/3.44/](https://qgis.org/api/3.44/)
 
@@ -372,7 +382,9 @@ iface.pluginToolBar().setVisible(True)
 
 ### 6.1.6 Add a button to a toolbar
 
-> `os.path.expanduser('~')` returns the path to the home directory of the user.
+{{< callout "info" >}}
+`os.path.expanduser('~')` returns the path to the home directory of the user.
+{{< /callout >}}
 
 
 ```python
@@ -551,7 +563,9 @@ Once you copy the file at that location, restart QGIS. The title bar should now 
 
 ![](images/pyqgis/customtitle.png)
 
-> Pro Tip: It is possible to put the `startup.py` file on a shared drive for enterprise deployment of QGIS customizations. [Learn more](https://gis.stackexchange.com/questions/319224/central-deployment-of-startup-py-in-qgis/319225).
+{{< callout "info" >}}
+Pro Tip: It is possible to put the `startup.py` file on a shared drive for enterprise deployment of QGIS customizations. [Learn more](https://gis.stackexchange.com/questions/319224/central-deployment-of-startup-py-in-qgis/319225).
+{{< /callout >}}
 
 ## Exercise 5
 
@@ -699,7 +713,9 @@ Extra credit if your script also does error checking and displays an error messa
 Plugins are a great way to extend the functionality of QGIS. You can write plugins using Python that can range from adding a simple button to sophisticated tool-kits.
 {{< /intro-media >}}
 
-> There is a plugin named [Plugin Builder](https://plugins.qgis.org/plugins/pluginbuilder/) that can help you generate a starter plugin. We have published step-by-step instructions for both [GUI plugins](https://www.qgistutorials.com/en/docs/3/building_a_python_plugin.html) and [Processing Plugins](https://www.qgistutorials.com/en/docs/3/processing_python_plugin.html) using the Plugin Builder method. While this method gives you an easy way to have a functional plugin, it is not the ideal way to learn plugin development. We recommend starting from a minimal template and adding elements as and when needed. Here we will learn the basics of plugin framework using a minimal plugin and learn how to add various element to make it a full plugin.
+{{< callout "info" >}}
+There is a plugin named [Plugin Builder](https://plugins.qgis.org/plugins/pluginbuilder/) that can help you generate a starter plugin. We have published step-by-step instructions for both [GUI plugins](https://www.qgistutorials.com/en/docs/3/building_a_python_plugin.html) and [Processing Plugins](https://www.qgistutorials.com/en/docs/3/processing_python_plugin.html) using the Plugin Builder method. While this method gives you an easy way to have a functional plugin, it is not the ideal way to learn plugin development. We recommend starting from a minimal template and adding elements as and when needed. Here we will learn the basics of plugin framework using a minimal plugin and learn how to add various element to make it a full plugin.
+{{< /callout >}}
 
 ## 9.1 Understanding Plugins
 
@@ -1222,7 +1238,9 @@ When you run the script within QGIS, all the paths to QGIS libraries and environ
 
 Our recommended environment setup takes care of all the requirements and allows you to run PyQGIS scripts easily. The next sections describe this setup and show you how to run the script on various platforms.
 
-> You may need to change these paths slightly based on where QGIS is installed. The following scripts assume you are running QGIS-LTR installed at the default location.
+{{< callout "info" >}}
+You may need to change these paths slightly based on where QGIS is installed. The following scripts assume you are running QGIS-LTR installed at the default location.
+{{< /callout >}}
 
 ## Windows Configuration
 
@@ -1232,7 +1250,9 @@ On Windows, you can do this using a batch file. Create a new file named `run_scr
 
 Open the command prompt, browse to the directory with the above files, type `run_script.bat` and press Enter.
 
-> You can also just double-click the `run_script.bat` to run it, but you will not see any error or success messages. So it is always a good idea to run the script from the shell.
+{{< callout "info" >}}
+You can also just double-click the `run_script.bat` to run it, but you will not see any error or success messages. So it is always a good idea to run the script from the shell.
+{{< /callout >}}
 
 The script will run and produce the output at the given path.
 
@@ -1254,7 +1274,9 @@ Open a Terminal and browse to the directory with the script. Type `bash run_scri
 
 The easiest and preferred way to run a standalone PyQGIS script is from a conda environment. This requires minimal configuration and setup. You can follow our guide to [Install QGIS via Conda](install-qgis-ltr.html#install-qgis-via-conda).
 
-> Note that conda packages are available on all platforms, so it can be used on MacOS or Windows as well.
+{{< callout "info" >}}
+Note that conda packages are available on all platforms, so it can be used on MacOS or Windows as well.
+{{< /callout >}}
 
 Once installed, activate the environment and run the script as follows.
 
@@ -1461,7 +1483,9 @@ selectionToolbar.removeAction(deselection)
 
 This example shows how to add a `QCombobox` widget to a toolbar and populate it with attribute values from a layer. On click of the button, the selection is read from the combo box and used to apply a filter to the layer
 
-> You must have a layer with an attribute called **NAME** for this example to work. Tested with the [Natural Earth Admin 0 - Countries](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/) layer.
+{{< callout "warning" >}}
+You must have a layer with an attribute called **NAME** for this example to work. Tested with the [Natural Earth Admin 0 - Countries](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/) layer.
+{{< /callout >}}
 
 ```python
 toolBar = iface.addToolBar("My Toolbar")
@@ -1699,7 +1723,9 @@ Connects 2 points using the great circle arc along an ellipsoid. Uses the `geode
 
 The Processing Framework providers a simpler way to write processing scripts by using the ``@alg`` decorator. Using this approach, you are able to remove a lot of *boilerplate* code and focus on just writing the main algorithm function. There are some limitations of this approach - the main one being that scripts written using the ``@alg`` decorator cannot be used in plugins. But if your goal is to create a processing scripts, this is a much simpler style.
 
-> Note: the ``@alg`` decorator cannot be used in plugins. If you are writing processing algorithms for a plugin, use the full script template shown in the previous section.
+{{< callout "warning" >}}
+Note: the ``@alg`` decorator cannot be used in plugins. If you are writing processing algorithms for a plugin, use the full script template shown in the previous section.
+{{< /callout >}}
 
 Let's modify the `save_attributes_algorithm.py` script covered in the [previous section](#writing-a-processing-script) to use the built-in ``@alg`` decorator. Locate the script in *Processing Toolbox* under **Scripts  &rarr; Save Attributes As CSV**. Right-click on it and select *Edit Script...*. Replace all the code in the *Processing Script Editor* with the following and click the *Save Script* button
 
@@ -1845,7 +1871,9 @@ mklink /d <plugin folder path in profile> <plugin folder path in your dev enviro
 
 The [ln command](https://www.hostinger.in/tutorials/how-to-create-symbolic-links-in-linux) can be used to create symbolic links from a terminal. 
 
-> Note that the `ln` command is notorious for using a [non-intuitive order of the parameters](https://unix.stackexchange.com/questions/541795/tips-for-remembering-the-order-of-parameters-for-ln).
+{{< callout "warning" >}}
+Note that the `ln` command is notorious for using a [non-intuitive order of the parameters](https://unix.stackexchange.com/questions/541795/tips-for-remembering-the-order-of-parameters-for-ln).
+{{< /callout >}}
 
 ```bash
 ln -s <plugin folder path in your dev environment> <plugin folder path in profile>

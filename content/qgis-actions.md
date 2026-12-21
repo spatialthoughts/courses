@@ -442,7 +442,9 @@ Hint: Use `iface.messageBar().pushCritical()` to display an error message.
 
 Another useful application of action is to select features from a layer within a buffer zone. Open the `Buffer_Select.qgz` project from your data package. This project contains a `roads` and a `buildings` layer. The `roads` layer has an action defined called **Select Buildings within Buffer** that selects all buildings that are within 20 meters of the selected road segment.
 
-> Note: This example uses `line_geometry.boundingBox()` in the `getFeatures()` method which makes use of the spatial index (if it exists) to speed up finding the candidate features.
+{{< callout "info" >}}
+Note: This example uses `line_geometry.boundingBox()` in the `getFeatures()` method which makes use of the spatial index (if it exists) to speed up finding the candidate features.
+{{< /callout >}}
 
 ```python
 layer_id = '[%@layer_id%]'
@@ -474,7 +476,9 @@ The QGIS Processing Toolbox contains many useful algorithms. You can call any al
 
 We will use the **Vector Geometry &rarr; Reverse line direction** algorithm. By default, all Processing algorithms create new layer. If we want to edit the layer, we must enable the [Edit Features In-Place mode](https://docs.qgis.org/testing/en/docs/user_manual/working_with_vector/editing_geometry_attributes.html#the-processing-in-place-layer-modifier). The same mode can be invoked from PyQGIS via `execute_in_place()` method.
 
-> Note: The *Advanced Digitizing Toolbar* already has a tool that allows you reverse the line direction for the selected feature. This example is an implementation of a similar functionality using an Action.
+{{< callout "info" >}}
+Note: The *Advanced Digitizing Toolbar* already has a tool that allows you reverse the line direction for the selected feature. This example is an implementation of a similar functionality using an Action.
+{{< /callout >}}
 
 Open the `Network_Linedirection.qgz` project. It contains a line layer named `street_centerlines` which has been styled to show an arrow in the direction of the line. We have defined an action **Reverse Line Direction** on this layer with the following code.
 

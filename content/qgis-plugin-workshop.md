@@ -152,7 +152,9 @@ Your data package contains a folder `basemap_loader_ui` with all the required fi
 
 2. You can send the resulting `basemap_loader.zip` file to other users. You may also host this file and share the link with other users. For example, the final plugin can be downloaded from this link &rarr; [basemap_loader.zip](https://drive.google.com/uc?export=download&id=1_0liBiBP18x4y2CVNswtkt_lK0e-qiCu). Once downloaded, the plugin can be installed from **Plugins &rarr; Manage and Install plugins... &rarr; Install from ZIP**. Click *Install Plugin* to install the plugin.
 
-> You will get a warning *Installing a plugin from an untrusted source can harm the computer. Only continue if you received the plugin from a source you trust. Continue?*. Click *Yes* to continue the installation.
+{{< callout "info" >}}
+You will get a warning *Installing a plugin from an untrusted source can harm the computer. Only continue if you received the plugin from a source you trust. Continue?*. Click *Yes* to continue the installation.
+{{< /callout >}}
 
 ![](images/qgis_plugin_workshop/install.png)
 

@@ -52,7 +52,7 @@ Source for the Spatial Thoughts OpenCourseWare site (courses.spatialthoughts.com
   - Values the learner enters or selects: `**value**`
   - Layer and file names: backticks
   - External links: `[text](url)`. They open in a new tab automatically. Do not add `{target="_blank"}`, it would show up as text.
-  - Callouts: `> Note:`, `> Tip:`, `> Warning:`
+  - Callouts: `{{< callout "info" >}}` for notes and tips, `{{< callout "warning" >}}` for warnings, closed with `{{< /callout >}}`. Start the text with `Note:`, `Tip:` or `Warning:`. In notebooks use `> Note:`, which gets the same look on the site. For a real quotation, put `{.quote}` on the line after the `>` text.
 - Voice: simple, action-oriented, learner-centric ("We will now learn...", "Next, open this notebook.").
 - Hands-on steps are a numbered list. Each step = the action, what the learner will see, and a short explanation of why. Document warnings and confirmation dialogs and what to click.
 - GUI walkthroughs (QGIS, install guides, web consoles): one screenshot after every step. The text must precisely reproduce what the screenshot shows (every field, option and button set).

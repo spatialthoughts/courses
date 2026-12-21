@@ -22,7 +22,9 @@ We have put together a step-by-step guide below for users who may not be familia
 
 ### Sign-up Flow
 
-> In the steps that follow, we have shown the options that you may use to register a noncommercial project for use when taking our training courses. If you are registering a project for a different purpose - you can choose the options that apply to you.
+{{< callout "info" >}}
+In the steps that follow, we have shown the options that you may use to register a noncommercial project for use when taking our training courses. If you are registering a project for a different purpose - you can choose the options that apply to you.
+{{< /callout >}}
 
 1. On the *Product Registration Page*, provide details like *Project name*, *Organization* and *Location*. The project is like a workspace where you can enable certain APIs and configure services. You can choose any project name. It is recommended to include the words *Earth Engine* in the project name so you can identify the purpose for which you created this project. If you are activating the project for personal use, you can select the `No Organization` option for *Organization* and *Location*.
 

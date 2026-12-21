@@ -18,7 +18,9 @@ This guide will help you sign-up for an account, create your first project, set-
 
 If you are looking to sign-up for Google Earth Engine - please visit our [Google Earth Engine Account Sign-up Guide](gee-sign-up.html).
 
-> This is a simplified guide for our course participants and not an official document. Refer to the [Google Cloud Documentation](https://docs.cloud.google.com/docs) for official instructions.
+{{< callout "info" >}}
+This is a simplified guide for our course participants and not an official document. Refer to the [Google Cloud Documentation](https://docs.cloud.google.com/docs) for official instructions.
+{{< /callout >}}
 
 ----
 
@@ -32,7 +34,9 @@ If you are looking to sign-up for Google Earth Engine - please visit our [Google
 
 2. Next step is to setup a **Project**. The project is like a workspace where you can enable certain APIs and configure services. Click on *Select a project* button.
 
-> If you already have a project created for non-commercial access to Google Earth Engine, do not use the same project. Create a new one for using paid cloud services.
+{{< callout "warning" >}}
+If you already have a project created for non-commercial access to Google Earth Engine, do not use the same project. Create a new one for using paid cloud services.
+{{< /callout >}}
 
 ![](images/google_cloud_sign_up/signup2.png)
 

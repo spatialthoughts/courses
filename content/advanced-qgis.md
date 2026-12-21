@@ -35,7 +35,9 @@ The examples in this class use a variety of datasets. All the required layers, p
 
 Download [advanced_qgis.zip](https://github.com/spatialthoughts/courses/releases/download/data/advanced_qgis.zip).
 
-> Note: Certification and Support are only available for participants in our paid instructor-led classes.
+{{< callout "info" >}}
+Note: Certification and Support are only available for participants in our paid instructor-led classes. [Learn more](https://spatialthoughts.com/academy/).
+{{< /callout >}}
 
 # Get the Presentations
 
@@ -106,7 +108,9 @@ We will learn about some useful processing algorithms for basic data processing 
 
 5. Enter the following expression to extract the features where the value of the ``ref`` field starts with the letters ``NH``.
 
-> We are using *Regular Expression (or RegEx)* to match the field value to a specific pattern. Regular expressions are quite powerful and can be used for many complex data filtering operations. [Here's a good tutorial](https://medium.com/factory-mind/regex-tutorial-a-simple-cheatsheet-by-examples-649dc1c3f285) that explains the basics of regular expressions. 
+{{< callout "info" >}}
+We are using *Regular Expression (or RegEx)* to match the field value to a specific pattern. Regular expressions are quite powerful and can be used for many complex data filtering operations. [Here's a good tutorial](https://medium.com/factory-mind/regex-tutorial-a-simple-cheatsheet-by-examples-649dc1c3f285) that explains the basics of regular expressions.
+{{< /callout >}}
 
 ```
 regexp_match("ref", '^NH')
@@ -120,7 +124,9 @@ regexp_match("ref", '^NH')
 
 7. The source layer is in the Geographic CRS EPSG:4326. But for the analysis, we want the lengths to be measured in meters/kilometers. The algorithm provides us with a handy option to calculate the distances in elliposidal math - which is ideal for layers in the geographic CRS. Select ``Matching features`` as the *Input layer* and *Calculate using* **Ellipsoidal Calculations**. Click *Run*.
 
-> To use Elliposal Calculations, you must have a valid ellipsoid set in in Project &rarr; Properties &rarr; General.
+{{< callout "info" >}}
+To use Elliposal Calculations, you must have a valid ellipsoid set in in Project &rarr; Properties &rarr; General.
+{{< /callout >}}
 
 ![](images/advanced_qgis/etl7.png)
 {width="60%"}
@@ -159,7 +165,9 @@ regexp_match("ref", '^NH')
 
 15. Browse to the data package and select the ``karnataka.gpgkg`` as the source. Enter ``national_highways`` as the *Layer name*. Click *Run*.
 
-> On MacOS, when you select an existing geopackage, there is an incorrect prompt that warns that the geopackage will be overwritten. You can ignore it. See more details in [this bug report](https://github.com/qgis/QGIS/issues/49351).
+{{< callout "info" >}}
+On MacOS, when you select an existing geopackage, there is an incorrect prompt that warns that the geopackage will be overwritten. You can ignore it. See more details in [this bug report](https://github.com/qgis/QGIS/issues/49351).
+{{< /callout >}}
 
 ![](images/advanced_qgis/etl15.png)
 
@@ -184,7 +192,9 @@ Can you extract roads with names like *1st Main Road*, *23rd Main Road*, *2nd Ma
 * You can extract the features by matching the pattern in the `"name"` attribute. Prompt your favorite LLM to help you build a regular expression.
 * Regular expressions can have the `\` character - which is a reserved character in QGIS expression engine. You can escape it be prefixing it by another `\`. i.e. `\d+` should be written as `\\d+`.
 
-> Make sure to run the query on the ``karnataka_major_roads`` layer
+{{< callout "warning" >}}
+Make sure to run the query on the ``karnataka_major_roads`` layer
+{{< /callout >}}
 
 ![](images/advanced_qgis/challenge_1_1_1_bonus.png)
 
@@ -200,7 +210,9 @@ We achieved the goal of the exercise, but we can explore the results a bit bette
 
 2. We want to calculate the length of national highways in each polygon of the ``karnataka_districts`` layer. This can be done using the **Vector analysis &rarr; Sum line lengths** algorithm. This algorithm calculates the ellipsoidal length of all segments within each polygon. Search and locate it in the Processing Toolbox. Double-click to Open it. 
 
-> If you wish to calculate lengths in a specific projection, reproject both the layers to the desired CRS. Then use the *Intersection* algorithm to overlay the polygon layer on the roads, calculate new lengths using *Add Geometry Attributes*, followed by *Statistics by Categories* to sum lengths by the district column.
+{{< callout "info" >}}
+If you wish to calculate lengths in a specific projection, reproject both the layers to the desired CRS. Then use the *Intersection* algorithm to overlay the polygon layer on the roads, calculate new lengths using *Add Geometry Attributes*, followed by *Statistics by Categories* to sum lengths by the district column.
+{{< /callout >}}
 
 ![](images/advanced_qgis/overlay2.png)
 
@@ -300,7 +312,9 @@ We will take multiple country-level data layers and use the batch processing ope
 
 12. Each *Clipped* column will now have the output filenames filled in. The output file name is the result of the chosen prefix and the autofill settings. Make sure the *Load layers on completion* box is checked and click *Run*.
 
-> Ensure that you do not have any duplicate inputs in the batch processing dialog at this stage.
+{{< callout "warning" >}}
+Ensure that you do not have any duplicate inputs in the batch processing dialog at this stage.
+{{< /callout >}}
 
 ![](images/advanced_qgis/batch12.png)
 
@@ -748,7 +762,9 @@ https://basemaps.cartocdn.com/rastertiles/dark_nolabels/{z}/{x}/{y}.png?key=API_
 
 4. The new connection is now ready to use. Expand the *XYZ Tiles* section and double-click the newly added **Carto Dark Matter** connection. A new layer with the basemap tiles will be added to QGIS.
 
-> Carto offers many other [basemap styles](https://github.com/cartodb/basemap-styles). Replace the `dark_nolabels` in the URL with other style names to use them.
+{{< callout "info" >}}
+Carto offers many other [basemap styles](https://github.com/cartodb/basemap-styles). Replace the `dark_nolabels` in the URL with other style names to use them.
+{{< /callout >}}
 
 ![](images/advanced_qgis/basemap4.png)
 
@@ -824,7 +840,9 @@ if(@id % 10 = 0, @geometry, NULL)
 
 17. Next, click the *Set to Full Range* button to load the start and end times automatically. Set the *Step* to **5**  and from the drop-down select **seconds**. You can adjust the step size later depending on your dataset. Click the *Temporal Settings* button on the top-right corner.
 
-> Due to a [bug in QGIS 4](https://github.com/qgis/QGIS/issues/67496), the temporal range is set incorrectly. To ensure the animation works, you can manually set it to `2023-06-20 05:32:05` to `2023-06-20 06:31:18`.
+{{< callout "warning" >}}
+Due to a [bug in QGIS 4](https://github.com/qgis/QGIS/issues/67496), the temporal range is set incorrectly. To ensure the animation works, you can manually set it to `2023-06-20 05:32:05` to `2023-06-20 06:31:18`.
+{{< /callout >}}
 
 ![](images/advanced_qgis/gps_visualize17.png)
 
@@ -877,7 +895,9 @@ format_date( @map_start_time + to_interval('5 hours 30 mins'), 'dd MMM, yyyy| hh
 
 8. Once you are satisfied with the label, switch to the *Symbology* tab and select **No Symbols**.
 
-> In older versions of QGIS, you need to set the *Size* to **0** instead.
+{{< callout "info" >}}
+In older versions of QGIS, you need to set the *Size* to **0** instead.
+{{< /callout >}}
 
 ![](images/advanced_qgis/gps_label8.png)
 
@@ -1252,7 +1272,9 @@ A good practice is to always setup a [CLAUDE.md](https://code.claude.com/docs/en
 
 3. Your default editor (Visual Studio Code) will now open with a new `CLAUDE.md` file.  Paste the following content and save the file. Close the file once saved.
 
-> If you using any other agent, create a file named AGENTS.md instead.
+{{< callout "info" >}}
+If you using any other agent, create a file named AGENTS.md instead.
+{{< /callout >}}
 
 ```
 ## QGIS Rules and Preferences
@@ -1388,7 +1410,9 @@ Create the model "Piracy Hexbin" and save it as a project model in the current p
 
 8. The model works but is quite cluttered and not easy to visualize. We can ask the agent to organize the model and improve the readability. The agent can render the model layout as an image and interpret it to iteratively improve the results. Enter the following prompt.
 
-> Pro tip: If you are building lots of models with agents, you can add this instruction in your CLAUDE.md file.
+{{< callout "info" >}}
+Pro tip: If you are building lots of models with agents, you can add this instruction in your CLAUDE.md file.
+{{< /callout >}}
 
 ```
 Align the model to improve the layout. Organize it so that the inputs are
@@ -1406,7 +1430,9 @@ output on the right column.
 
 Using AI agents for automating your QGIS workflow can help you save time - allowing you to **focus on more complex problems and edge cases** that are typically overlooked. You can use AI agents to improve your domain understanding and be more ambitious in solving such problems. We will now carry out a sensitivity analysis of our hotspot detection method and test for the scale and zoning effects due to [Modifiable Areal Unit Problem (MAUP)](https://en.wikipedia.org/wiki/Modifiable_areal_unit_problem). This helps ensure that the resulting hotspots are robust and not affected by the size and shape of the grid.
 
-> Note: Agentic systems are non-deterministic and your own outputs may be different than what is shown here. Use these prompts as a guide for your own inquiry rather than a fixed set of instructions.
+{{< callout "info" >}}
+Note: Agentic systems are non-deterministic and your own outputs may be different than what is shown here. Use these prompts as a guide for your own inquiry rather than a fixed set of instructions.
+{{< /callout >}}
 
 1. Enter the following prompt to start the sensitivity analysis. The agent will run the model with different grid configurations and identify stable hotspots.
 
@@ -1464,7 +1490,9 @@ Let us develop a *Conditional branch* in the `piracy_hexbin` model covered in th
 - If the *Use Spatial Index* option is selected, the model will create a spatial index for the grid layer and use it in the subsequent steps.
 - If the option is not selected, the model will proceed without generating a spatial index.
 
-> You can download the [`piracy_hexbin_conditional_branch.model3`](https://drive.google.com/uc?export=download&id=1nEFAEG-3McP1m_cVwsFn6UAA5oFg-JGm) file which has the complete model with the conditional branch developed as per instructions below. You can open this downloaded file from the *Processing Toolbox Menu &rarr; Models &rarr; Open Existing Model*.
+{{< callout "info" >}}
+You can download the [`piracy_hexbin_conditional_branch.model3`](https://drive.google.com/uc?export=download&id=1nEFAEG-3McP1m_cVwsFn6UAA5oFg-JGm) file which has the complete model with the conditional branch developed as per instructions below. You can open this downloaded file from the *Processing Toolbox Menu &rarr; Models &rarr; Open Existing Model*.
+{{< /callout >}}
 
 1. Right-click the ```piracy_hexbin``` model and select **Edit Model…**.
 
@@ -1493,7 +1521,9 @@ Let us develop a *Conditional branch* in the `piracy_hexbin` model covered in th
 
 7. Now, in *Branch Name* type **Use Spatial Index**. We will add another branch now. Click the *Add* button and enter the *Branch Name* as **Don't Use Spatial Index**. Since this is the opposite condition, we can use the expression `NOT @use_spatial_index` Click *OK*.
 
-> Make sure to hit the *Enter* key after typing the *Branch Name*. The input may not be saved if you forget to do so.
+{{< callout "warning" >}}
+Make sure to hit the *Enter* key after typing the *Branch Name*. The input may not be saved if you forget to do so.
+{{< /callout >}}
 
 ![](images/advanced_qgis/conditionalBranch07.png)
 

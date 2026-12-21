@@ -38,7 +38,10 @@ Once Anaconda installed, search for *Anaconda Prompt* in the Start Menu and laun
 ```
 conda create --name gdal
 ```
-> Note: You can select *Right Click &rarr; Paste* to paste commands in Anaconda Prompt.
+
+{{< callout "info" >}}
+Note: You can select *Right Click &rarr; Paste* to paste commands in Anaconda Prompt.
+{{< /callout >}}
 
 ![](images/gdal/condawin1.png)
 
@@ -58,7 +61,9 @@ conda install -c conda-forge gdal libgdal-jp2openjpeg
 gdalinfo --version
 ```
 
-> The version number displayed for you may be slightly different. As long as you do not get a `command not found` error, you should be set for the class.
+{{< callout "info" >}}
+The version number displayed for you may be slightly different. As long as you do not get a `command not found` error, you should be set for the class.
+{{< /callout >}}
 
 
 ![](images/gdal/condawin3.png)
@@ -90,7 +95,9 @@ conda install -c conda-forge gdal libgdal-jp2openjpeg
 gdalinfo --version
 ```
 
-> The version number displayed for you may be slightly different. As long as you do not get a `command not found` error, you should be set for the class.
+{{< callout "info" >}}
+The version number displayed for you may be slightly different. As long as you do not get a `command not found` error, you should be set for the class.
+{{< /callout >}}
 
 ![](images/gdal/condamac3.png)
 
@@ -112,7 +119,9 @@ The code examples in this class use a variety of datasets. All the required data
 
 Download [gdal-tools.zip](https://storage.googleapis.com/spatialthoughts-public-data/course_data_packages/gdal-tools.zip).
 
-> Note: Certification and Support are only available for participants in our paid instructor-led classes.
+{{< callout "info" >}}
+Note: Certification and Support are only available for participants in our paid instructor-led classes. [Learn more](https://spatialthoughts.com/academy/).
+{{< /callout >}}
 
 # Get the Presentations
 
@@ -232,7 +241,9 @@ gdalbuildvrt -input_file_list filelist.txt merged.vrt
 ![](images/gdal/merging2.png)
 {width="100%"}
 
-> Note: We could have done this operation in a  single step using the command `gdalbuildvrt merged.vrt *.hgt`. However, some versions of GDAL on Windows do not expand the `*` wildcard correctly and the command results in an error. It is recommended to use a file list instead of wildcards with GDAL commands on Windows to avoid unexpected results.[[reference](https://github.com/OSGeo/gdal/issues/1749)]
+{{< callout "info" >}}
+Note: We could have done this operation in a  single step using the command `gdalbuildvrt merged.vrt *.hgt`. However, some versions of GDAL on Windows do not expand the `*` wildcard correctly and the command results in an error. It is recommended to use a file list instead of wildcards with GDAL commands on Windows to avoid unexpected results.[[reference](https://github.com/OSGeo/gdal/issues/1749)]
+{{< /callout >}}
 
 ### Exercise 1
 
@@ -267,7 +278,9 @@ gdal_translate -of GTiff merged.vrt merged.tif -co COMPRESS=DEFLATE
 
 The uncompressed file size was **100+ MB**. After applying the  *DEFLATE* compression, the file size was reduced to **75MB**. We can further reduce the file size by specifying additional options. The `PREDICTOR` option helps compress data better when the neighboring values are correlated. For elevation data, this is definitely the case. The `TILED` option will compress the data in blocks rather than line-by-line.
 
-> Note: You can split long commands into multiple lines using the line-continuation character. Windows shell uses `^` as the line-continuation, while Mac/Linux shells use `\` as the line continuation.
+{{< callout "info" >}}
+Note: You can split long commands into multiple lines using the line-continuation character. Windows shell uses `^` as the line-continuation, while Mac/Linux shells use `\` as the line continuation.
+{{< /callout >}}
 
 **Windows**
 ```
@@ -370,7 +383,9 @@ gdaldem hillshade merged.tif hillshade_combined.tif -s 111120 -multidirectional
 ![](images/gdal/hillshade.png)
 {width="100%"}
 
-> Creating hillshade that is representative of a terrain is more of an 'art' than science. The best hand-drawn relief shading is still done manually by cartographers. Recent advances in Deep Learning have shown promise to reproduce the state-of-the-art relief shading using automated techniques. Learn more about [Cartographic Relief Shading with Neural Networks](https://arxiv.org/pdf/2010.01256.pdf) and the accompanying software [Eduard](https://eduard.earth/).
+{{< callout "info" >}}
+Creating hillshade that is representative of a terrain is more of an 'art' than science. The best hand-drawn relief shading is still done manually by cartographers. Recent advances in Deep Learning have shown promise to reproduce the state-of-the-art relief shading using automated techniques. Learn more about [Cartographic Relief Shading with Neural Networks](https://arxiv.org/pdf/2010.01256.pdf) and the accompanying software [Eduard](https://eduard.earth/).
+{{< /callout >}}
 
 ### 1.2.2 Creating Color Relief
 
@@ -508,7 +523,9 @@ cd landsat8
 
 Let's create an RGB composite image by combining three 3 different bands - Red, Green and Blue - into a single image. Here we must use the `-separate` option which tells the command to place each image in a separate band.
 
-> Note: GDAL tools also have a `gdal_merge.py` script that can also merge rasters into an image. But this script loads all rasters into memory before merging them. This can lead to excessive RAM usage and out of memory errors when working with large files. `gdal_merge.py` can also be slower than using `gdal_translate` - when you have large files. So a preferred approach for merging large files would be using the virtual raster as shown here.
+{{< callout "info" >}}
+Note: GDAL tools also have a `gdal_merge.py` script that can also merge rasters into an image. But this script loads all rasters into memory before merging them. This can lead to excessive RAM usage and out of memory errors when working with large files. `gdal_merge.py` can also be slower than using `gdal_translate` - when you have large files. So a preferred approach for merging large files would be using the virtual raster as shown here.
+{{< /callout >}}
 
 **Windows**
 ```
@@ -547,7 +564,9 @@ Here's what the histogram of the RGB composite looks like.
 
 We can apply a histogram stretch to increase the contrast. This is done using the `-scale` option. Since most of the pixels have a value between 0 and 0.3, we can choose these are minimum and maximum values and apply a contrast stretch to make them go from 0 to 255. The resulting image will be an 8-bit color image where the input pixel values are linearly scaled to the target value.
 
-> Note: Scaling the image will alter the pixel values. The resulting image is suitable for visualization, but they should never be used for analysis. Scientific analysis should always use the un-scaled pixel values.
+{{< callout "warning" >}}
+Note: Scaling the image will alter the pixel values. The resulting image is suitable for visualization, but they should never be used for analysis. Scientific analysis should always use the un-scaled pixel values.
+{{< /callout >}}
 
 ```
 gdal_translate -scale 0 0.3 0 255 -ot Byte rgb.tif rgb_stretch.tif
@@ -579,7 +598,9 @@ gdalinfo -stats RT_LC08_L1TP_137042_20190920_20190926_01_T1_2019-09-20_B4.tif
 ```
 It is important to set NoData value. As seen from the output above, NoData is set to **-999**.
  
-> Note that Windows users need to specify the full path to the GDAL scripts and run it with the python command as shown below. Mac/Linux users can just type the script name directly but if you get an error, you can also specify the full path on Mac/Linux as `python $CONDA_PREFIX/bin/gdal_merge.py`
+{{< callout "info" >}}
+Note that Windows users need to specify the full path to the GDAL scripts and run it with the python command as shown below. Mac/Linux users can just type the script name directly but if you get an error, you can also specify the full path on Mac/Linux as `python $CONDA_PREFIX/bin/gdal_merge.py`
+{{< /callout >}}
 
 
 **Windows**
@@ -1035,7 +1056,9 @@ Now you will have a single layer named `all_earthquakes` in the GeoPackage conta
 ![](images/gdal/ogrmerge02.png)
 
 
-> Tip: There is a very useful option `-src_layer_field_name` that can add a new field to the output layer containing the name of the input file which contributed that particular record.
+{{< callout "info" >}}
+Tip: There is a very useful option `-src_layer_field_name` that can add a new field to the output layer containing the name of the input file which contributed that particular record.
+{{< /callout >}}
 
 ### Exercise 7
 
@@ -1085,7 +1108,9 @@ ogr2ogr -t_srs EPSG:7855 spatial_query.gpkg spatial_query.gpkg \
 
 Let's buffer the `metro_stations_reprojected` layer using a distance of **500** meters. Here we specify the SQL query with the `-sql` option. Note the use of the `ST_Buffer()` function which is provided by the Spatialite engine. We need to specify `-dialect SQLITE` as the query uses spatial functions.
 
-> Spatial database functions often have the `ST_` prefix. ST stands for **Spatial Type**.
+{{< callout "info" >}}
+Spatial database functions often have the `ST_` prefix. ST stands for **Spatial Type**.
+{{< /callout >}}
 
 **Windows**
 ```
@@ -1357,7 +1382,9 @@ validate_cloud_optimized_geotiff.validate('merged_cog.tif')
 
 ## Creating Contours
 
-> Note : The `merged.tif` file used below was created in the [Merging Tiles](#merging-tiles) section.
+{{< callout "info" >}}
+Note : The `merged.tif` file used below was created in the [Merging Tiles](#merging-tiles) section.
+{{< /callout >}}
 
 The GDAL package comes with the utility `gdal_countour` that creates contour lines and polygons from DEMs.
 
@@ -1855,7 +1882,9 @@ Let's now translate the `NA.vrt` to a GeoPackage using the `ogr2ogr` command.
 ogr2ogr -f GPKG NA.gpkg NA.vrt -a_srs EPSG:4326
 ```
 
-> This operation requires a lot of processing and may take a few minutes. You can add the `--config GDAL_CACHEMAX 512` option to speed up the process. See [Tips for Improving Performance](#tips-for-improving-performance) section for more details.
+{{< callout "info" >}}
+This operation requires a lot of processing and may take a few minutes. You can add the `--config GDAL_CACHEMAX 512` option to speed up the process. See [Tips for Improving Performance](#tips-for-improving-performance) section for more details.
+{{< /callout >}}
 
 This command reads all 3 text files, filters them for matching features, combines them and writes out a spatial layer containing all mountains in North America.
 

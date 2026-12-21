@@ -177,7 +177,9 @@ We recommend using the built-in Gemini integration in Google Colab for writing, 
 
 [Claude Code](https://code.claude.com/docs/en/vs-code) is an AI coding agent that can write, run and debug notebooks on your own computer. This approach is recommended when creating new notebooks or working on more complex updates. We will now learn how to set it up in VS Code and use it to create a new notebook.
 
-> Note: You will need a Claude Pro subscription (or higher) to use Claude Code. See [Claude Pricing](https://claude.com/pricing) for the available plans.
+{{< callout "info" >}}
+Note: You will need a Claude Pro subscription (or higher) to use Claude Code. See [Claude Pricing](https://claude.com/pricing) for the available plans.
+{{< /callout >}}
 
 Before you begin, make sure you have [set up your conda environment](#install-conda-and-set-up-an-environment) and [installed VS Code](#install-visual-studio-code).
 
@@ -206,7 +208,9 @@ that loads Landsat images for the year 2025 and creates a median composite
 for the region in data/aoi.geojson
 ```
 
-> Tip: If the skill is not recognized, run the command `/reload-skills` first.
+{{< callout "info" >}}
+Tip: If the skill is not recognized, run the command `/reload-skills` first.
+{{< /callout >}}
 
 ![](images/python_remote_sensing/claude4.png)
 
@@ -455,7 +459,10 @@ conda activate python_remote_sensing
 ![](images/python_remote_sensing/jupyter2.png)
 
 3. Launch the *JupyterLab* application using the command below. This will initiate and run a local server in your system and opens in your default browser. 
-> Note: Do not close your anaconda prompt after *JupyterLab* opens up. You need to keep it running as long as you want to use JupyterLab.
+
+{{< callout "warning" >}}
+Note: Do not close your anaconda prompt after *JupyterLab* opens up. You need to keep it running as long as you want to use JupyterLab.
+{{< /callout >}}
 
 ```bash
 jupyter-lab
@@ -486,7 +493,9 @@ jupyter-lab
 
 7. Once the data processing finishes, the resulting cloudfree composite will be created in the `output/` folder.
 
-> You may see some warnings and errors when shutting down the Dask cluster. These are harmless and can be ignored.
+{{< callout "info" >}}
+You may see some warnings and errors when shutting down the Dask cluster. These are harmless and can be ignored.
+{{< /callout >}}
 
 ![](images/python_remote_sensing/jupyter7.png)
 
@@ -515,7 +524,9 @@ Please follow our [Install Conda and Set up an Environment](#install-conda-and-s
 
 4. Select *Python Environments...* as the kernel source. In the list of environments that appears next, select the **python_remote_sensing** conda environment.
 
-> Tip: If you do not see your environment in the list, restart VS Code and try again.
+{{< callout "info" >}}
+Tip: If you do not see your environment in the list, restart VS Code and try again.
+{{< /callout >}}
 
 ![](images/python_remote_sensing/vscode3.png)
 
@@ -525,7 +536,9 @@ Please follow our [Install Conda and Set up an Environment](#install-conda-and-s
 
 6. Click *Run All* in the notebook toolbar to run all the cells.
 
-> Note: If you have a problem running any of the notebooks, manually select the Python interpreter again. Open the [Command Palette](https://code.visualstudio.com/docs/getstarted/userinterface#_command-palette) by pressing *Ctrl+Shift+P* *(Windows users)* or *Cmd+Shift+P* *(Mac users)*. Search for and run the **Python: Select Interpreter** command, and select the **python_remote_sensing** environment. Once done, run the notebook again.
+{{< callout "info" >}}
+Note: If you have a problem running any of the notebooks, manually select the Python interpreter again. Open the [Command Palette](https://code.visualstudio.com/docs/getstarted/userinterface#_command-palette) by pressing *Ctrl+Shift+P* *(Windows users)* or *Cmd+Shift+P* *(Mac users)*. Search for and run the **Python: Select Interpreter** command, and select the **python_remote_sensing** environment. Once done, run the notebook again.
+{{< /callout >}}
 
 ![](images/python_remote_sensing/vscode5.png)
 
@@ -536,7 +549,9 @@ Please follow our [Install Conda and Set up an Environment](#install-conda-and-s
 
 8. The data processing will be distributed across the workers in the local Dask cluster. You can monitor the progress using the Dask Dashboard without leaving VS Code. Go to **View &rarr; Browser** to open the [integrated browser](https://code.visualstudio.com/docs/debugtest/integrated-browser) and enter the address **http://127.0.0.1:8787/status**. This address is also displayed under *Dashboard* in the output of the cell that creates the Dask client. Once the data processing finishes, the resulting cloudfree composite will be created in the `output/` folder.
 
-> Note: The dashboard is available only while the Dask cluster is running. The last cell of the notebook shuts down the cluster, after which the dashboard will stop updating.
+{{< callout "info" >}}
+Note: The dashboard is available only while the Dask cluster is running. The last cell of the notebook shuts down the cluster, after which the dashboard will stop updating.
+{{< /callout >}}
 
 ![](images/python_remote_sensing/vscode7.png)
 
@@ -910,7 +925,9 @@ coiled notebook start --sync
 
 5. Once you are done with processing, remember to stop the notebook server. This will stop the cloud instance.
 
-> If you forget to stop the server, you will continue getting charged for the running intance in the cloud. You can always visit the [Coiled Dashboard](https://cloud.coiled.io/) to verify that there are no running clusters.
+{{< callout "warning" >}}
+If you forget to stop the server, you will continue getting charged for the running intance in the cloud. You can always visit the [Coiled Dashboard](https://cloud.coiled.io/) to verify that there are no running clusters.
+{{< /callout >}}
 
 ![](images/python_remote_sensing/coiled_notebook_stop.png)
 {width="50%"}

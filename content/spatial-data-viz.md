@@ -7,7 +7,9 @@ comments: true
 
 
 
-> Note: This course is no longer being maintained. You can check out our new [Introduction to QGIS](introduction-to-qgis.html) course instead.
+{{< callout "warning" >}}
+Note: This course is no longer being maintained. You can check out our new [Introduction to QGIS](introduction-to-qgis.html) course instead.
+{{< /callout >}}
 
 
 # Introduction 
@@ -63,6 +65,7 @@ After you watch the video, please complete the following quiz to test your under
 ## Why do we care about location?
 
 > "Everything is related to everything else, but near things are more related than distant things." - Waldo Tobler's [First Law of Geography](https://en.wikipedia.org/wiki/Tobler%27s_first_law_of_geography)
+{.quote}
 
 When modeling and analyzing our world, location is a critical factor. A non-spatial model cannot accurately reflect the processes and interactions happening in our world. Take this example - [predicting housing prices](https://medium.com/geoai/using-forest-based-classification-regression-to-model-and-estimate-house-values-5a0e26682c42) - where a spatial prediction model performed much better than a purely non-spatial one. 
 
@@ -172,7 +175,9 @@ The simplest representation of spatial data can be done using a table. A place c
 
 Worsening air quality is a severe problem in many countries around the world. India - particularly - Delhi suffers from [acute problems of high pollution levels](https://ig.ft.com/india-pollution/).One of the first steps to better understand the problem, is to have continuous monitoring of air quality across the cities. Many organizations have stepped up and setup such sensors that collect air quality data and make it publicly available. [OpenAQ](https://openaq.org/) is a platform that collects this data from all public sources and makes it available in an easy to use form.
 
->> If you are interested in this air quality in India, [Urban Emissions](http://www.urbanemissions.info/) has a lot of relevant information and datasets.
+{{< callout "info" >}}
+If you are interested in this air quality in India, [Urban Emissions](http://www.urbanemissions.info/) has a lot of relevant information and datasets.
+{{< /callout >}}
 
 We will take the sensor data for [PM2.5 concentrations](https://blissair.com/what-is-pm-2-5.htm) 1 day and map it. The aim is to turn this tabular data info an informative spatial data visualization. 
 
@@ -199,7 +204,9 @@ For this exercise, we are using daily average data for Delhi, India for February
 
 5. Through we can see the point distribution is across the city of Delhi, we are missing the context on where is point is located. A base-map layer will help us understand this data better. The **QuickMapServices** plugin gives us ready access to many different types of base-maps.  Go to **Web &rarr; QuickMapServices &rarr; OSM &rarr; OpenStreetMap monochrome** layer.
 
-> Note: If you don't see the OpenStreetMap monochrome, Go to **Web &rarr; QuickMapServices &rarr; Settings**, switch to **More services**, click ``Get Contributed Pack``. Click **Save**. 
+{{< callout "info" >}}
+Note: If you don't see the OpenStreetMap monochrome, Go to **Web &rarr; QuickMapServices &rarr; Settings**, switch to **More services**, click ``Get Contributed Pack``. Click **Save**.
+{{< /callout >}}
 
 ![](images/spatial_data_viz/aq5.png)
 
@@ -209,7 +216,9 @@ For this exercise, we are using daily average data for Delhi, India for February
 
 7. We will color each point according to the observed PM2.5 value. Choose ``Graduated`` renderer and ``value`` as the *Value* column. Set the number of *Classes* to ``6`` and click *Classify*.
 
-> The default classification mode is *Equal Count* - which is fine for this exercise. You can learn more about Data Classification Modes in the [QGIS Documentation](https://docs.qgis.org/testing/en/docs/user_manual/working_with_vector/vector_properties.html?#graduated-renderer).
+{{< callout "info" >}}
+The default classification mode is *Equal Count* - which is fine for this exercise. You can learn more about Data Classification Modes in the [QGIS Documentation](https://docs.qgis.org/testing/en/docs/user_manual/working_with_vector/vector_properties.html?#graduated-renderer).
+{{< /callout >}}
 
 ![](images/spatial_data_viz/aq7.png)
 
@@ -219,7 +228,9 @@ For the class ranges to have some meaning, we need to link them to the commonly 
 
 8. Let's adjust the class values to match those defined in the National Air Quality Index. We can also change the *Legend* labels to the human-readable category names. You can double-click each class range and edit it. 
 
-> Note: The range boundaries includes the upper bound value but excludes the lower bound value. So if the range is 30-60, the range will include all values >30 and <=60. See the [discussion here](https://github.com/qgis/QGIS/issues/29852) for more info. 
+{{< callout "info" >}}
+Note: The range boundaries includes the upper bound value but excludes the lower bound value. So if the range is 30-60, the range will include all values >30 and <=60. See the [discussion here](https://github.com/qgis/QGIS/issues/29852) for more info.
+{{< /callout >}}
 
 ![](images/spatial_data_viz/aq8.png)
 
@@ -285,7 +296,9 @@ For the class ranges to have some meaning, we need to link them to the commonly 
 
 24. Drag a rectangle where you want the map to be rendered. Once you let go of you your mouse button, the map from the main canvas will be loaded in the region.
 
-> If you do not see the full extent of your map in the region, you can click the *Set Map Extent to Match Main Canvas Extent* button located in the toolbar under *Item Properties* for ``Map 1``
+{{< callout "info" >}}
+If you do not see the full extent of your map in the region, you can click the *Set Map Extent to Match Main Canvas Extent* button located in the toolbar under *Item Properties* for ``Map 1``
+{{< /callout >}}
 
 ![](images/spatial_data_viz/aq24.png)
 
@@ -331,7 +344,9 @@ For the class ranges to have some meaning, we need to link them to the commonly 
 
 34. If you open the resulting PDF in a compatible reader such as [Adobe Acrobat](https://get.adobe.com/reader/), you can toggle layer visibility, query attributes by features, measure distances and so on. 
 
-> In Adobe Reader, you can enable the measuring tool by going to Tools &rarr; Measure. [Learn more](https://helpx.adobe.com/in/acrobat/using/grids-guides-measurements-pdfs.html#measure_the_height_width_or_area_of_objects)
+{{< callout "info" >}}
+In Adobe Reader, you can enable the measuring tool by going to Tools &rarr; Measure. [Learn more](https://helpx.adobe.com/in/acrobat/using/grids-guides-measurements-pdfs.html#measure_the_height_width_or_area_of_objects)
+{{< /callout >}}
 
 
 ![](images/spatial_data_viz/aq34.png)
@@ -507,7 +522,9 @@ Click *Open the Layer Styling Panel*. Select *Graduated* renderer. In the *Value
 
 9. Choose a color ramp and the *Mode* of your choice and click *Classify*. You can also open the color ramp drop-down and select *Invert color ramp* to make the colors go in the reverse order. You will see the polygons colored according to the literacy rates. Mapping this makes is much easier to see the pattern that villages to the south of the district have much lower literacy rates than their northern counterparts.
 
-> There are many way to categorize your data into classes. [This article](https://gisgeography.com/choropleth-maps-data-classification/) gives a good overview with pros/cons of each mode.
+{{< callout "info" >}}
+There are many way to categorize your data into classes. [This article](https://gisgeography.com/choropleth-maps-data-classification/) gives a good overview with pros/cons of each mode.
+{{< /callout >}}
 
 ![](images/spatial_data_viz/census9.png)
 

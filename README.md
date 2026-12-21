@@ -32,6 +32,8 @@ The `docs/` folder holds the previous version of the site and is no longer updat
 | Script | `{{< code-file "pyqgis/car.py" python >}}` |
 | Video | `{{< video "https://www.youtube.com/watch?v=..." >}}` |
 | Text with a video beside it | `{{< intro-media video="https://www.youtube.com/watch?v=..." >}}text{{< /intro-media >}}` |
+| Note or tip | `{{< callout "info" >}}Note: ...{{< /callout >}}` |
+| Warning | `{{< callout "warning" >}}Warning: ...{{< /callout >}}` |
 
 ### Package scripts
 

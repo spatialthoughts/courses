@@ -42,7 +42,9 @@ Supervised classification results often contain salt-and-pepper noise caused by 
 * Using un-supervised clustering to replacing classified value by majority value in each cluster.
 * Replacing isolated pixels with surrounding value with a majority filter.
 
-> Remember that the neighborhood methods are scale-dependent so the results will change as you zoom in/out. Export the results at the desired scale to see the effect of post-processing.
+{{< callout "info" >}}
+Remember that the neighborhood methods are scale-dependent so the results will change as you zoom in/out. Export the results at the desired scale to see the effect of post-processing.
+{{< /callout >}}
 
 ![](images/end_to_end_gee/post_processing.png)
 {width="100%"}
@@ -353,7 +355,9 @@ Many researchers are interested in studying the effects of climate change and th
 - Method 1: Using the [LST Computation Algorithm by Sofia Ermida](https://www.mdpi.com/2072-4292/12/9/1471).
 - Method 2: Using [Landsat Collection 2 Level 2 Dataset](https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature).
 
-> Warning: LST has poor correlation with thermal stress experienced by humans. Users should not use satellite-derived LST as a proxy for measurement or mitigation of exposure to heat. References: [[1]](https://www.tandfonline.com/doi/full/10.1080/1747423X.2021.2015003)  [[2]](https://www.sciencedirect.com/science/article/pii/S2590332223002506) 
+{{< callout "warning" >}}
+Warning: LST has poor correlation with thermal stress experienced by humans. Users should not use satellite-derived LST as a proxy for measurement or mitigation of exposure to heat. References: [[1]](https://www.tandfonline.com/doi/full/10.1080/1747423X.2021.2015003)  [[2]](https://www.sciencedirect.com/science/article/pii/S2590332223002506)
+{{< /callout >}}
 
 The script generates a map of land surface temperature distribution along with a time series for different land surfaces.
 
@@ -441,7 +445,9 @@ As your Earth Engine project grows, you need a way to organize and share your co
 
 To share your code from a single script, you need to use the **Get Link** button in the code editor. As you click the button, the contents of your code editor is captured and encoded into a URL. When you share this URL with someone, they will be able see same content as your code editor. This is a great way to send a snapshot of your code so others can reproduce your output. Remember that the script links are just snapshots, if you change your code after sending the link to someone, they will not see the updates.
 
-> When trying to send someone a link, do NOT click the *Copy Script Path* button. Sending this path to someone will NOT give them access to your code. The script path only works only on public or shared repositories. 
+{{< callout "warning" >}}
+When trying to send someone a link, do NOT click the *Copy Script Path* button. Sending this path to someone will NOT give them access to your code. The script path only works only on public or shared repositories.
+{{< /callout >}}
 
 ![](images/end_to_end_gee/get_link.png "Code Sharing using Get Link button")
 

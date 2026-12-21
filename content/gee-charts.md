@@ -314,6 +314,7 @@ Here we use the ESA Landcover 2021 dataset and create a **Table** chart of areas
 One of the biggest limitations of the GEE Charting API is that it cannot create charts from more than 10000000 pixels. While this may seem like a big number, you can easily run into this limit when working with images that cover large areas. If you try creating charts for large regions, you may run into an error such as below:
 
 > *Image.reduceRegion: Too many pixels in the region. Found 159578190, but maxPixels allows only 10000000. Ensure that you are not aggregating at a higher resolution than you intended; that is a frequent cause of this error. If not, then you may set the 'maxPixels' argument to a limit suitable for your computation; set 'bestEffort' to true to aggregate at whatever scale results in 'maxPixels' total pixels; or both.*
+{.quote}
 
 ![](images/gee_charts/chart_error.png "Chart Error")
 
@@ -363,7 +364,9 @@ Here we take the WRI Global Power Plant Database and create a plot showing total
 
 We then use the `ui.Chart.feature.byFeature()` function to create a Bar Chart. 
 
-> Google Charts uses the term *Column Chart* for a vertical bar chart, while the term *Bar Chart* is used for a horizonal bar chart.
+{{< callout "info" >}}
+Google Charts uses the term *Column Chart* for a vertical bar chart, while the term *Bar Chart* is used for a horizonal bar chart.
+{{< /callout >}}
 
 
 Below is the list of new styling options applied to the column chart:

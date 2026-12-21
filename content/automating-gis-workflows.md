@@ -9,7 +9,9 @@ comments: true
 
 
 
-> Note: This workshop is no longer being maintained. You can check out our [Advanced QGIS](advanced-qgis.html) course which covers the same topics in much more depth.
+{{< callout "warning" >}}
+Note: This workshop is no longer being maintained. You can check out our [Advanced QGIS](advanced-qgis.html) course which covers the same topics in much more depth.
+{{< /callout >}}
 
 
 # Introduction 
@@ -69,7 +71,9 @@ We will work with shapefiles provided by US Census Bureau. The ``tl_2019_us_prim
 
 2. The layer ``tl_2019_us_primaryroads`` contain all major roads, including interstate highways, state highways, US highways etc. Select the layer and use the keyboard shortcut **F6** to open the attribute table. You will notice that the ``RTTYP`` column has information about road designation. As we are interested in only interstate highways, we can use the information in this column to extract relevant road segments.
 
-> Note: The roads layer has 2 line segments per road, representing the route in both directions. 
+{{< callout "info" >}}
+Note: The roads layer has 2 line segments per road, representing the route in both directions.
+{{< /callout >}}
 
 ![](images/automating_gis_workflows/2.png)
 
@@ -107,7 +111,9 @@ We will work with shapefiles provided by US Census Bureau. The ``tl_2019_us_prim
 
 11. Fortunately for us, each road segment is split at the state boundary. So we can select ``Take attribute of the first located feature only`` and click *Run* to perform a one-to-one join. 
 
-> If our input road layers had segments that crossed state lines, we would have to do an extra step of splitting them so when we count road lengths per state - we get accurate results. You may do this by converting the states layer to lines using *Polygons to lines* algorithm, followed by the *Split by Lines* to split the road segments at the boundary.
+{{< callout "info" >}}
+If our input road layers had segments that crossed state lines, we would have to do an extra step of splitting them so when we count road lengths per state - we get accurate results. You may do this by converting the states layer to lines using *Polygons to lines* algorithm, followed by the *Split by Lines* to split the road segments at the boundary.
+{{< /callout >}}
 
 ![](images/automating_gis_workflows/11.png)
 
@@ -155,7 +161,9 @@ round(sum*0.000621371)
 
 ![](images/automating_gis_workflows/21.png)
 
-> Note: The refactor fields algorithm has a [bug](https://github.com/qgis/QGIS/issues/32492) for the Mac version that makes all fields as strings regardless of the user's choice. This is a known issue and will be fixed in the future version. Till then, if you are on Mac, a workaround is to use the *Field Calculator* algorithm to take the result and add fields with correct types and conversion expressions such as  to_int(), to_double() etc. 
+{{< callout "warning" >}}
+Note: The refactor fields algorithm has a [bug](https://github.com/qgis/QGIS/issues/32492) for the Mac version that makes all fields as strings regardless of the user's choice. This is a known issue and will be fixed in the future version. Till then, if you are on Mac, a workaround is to use the *Field Calculator* algorithm to take the result and add fields with correct types and conversion expressions such as  to_int(), to_double() etc.
+{{< /callout >}}
 
 Note that we did data processing, spatial analysis and statistical analysis - all using just processing algorithms in a fast, re-producible and intuitive workflow.
 
@@ -169,7 +177,9 @@ The Processing Toolbox contains hundreds of algorithms - with new ones being add
 * ``Create spatial index``: Spatial indexes speed up your geoprocessing operation a lot. This algorithm can create spatial indices on many types of layers, including those loaded from a database.
 * ``ORS Tools Algorithms``: OpenRouteService (ORS) provides a QGIS plugin which installs a slew of network analysis algorithms to the Processing Toolbox. They allow rich network analysis functionality using OpenStreetMap data and it works without having to download any data.
 
-> A fun and interesting algorithm is called ``Topological coloring``. This algorithm implements helps with cartography by allowing you assign a *color_id* to your polygon layers such that no adjacent polygons have the same color.
+{{< callout "info" >}}
+A fun and interesting algorithm is called ``Topological coloring``. This algorithm implements helps with cartography by allowing you assign a *color_id* to your polygon layers such that no adjacent polygons have the same color.
+{{< /callout >}}
 
 ![](images/automating_gis_workflows/color3.png)
 
@@ -260,7 +270,9 @@ We will take the workflow from the previous section and build a model that can p
 
 20. Let's learn how to improve this model. We can generalize this model a little to calculate lengths of not only interstate highways, but other types of roads as well. Go back to the modeler window. Switch to the *Inputs* tab and drag a new *String* input. Enter ``Road Category`` as the *Parameter name*.
 
-> If you closed the modeler window, you can open it again by going to Processing &rarr; Toolbox &rarr; Models. Locate the ``calculate_road_lengths`` model, right-click and select *Edit*.
+{{< callout "info" >}}
+If you closed the modeler window, you can open it again by going to Processing &rarr; Toolbox &rarr; Models. Locate the ``calculate_road_lengths`` model, right-click and select *Edit*.
+{{< /callout >}}
 
 ![](images/automating_gis_workflows/model20.png)
 

@@ -10,7 +10,9 @@ comments: true
 ## Install QGIS on Windows
 
 
-> Before you start: If you already have an older version of QGIS installed in your system, you need to uninstall it to avoid  dependency related errors. To uninstall, see our [uninstallation guide](uninstall-qgis-ltr.html#uninstall-qgis-on-windows).
+{{< callout "warning" >}}
+Before you start: If you already have an older version of QGIS installed in your system, you need to uninstall it to avoid  dependency related errors. To uninstall, see our [uninstallation guide](uninstall-qgis-ltr.html#uninstall-qgis-on-windows).
+{{< /callout >}}
 
 
 1. Visit the [QGIS.org Download](https://qgis.org/en/site/forusers/download.html) page. On the page, you may donate or click on **Skip it and go to download** to see the download options. 
@@ -53,7 +55,9 @@ comments: true
 
 9. Once the download gets completed, search for **QGIS** in the Windows Start Menu and choose the *QGIS Desktop 3.44*, click *Open*. 
 
-> You may have a slightly different minor version than shown here. As long as the version number starts with 3.44, it should be fine.
+{{< callout "info" >}}
+You may have a slightly different minor version than shown here. As long as the version number starts with 3.44, it should be fine.
+{{< /callout >}}
 
 ![](images/common/winInstall09.png)
 {width="60%"}
@@ -201,7 +205,9 @@ conda activate qgis_ltr
 
 4. To install the `QGIS-LTR` version from Conda, you must specify the full version name. Search the `conda-forge` repository for available versions. The following command searches for all available packages for the LTR version 3.44 for your operating system.
 
-> 3.44 packages are currently not available for MacOS.
+{{< callout "info" >}}
+3.44 packages are currently not available for MacOS.
+{{< /callout >}}
 
 ```
 conda search  -c conda-forge -f qgis=3.40
@@ -219,7 +225,9 @@ conda install -c conda-forge qgis=3.40.3 -y
 
 6. The full QGIS software, along with all the Python bindings is now installed on your system. To launch QGIS, just type `qgis` in the terminal. You can use this version of QGIS for your GIS tasks. Remember to always activate the conda environment before typing the `qgis` command.
 
-> There maybe some warnings and errors displayed on the terminal. You can ignore these.
+{{< callout "info" >}}
+There maybe some warnings and errors displayed on the terminal. You can ignore these.
+{{< /callout >}}
 
 ```
 qgis

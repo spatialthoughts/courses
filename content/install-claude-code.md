@@ -52,7 +52,9 @@ irm https://claude.ai/install.ps1 | iex
 claude
 ```
 
-> If you get an error, ensure that you have restarted Powershell after updating the Path.
+{{< callout "info" >}}
+If you get an error, ensure that you have restarted Powershell after updating the Path.
+{{< /callout >}}
 
 ![](images/install_claude_code/wininstall5.png)
 
@@ -100,7 +102,9 @@ curl -fsSL https://claude.ai/install.sh | bash
 
 3. In case, you get a warning that the installation is not in your PATH, run the command displayed in the output. 
 
-> If you do not get this warning, skip this step.
+{{< callout "info" >}}
+If you do not get this warning, skip this step.
+{{< /callout >}}
 
 
 ![](images/install_claude_code/macinstall3.png)

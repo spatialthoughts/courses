@@ -21,7 +21,9 @@ The code examples in this class use a variety of datasets. All the required data
 
 Download [python_foundation.zip](https://github.com/spatialthoughts/courses/releases/download/data/python_foundation.zip).
 
-> Note: Certification and Support are only available for participants in our paid instructor-led classes.
+{{< callout "info" >}}
+Note: Certification and Support are only available for participants in our paid instructor-led classes. [Learn more](https://spatialthoughts.com/academy/).
+{{< /callout >}}
 
 # Get the Presentations
 
@@ -85,7 +87,9 @@ conda install --channel conda-forge geopandas geopy rioxarray matplotlib jupyter
 
 5. Your Python environment is now ready. Launch the *JupyterLab* application using the command below. This will initiate and run a local server in your system and opens in your default browser. 
 
-> Note: Do not close your anaconda prompt after *JupyterLab* opens up. You need to keep it running as long as you want to use JupyterLab.
+{{< callout "warning" >}}
+Note: Do not close your anaconda prompt after *JupyterLab* opens up. You need to keep it running as long as you want to use JupyterLab.
+{{< /callout >}}
 
 ```
 jupyter-lab
@@ -408,7 +412,9 @@ cd Downloads/python_foundation
 python get_distance.py
 ```
 
-> On some Windows systems, you may get a Powershell `UnauthorizedAccess` error. Run this command and restart the terminal to fix it.
+{{< callout "info" >}}
+On some Windows systems, you may get a Powershell `UnauthorizedAccess` error. Run this command and restart the terminal to fix it.
+{{< /callout >}}
 
 ```
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser

@@ -7,7 +7,9 @@ comments: true
 
 
 
-> See our new course [Cloud Native Remote Sensing with Python](https://courses.spatialthoughts.com/python-remote-sensing.html) for doing remote sensing using a fully open-source and platform independent approach.
+{{< callout "info" >}}
+See our new course [Cloud Native Remote Sensing with Python](https://courses.spatialthoughts.com/python-remote-sensing.html) for doing remote sensing using a fully open-source and platform independent approach.
+{{< /callout >}}
 
 
 
@@ -83,7 +85,9 @@ This script introduces the basic Javascript syntax and the video covers the prog
 
 The *Code Editor* is an Integrated Development Environment (IDE) for Earth Engine Javascript API.. It offers an easy way to type, debug, run and manage code. Type the code below and click *Run* to execute it and see the output in the *Console* tab.
 
-> Tip: You can use the keyboard shortcut *Ctrl+Enter* to run the code in the Code Editor
+{{< callout "info" >}}
+Tip: You can use the keyboard shortcut *Ctrl+Enter* to run the code in the Code Editor
+{{< /callout >}}
 
 ![](images/end_to_end_gee/hello_world.png "Hello World")
 
@@ -162,7 +166,9 @@ The default order of the collection is by date. So when you display the collecti
 
 We can also create a composite image by applying selection criteria to each pixel from all pixels in the stack. Here we use the `median()` function to create a composite where each pixel value is the median of all pixels from the stack.
 
-> Tip: If you need to create a mosaic where the images are in a specific order, you can use the `.sort()` function to sort your collection by a property first.
+{{< callout "info" >}}
+Tip: If you need to create a mosaic where the images are in a specific order, you can use the `.sort()` function to sort your collection by a property first.
+{{< /callout >}}
 
 
 
@@ -230,7 +236,9 @@ You can import vector or raster data into Earth Engine. We will now import a sha
 
 It is often desirable to clip the images to your area of interest. You can use the `clip()` function to mask out an image using a geometry.
 
-> While in a Desktop software, clipping is desirable to remove unnecessary portion of a large image and save computation time, in Earth Engine clipping can actually increase the computation time. As described in the [Earth Engine Coding Best Practices](https://developers.google.com/earth-engine/guides/best_practices?hl=en#if-you-dont-need-to-clip,-dont-use-clip) guide, avoid clipping the images or do it at the end of your script.
+{{< callout "info" >}}
+While in a Desktop software, clipping is desirable to remove unnecessary portion of a large image and save computation time, in Earth Engine clipping can actually increase the computation time. As described in the [Earth Engine Coding Best Practices](https://developers.google.com/earth-engine/guides/best_practices?hl=en#if-you-dont-need-to-clip,-dont-use-clip) guide, avoid clipping the images or do it at the end of your script.
+{{< /callout >}}
 
 
 ![](images/end_to_end_gee/clipping.png "Original vs. Clipped Image")
@@ -256,7 +264,9 @@ It is often desirable to clip the images to your area of interest. You can use t
 
 Earth Engine allows for exporting both vector and raster data to be used in an external program. Vector data can be exported as a `CSV` or a `Shapefile`, while Rasters can be exported as `GeoTIFF` files. We will now export the Sentinel-2 Composite as a GeoTIFF file.
 
-> Tip: Code Editor supports autocompletion of API functions using the combination *Ctrl+Space*. Type a few characters of a function and press *Ctrl+Space* to see autocomplete suggestions. You can also use the same key combination to fill all parameters of the function automatically.
+{{< callout "info" >}}
+Tip: Code Editor supports autocompletion of API functions using the combination *Ctrl+Space*. Type a few characters of a function and press *Ctrl+Space* to see autocomplete suggestions. You can also use the same key combination to fill all parameters of the function automatically.
+{{< /callout >}}
 
 Once you run this script, the *Tasks* tab will be highlighted. Switch to the tab and you will see the tasks waiting. Click *Run* next to each task to start the process.  
 
@@ -314,7 +324,10 @@ This script introduces the basics of the Earth Engine API. When programming in E
 {{< code-file "end_to_end_gee/02-Earth-Engine-Intermediate/01b_Earth_Engine_Objects_(complete)" js >}}
 
 
-> As a general rule, you should always use Earth Engine API methods in your code, there is one exception where you will need to use client-side Javascript method. If you want to get the current time, the server doesn't know your time. You need to use javascript method and cast it to an Earth Engine object.
+{{< callout "info" >}}
+As a general rule, you should always use Earth Engine API methods in your code, there is one exception where you will need to use client-side Javascript method. If you want to get the current time, the server doesn't know your time. You need to use javascript method and cast it to an Earth Engine object.
+{{< /callout >}}
+
   ```
   var now = Date.now()
   print(now)
@@ -389,7 +402,9 @@ The script below takes the Sentinel-2 masking function and shows how to apply it
 
 {{< code-file "end_to_end_gee/02-Earth-Engine-Intermediate/04c_Cloud_Masking_(exercise)" js >}}
 
-> Learn more about the [Cloud Score+](https://medium.com/google-earth/all-clear-with-cloud-score-bd6ee2e2235e) project.
+{{< callout "info" >}}
+Learn more about the [Cloud Score+](https://medium.com/google-earth/all-clear-with-cloud-score-bd6ee2e2235e) project.
+{{< /callout >}}
 
 ## 05. Reducers
 
@@ -460,7 +475,9 @@ Supervised classification is arguably the most important classical machine learn
 
 We will learn how to do a basic land cover classification using training samples collected from the Code Editor using the High Resolution basemap imagery provided by Google Maps. This method requires no prior training data and is quite effective to generate high quality classification samples anywhere in the world. The goal is to classify each source pixel into one of the following classes - urban, bare, water or vegetation. Using the drawing tools in the code editor, you create 4 new feature collection with points representing pixels of that class. Each feature collection has a property called `landcover` with values of 0, 1, 2 or 3 indicating whether the feature collection represents urban, bare, water or vegetation respectively. We then train a *Random Forest* classifier using these training set to build a model and apply it to all the pixels of the image to create a 4 class image.
 
-> Fun fact: The classifiers in Earth Engine API have names starting with **smile** - such as `ee.Classifier.smileRandomForest()`. The *smile* part refers to the [Statistical Machine Intelligence and Learning Engine (SMILE)](https://haifengl.github.io/index.html) JAVA library which is used by Google Earth Engine to implement these algorithms.
+{{< callout "info" >}}
+Fun fact: The classifiers in Earth Engine API have names starting with **smile** - such as `ee.Classifier.smileRandomForest()`. The *smile* part refers to the [Statistical Machine Intelligence and Learning Engine (SMILE)](https://haifengl.github.io/index.html) JAVA library which is used by Google Earth Engine to implement these algorithms.
+{{< /callout >}}
 
 ![](images/end_to_end_gee/classified.png "Supervised Classification Output")
 
@@ -488,7 +505,9 @@ Classification results are evaluated based on the following metrics
 
 ![](images/end_to_end_gee/accuracy_assessment.png "Accuracy Assessment")
 
-> Don't get carried away tweaking your model to give you the highest validation accuracy. You must use both qualitative measures (such as visual inspection of results) along with quantitative measures to assess the results. 
+{{< callout "warning" >}}
+Don't get carried away tweaking your model to give you the highest validation accuracy. You must use both qualitative measures (such as visual inspection of results) along with quantitative measures to assess the results.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FEnd-to-End-GEE%3A03-Supervised-Classification%2F02b_Accuracy_Assessment_(complete))
 
@@ -543,8 +562,10 @@ After adding bands with this new inputs, our training features have more paramet
 
 When working with complex classifiers over large regions, you may get a *User memory limit exceeded* or *Computation timed out* error in the Code Editor. The reason for this is that there is a fixed time limit and smaller memory allocated for code that is run with the *On-Demand Computation* mode. For larger computations, you can use the *Batch* mode with the `Export` functions. Exports run in the background and can run longer than 5-minutes time allocated to the computation code run from the Code Editor. This allows you to process very large and complex datasets. 
 
-> See more tips and suggestions for scaling your workflows at [Debugging Errors and Scaling Your Analysis
+{{< callout "info" >}}
+See more tips and suggestions for scaling your workflows at [Debugging Errors and Scaling Your Analysis
 ](#debugging-errors-and-scaling-your-analysis).
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FEnd-to-End-GEE%3A03-Supervised-Classification%2F05b_Exporting_Classification_Results_(complete))
 
@@ -583,7 +604,9 @@ Now that we have the results of our classification, we will learn how to calcula
 
 {{< code-file "end_to_end_gee/03-Supervised-Classification/05b_Calculating_Area_(complete)" js >}}
 
-> If you want to compute area covered by each class, you can use a [Grouped Reducer](https://developers.google.com/earth-engine/reducers_grouping). See the [Supplement](end-to-end-gee-supplement.html#calculating-area-by-class) to see a code snippet.
+{{< callout "info" >}}
+If you want to compute area covered by each class, you can use a [Grouped Reducer](https://developers.google.com/earth-engine/reducers_grouping). See the [Supplement](end-to-end-gee-supplement.html#calculating-area-by-class) to see a code snippet.
+{{< /callout >}}
 
 ### Exercise
 
@@ -719,7 +742,9 @@ The User Interface elements in your Code Editor - Map View, Drawing Tools etc. a
 * To convert client-side objects to server-side objects, you can use the appropriate API function. Server-side functions start with `ee.`, such `ee.Date()`, `ee.Image()` etc.
 * To convert server-side objects to client-side objects, you can call `.getInfo()` on am Earth Engine object. For the Python API, this is the only way to extract information from a server-side object, but the Javascript API provides a better (and preferred) - method for bring server-side objects to client-side using the `evaluate()` method. This method asynchronously retrieves the value of the object, without blocking the user interface - meaning it will let your code continue to execute while it fetches the value. 
 
-> Tip: You can use `ee.Algorithms.ObjectType()` to get the type of a server-side object
+{{< callout "info" >}}
+Tip: You can use `ee.Algorithms.ObjectType()` to get the type of a server-side object
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FEnd-to-End-GEE%3A05-Earth-Engine-Apps%2F01b_Client_vs_Server_(complete))
 
@@ -821,7 +846,9 @@ The app will be hosted on Google Cloud and you can access it by clicking on the 
 
 You will see your Earth Engine powered app running in the browser. Anyone can access and interact with the app by just visiting the App URL.
 
-> The app publishing process takes a few minutes. So if you get an error that your app is not yet ready, check back in a few minutes.
+{{< callout "info" >}}
+The app publishing process takes a few minutes. So if you get an error that your app is not yet ready, check back in a few minutes.
+{{< /callout >}}
 
 [Explore The App &#8599;](https://ujavalgandhi.users.earthengine.app/view/night-lights-explorer)
 
@@ -908,7 +935,9 @@ Another common use of the GEE Python API is to automate data processing and expo
 
 This script below provides a complete example of automating a download using Google Earth Engine API. It uses the Google Earth Engine API to compute the average soil moisture for the given time period over all districts in a state. The result is then downloaded as a CSV file and saved locally.
 
-> Before running the script, please install the Earth Engine Python Client Library and commplete the authentication workflow on your machine using our [step-by-step instructions](https://courses.spatialthoughts.com/install-gee-python-api.html).
+{{< callout "info" >}}
+Before running the script, please install the Earth Engine Python Client Library and commplete the authentication workflow on your machine using our [step-by-step instructions](https://courses.spatialthoughts.com/install-gee-python-api.html).
+{{< /callout >}}
 
 Once you have finished the authentication, follow the steps below to create a script to download data from GEE. 
 
@@ -933,7 +962,9 @@ python download_data.py
 
 If you want to automate Earth Engine jobs on a server, it is preferable to use a [Service Account](https://developers.google.com/earth-engine/guides/service_account) for authentication. A service account is a virtual account linked to a Google Cloud project. Once you create a service account and give necessary permissions, it can be used to authenticate your Earth Engine account instead of your own account. Each service account is identified by an email address in the form of `<account_name>@<project>.iam.gserviceaccount.com`. Along with them, the credentials are stored in a separate `.json` file. You need to keep this `.json` file safe on the system with appropriate permissions so external users do not have access to it.
 
-> Before running the script, please install the Earth Engine Python Client Library on the server using our [step-by-step instructions](https://courses.spatialthoughts.com/install-gee-python-api.html).
+{{< callout "info" >}}
+Before running the script, please install the Earth Engine Python Client Library on the server using our [step-by-step instructions](https://courses.spatialthoughts.com/install-gee-python-api.html).
+{{< /callout >}}
 
 The below code example shows how to authenticate an Earth Engine Export job using a service account. The code snippet assumes that the private key file is in the same directory as the scirpt and saved as a file named `.private_key.json`.
 
@@ -944,7 +975,9 @@ The below code example shows how to authenticate an Earth Engine Export job usin
 The [QGIS Google Earth Engine plugin](https://gee-community.github.io/qgis-earthengine-plugin/) allows GEE Python API code to be run from QGIS and visualize the results directly in QGIS. This allows users to integrate QGIS's rich cartographic features with the cloud data processing capabilities. After installing the plugin, you will be prompted to authenticate to GEE using your credentials. Once authenticated, you are able to run EE Python API code along with other PyQGIS code within QGIS.
 
 
-> If you get an authentication error, [follow these instructions](https://courses.spatialthoughts.com/install-gee-python-api.html#authentication) to install the Python API client and run `earthengine authenticate`
+{{< callout "info" >}}
+If you get an authentication error, [follow these instructions](https://courses.spatialthoughts.com/install-gee-python-api.html#authentication) to install the Python API client and run `earthengine authenticate`
+{{< /callout >}}
 
 We will run a script that processes and visualizes a future climate scenario using the [CMIP6 Climate Models](https://www.carbonbrief.org/cmip6-the-next-generation-of-climate-models-explained/).
 

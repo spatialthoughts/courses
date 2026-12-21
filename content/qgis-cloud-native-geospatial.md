@@ -171,7 +171,9 @@ Your output should match the contents of the `cloud_native_geospatial_checkpoint
 
 # 3. STAC API Browser Plugin
 
-> Note: The *STAC API Browser* plugin is no longer maintained. QGIS 3.44 includes native support for STAC that is being deveoped actively. [[Learn more](https://www.lutraconsulting.co.uk/blogs/stac-in-qgis)]. This section will be updated to use the native STAC provider once it matures.
+{{< callout "warning" >}}
+Note: The *STAC API Browser* plugin is no longer maintained. QGIS 3.44 includes native support for STAC that is being deveoped actively. [[Learn more](https://www.lutraconsulting.co.uk/blogs/stac-in-qgis)]. This section will be updated to use the native STAC provider once it matures.
+{{< /callout >}}
 
 ## 3.1 Query a STAC API Catalog
 

@@ -7,7 +7,9 @@ comments: true
 
 Google Cloud Storage is a data storage service that allows you to store binary and unstructured data. It is a cheap and fast option to store geospatial data in cloud-optimized formats such as Cloud Optimized GeoTIFFs (COGs), Zarr archives and GeoParquet files. This guide will show you how to use this service to activate the service, create a bucket, configure it for public access and upload your data.
 
-> This is a simplified guide for our course participants and not an official document. Refer to the [Google Cloud Storage Documentation](https://docs.cloud.google.com/storage/docs) for official instructions.
+{{< callout "info" >}}
+This is a simplified guide for our course participants and not an official document. Refer to the [Google Cloud Storage Documentation](https://docs.cloud.google.com/storage/docs) for official instructions.
+{{< /callout >}}
 
 ----
 
@@ -80,7 +82,9 @@ Unchecking *Enforce public access prevention* allows the bucket to be made publi
 ![](images/google_cloud_storage/public5.jpg)
 {width="50%"}
 
-> Warning: Anyone on the internet can read and download the files in a public bucket. Only upload data that you intend to share publicly.
+{{< callout "warning" >}}
+Warning: Anyone on the internet can read and download the files in a public bucket. Only upload data that you intend to share publicly.
+{{< /callout >}}
 
 ### Setup a CORS configuration
 
@@ -124,7 +128,9 @@ In this section, we will outline the steps required for yet another access patte
 
 In this section, we will create an HMAC key for a service account, give the service account read access to a private bucket, update the CORS configuration and connect to the bucket from GeoLibre.
 
-> Note: This section assumes you already have a bucket with *Public access prevention* enforced and a CORS configuration as described in the previous section.
+{{< callout "info" >}}
+Note: This section assumes you already have a bucket with *Public access prevention* enforced and a CORS configuration as described in the previous section.
+{{< /callout >}}
 
 1. In the Google Cloud Console, go to **Cloud Storage &rarr; Settings** and select the *Interoperability* tab.
 
@@ -144,7 +150,9 @@ In this section, we will create an HMAC key for a service account, give the serv
 ![](images/google_cloud_storage/hmac4.jpg)
 {width="50%"}
 
-> Warning: Anyone with the access key and secret can read your private data. Treat them like a password and never share them in code, notebooks or screenshots. If a key is exposed, deactivate and delete it from the *Interoperability* tab and create a new one. The keys shown in the screenshot here are already deleted.
+{{< callout "warning" >}}
+Warning: Anyone with the access key and secret can read your private data. Treat them like a password and never share them in code, notebooks or screenshots. If a key is exposed, deactivate and delete it from the *Interoperability* tab and create a new one. The keys shown in the screenshot here are already deleted.
+{{< /callout >}}
 
 ### Grant Access to the Bucket
 
@@ -167,7 +175,9 @@ The new service account does not have access to any data yet. We will now give i
 ![](images/google_cloud_storage/access4.jpg)
 {width="50%"}
 
-> Note: Permission changes can take a minute or two to apply.
+{{< callout "info" >}}
+Note: Permission changes can take a minute or two to apply.
+{{< /callout >}}
 
 ### Setup a CORS Configuration
 

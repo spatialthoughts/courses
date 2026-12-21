@@ -10,7 +10,9 @@ comments: true
 
 Conda is an easy and reliable way to get a Python installation with all required packages and dependencies for your project. Conda provides the `conda` command that is used to install various Python packages and create isolated environments for different projects. Conda is cross-platform (Windows, Mac, Linux) and works across many different system configurations. We use conda for setting up your Python environments for all our courses.
 
-> Use of Conda by large commercial companies may require a license. For more details and alternatives, read our [Frequently Asked Questions (FAQs)](#faqs).
+{{< callout "warning" >}}
+Use of Conda by large commercial companies may require a license. For more details and alternatives, read our [Frequently Asked Questions (FAQs)](#faqs).
+{{< /callout >}}
 
 ## Anaconda Distribution vs Miniconda
 
@@ -41,7 +43,9 @@ Anaconda offers multiple installers.
 
 5. For *Choose Install Location*, you can keep the the default suggested directory as the *Destination Folder*. Click *Next*
 
-> Note: If your username has spaces, or non-English characters, it can causes problems with some packages. In that case, you can install it to a path such as  `C:\miniconda3`.
+{{< callout "warning" >}}
+Note: If your username has spaces, or non-English characters, it can causes problems with some packages. In that case, you can install it to a path such as  `C:\miniconda3`.
+{{< /callout >}}
 
 ![](images/common/miniconda_windows5.png)
 

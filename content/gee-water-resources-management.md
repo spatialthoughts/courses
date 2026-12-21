@@ -13,7 +13,9 @@ comments: true
 
 
 
-> See our new course [Cloud Native Remote Sensing with Python](https://courses.spatialthoughts.com/python-remote-sensing.html) for doing remote sensing using a fully open-source and platform independent approach.
+{{< callout "info" >}}
+See our new course [Cloud Native Remote Sensing with Python](https://courses.spatialthoughts.com/python-remote-sensing.html) for doing remote sensing using a fully open-source and platform independent approach.
+{{< /callout >}}
 
 
 
@@ -30,7 +32,9 @@ You will learn Google Earth Engine programming by building the following 5 compl
 4. Flood Mapping
 5. Drought Monitoring
 
-> Note: Certification and Support are only available for participants in our paid instructor-led classes.
+{{< callout "info" >}}
+Note: Certification and Support are only available for participants in our paid instructor-led classes. [Learn more](https://spatialthoughts.com/academy/).
+{{< /callout >}}
 {{< /intro-media >}}
 
 # Setting up the Environment
@@ -100,7 +104,9 @@ This script introduces the basic Javascript syntax and the video covers the prog
 
 The *Code Editor* is an Integrated Development Environment (IDE) for Earth Engine Javascript API. It offers an easy way to type, debug, run and manage code. Type the code below and click *Run* to execute it and see the output in the *Console* tab.
 
-> Tip: You can use the keyboard shortcut *Ctrl+Enter* to run the code in the Code Editor
+{{< callout "info" >}}
+Tip: You can use the keyboard shortcut *Ctrl+Enter* to run the code in the Code Editor
+{{< /callout >}}
 
 ![](images/gee_water_resources_management/hello_world.png "Hello World")
 {width="100%"}
@@ -182,7 +188,9 @@ The default order of the collection is by date. So when you display the collecti
 
 We can also create a composite image by applying selection criteria to each pixel from all pixels in the stack. Here we use the `.median()` function to create a composite where each pixel value is the median of all pixels values at each pixel from the stack for all matching bands.
 
-> Tip: If you need to create a mosaic where the images are in a specific order, you can use the `.sort()` function to sort your collection by a property first.
+{{< callout "info" >}}
+Tip: If you need to create a mosaic where the images are in a specific order, you can use the `.sort()` function to sort your collection by a property first.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A01-Earth_Engine_Basics%2F04b_Mosaics_and_Composites_(complete))
 
@@ -229,7 +237,9 @@ Search for *GAUL Second Level Administrative Boundaries* and load the collection
 
 It is often desirable to clip the images to your area of interest. You can use the `clip()` function to mask an image using geometry.
 
-> While in Desktop softwares, clipping is used to remove the unnecessary portion of a large image to save computation time, but in the Earth Engine, clipping can *increase* the computation time. As described in the [Earth Engine Coding Best Practices](https://developers.google.com/earth-engine/guides/best_practices?hl=en#if-you-dont-need-to-clip,-dont-use-clip) guide, avoid clipping or do it at the very end of your process.
+{{< callout "info" >}}
+While in Desktop softwares, clipping is used to remove the unnecessary portion of a large image to save computation time, but in the Earth Engine, clipping can *increase* the computation time. As described in the [Earth Engine Coding Best Practices](https://developers.google.com/earth-engine/guides/best_practices?hl=en#if-you-dont-need-to-clip,-dont-use-clip) guide, avoid clipping or do it at the very end of your process.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A01-Earth_Engine_Basics%2F06b_Clipping_(complete))
 
@@ -305,7 +315,9 @@ Earth Engine allows for exporting both vector and raster data to be used in an e
 
 During the export, we can export either a raw image or visualized image. The raw image will retain the original pixel values and is ideal if the image needs to be used for further analysis. The visualized image will generate an RGB visualization of the image. The visualized image will look exactly like you see it in Earth Engine with the visualization parameters, but original pixel values will be lost. The visualized image should not use it for analysis purposes. 
 
-> Tip: Code Editor supports autocompletion of API functions using the combination *Ctrl+Space*. Type a few characters of a function and press *Ctrl+Space* to see autocomplete suggestions. You can also use the same key combination to fill all parameters of the function automatically.
+{{< callout "info" >}}
+Tip: Code Editor supports autocompletion of API functions using the combination *Ctrl+Space*. Type a few characters of a function and press *Ctrl+Space* to see autocomplete suggestions. You can also use the same key combination to fill all parameters of the function automatically.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A01-Earth_Engine_Basics%2F09b_Export_(complete))
 
@@ -406,7 +418,9 @@ The [JRC Yearly Water Classification History](https://developers.google.com/eart
 
 Let us filter this collection to visualize the surface water map of the year *2020*. This data contains 4 bands, where bands 2 and 3 indicate water presence.
 
-> After filtering the Image Collection, the resultant would be a collection even if it contains just 1 image. We can use the function `.first()` to extract the particular image.
+{{< callout "info" >}}
+After filtering the Image Collection, the resultant would be a collection even if it contains just 1 image. We can use the function `.first()` to extract the particular image.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.com/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A02-Surface_Water_Mapping%2F04b_Get_Yearly_Water_History_(complete))
 
@@ -447,7 +461,9 @@ Using the Level 7 hydroBASINS, locate and filter a watershed basin in your regio
 
 A raster image output can be post-processed using morphological operations to create a clean-looking surface map. There are different types of operations like *Morphological Opening*, *Morphological Closing*, and *Majority Filtering*. 
 
-> Warning: We are processing the image here to clean it up to create a mapping product, but this changes the structure of the image and alters the statistics. Skip this step if your goal is to detect water pixels or compute the surface water area. 
+{{< callout "warning" >}}
+Warning: We are processing the image here to clean it up to create a mapping product, but this changes the structure of the image and alters the statistics. Skip this step if your goal is to detect water pixels or compute the surface water area.
+{{< /callout >}}
 
 * The opening operation can reduce the salt and pepper noise in the image. 
 * The closing operation can fill holes and create a complete class. 
@@ -573,7 +589,9 @@ Earth Engine has a function called `ee.Date.fromYMD` to create a date from *Year
 We can create the month's list using `ee.List.sequence` and map it to the function built. Since the mapped object is of type List, the resultant will also be a list with 12 images. This list of images can be converted back as Image Collection using `ee.ImageCollection.fromYMD`.
 Once we have the collection print, it will contain 12 images representing the month's total precipitation.
 
->The *system:time_start* is a unique property that the earth engine can natively understand. It is the [Unix Timestamp](https://en.wikipedia.org/wiki/Unix_time) that is used to create a time series chart.
+{{< callout "info" >}}
+The *system:time_start* is a unique property that the earth engine can natively understand. It is the [Unix Timestamp](https://en.wikipedia.org/wiki/Unix_time) that is used to create a time series chart.
+{{< /callout >}}
  
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A03-Time_Series_Analysis%2F04b_Aggregating_Time_Series_(complete))
 
@@ -660,7 +678,9 @@ The sens slope is a reduction operation that expects two-band X and Y. The X is 
 
 This function returns an image with a positive pixel value representing the increase in precipitation and vice-versa.
 
-> An advantage of doing trend analysis in earth engine is computing pre-pixel calculation other wise which would be computation intestiive task to perform. 
+{{< callout "info" >}}
+An advantage of doing trend analysis in earth engine is computing pre-pixel calculation other wise which would be computation intestiive task to perform.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A03-Time_Series_Analysis%2F08b_Trend_Analysis_(complete))
 
@@ -687,7 +707,9 @@ Supervised classification is one of the most popular machine learning technique 
 
 We will learn the technique to do a basic land cover classification using training points collected using the Code Editor with the help of the High-Resolution base map imagery provided by Google Maps. Even if no field data is available for training the model, this method is very effective in generating high-quality classification samples anywhere in the world. The goal is to classify Sentinel 2A pixel into one of the following classes - *urban, bare, water,* or *vegetation*. Using the drawing tools in the code editor lets us create 4 new feature collections with points representing pixels of each class. Each feature collection will be created with a property `landcover` where each collection has values of 0, 1, 2, or 3, representing urban, bare, water, or vegetation, respectively. We use these collected samples to train a *Random Forest* classifier and apply it to all the image pixels to create a  land cover image with 4 classes.
 
-> Fun fact: The classifiers in Earth Engine API have names starting with **smile** - such as `ee.Classifier.smileRandomForest()`. The *smile* part refers to the [Statistical Machine Intelligence and Learning Engine (SMILE)](https://haifengl.github.io/index.html) JAVA library which is used by Google Earth Engine to implement these algorithms.
+{{< callout "info" >}}
+Fun fact: The classifiers in Earth Engine API have names starting with **smile** - such as `ee.Classifier.smileRandomForest()`. The *smile* part refers to the [Statistical Machine Intelligence and Learning Engine (SMILE)](https://haifengl.github.io/index.html) JAVA library which is used by Google Earth Engine to implement these algorithms.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.com/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A04-Land_Use_Land_Cover_Classification%2F01d_Basic_Supervised_Classification_(noimport))
 
@@ -708,7 +730,9 @@ Select and city of your choice from `urbanAreas` data. Create Feature collection
 
 It is important to get a quantitative estimate of the accuracy of the classification. To do this, a common strategy is to divide your training samples into 2 random fractions - one used for *training* the model and the other for *validation* of the predictions. Once a classifier is trained, it can be used to classify the entire image. We can then compare the classified values with the ones in the validation fraction. We can use the `ee.Classifier.confusionMatrix()` method to calculate a *Confusion Matrix* representing expected accuracy.
 
-> Don't get carried away tweaking your model to give you the highest validation accuracy. You must use both qualitative measures (such as visual inspection of results) along with quantitative measures to assess the results. 
+{{< callout "warning" >}}
+Don't get carried away tweaking your model to give you the highest validation accuracy. You must use both qualitative measures (such as visual inspection of results) along with quantitative measures to assess the results.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.com/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A04-Land_Use_Land_Cover_Classification%2F02b_Accuracy_Assessment_(complete))
 
@@ -765,7 +789,9 @@ Use the WorldCover data and extract the `Cropland` class for Arkavathy region. T
 
 Now that we have extracted the open water from WorldCover, we will learn how to calculate the area for pixels in each class. Calculating area for features is done using the `area()` function and for images using the `ee.Image.pixelArea()` function. The `ee.Image.pixelArea()` function creates an image where each pixel's value is the area of the pixel. We multiply this pixel area image with our image and sum up the area using the `reduceRegion()` function.
 
-> The `ee.Image.pixelArea()` function uses a custom equal-area projection for area calculation. The result is area in square meters regardless of the projection of the input image. [Learn more](https://groups.google.com/g/google-earth-engine-developers/c/Ccaorx-obVw/m/_ZQdP2wVAgAJ)
+{{< callout "info" >}}
+The `ee.Image.pixelArea()` function uses a custom equal-area projection for area calculation. The result is area in square meters regardless of the projection of the input image. [Learn more](https://groups.google.com/g/google-earth-engine-developers/c/Ccaorx-obVw/m/_ZQdP2wVAgAJ)
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.com/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A04-Land_Use_Land_Cover_Classification%2F06b_Calculating_Area_(complete))
 
@@ -851,7 +877,9 @@ Any SAR image will be with noise. Speckle is like salt and pepper noise in the i
 
 The raw image should be passed into the `Refined Lee` function. Hence, the log image is converted to raw using the `toNatural` function. The resulting image from Refined Lee is again converted to log scale by passing it `toDB` function.
 
-> Guido Lemoine implemented the Refined Lee filter in GEE. Keeping the Speckle filtering function at the end of any SAR processing script can be very handy for conversions and save time.
+{{< callout "info" >}}
+Guido Lemoine implemented the Refined Lee filter in GEE. Keeping the Speckle filtering function at the end of any SAR processing script can be very handy for conversions and save time.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.com/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A05-Flood_Mapping%2F03b_Apply_Speckle_Filter_(complete))
 
@@ -914,7 +942,9 @@ The *isolated* pixel mask is done to reduce the noise. A single pixel detected a
 
 After applying all the filters to the initial flooded area image, the remaining pixels can be considered an original flooded region.
 
-> Although the computation for the mask is done between images with different resolutions, GEE will convert all the images to the images added in map canvas or resolution mentioned during export. In our case, all the images will be resampled and projected to Sentinel 1 GRD projection.
+{{< callout "info" >}}
+Although the computation for the mask is done between images with different resolutions, GEE will convert all the images to the images added in map canvas or resolution mentioned during export. In our case, all the images will be resampled and projected to Sentinel 1 GRD projection.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.com/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A05-Flood_Mapping%2F05b_Apply_Masks_(complete))
 
@@ -963,7 +993,9 @@ There are many definitions for drought, depending on the context used. Monitorin
 [Start Module 6 Videos &#8599;](https://www.youtube.com/watch?v=Kx39XL7BfOA&list=PLppGmFLhQ1HI0YeA5zQHxdNlmxihvBawF&index=82)
 {{< /intro-media >}}
 
-> Apart from *Hydrological drought*, another common drought is the *Metrological drought*. To track the meteorological drought, rainfall deviation should be calculated. To know more about it, visit [Spatial Thought YouTube.](https://www.youtube.com/playlist?list=PLppGmFLhQ1HJ5VhW6BZfhPX6spUcTY7SR)
+{{< callout "info" >}}
+Apart from *Hydrological drought*, another common drought is the *Metrological drought*. To track the meteorological drought, rainfall deviation should be calculated. To know more about it, visit [Spatial Thought YouTube.](https://www.youtube.com/playlist?list=PLppGmFLhQ1HJ5VhW6BZfhPX6spUcTY7SR)
+{{< /callout >}}
 
 ## 01. Load MODIS NDVI
 
@@ -998,7 +1030,9 @@ Add the first image to the map be visualizing it using a suitable color palette.
 
 Every image has another band ``Summary QA``, and this band contains pixel-level information about the quality of data. We want to keep only the pixels with bit values 0 or 1. We will use the ``.leftShift()`` to create the bitmask for selecting good quality data.
 
-> Bitmasking itself is a complex topic of discussion. Read the blog on [Working with QA Bands and Bitmasks](https://spatialthoughts.com/2021/08/19/qa-bands-bitmasks-gee/) to know more about it.
+{{< callout "info" >}}
+Bitmasking itself is a complex topic of discussion. Read the blog on [Working with QA Bands and Bitmasks](https://spatialthoughts.com/2021/08/19/qa-bands-bitmasks-gee/) to know more about it.
+{{< /callout >}}
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A06-Drought_Monitoring%2F02b_Apply_Cloud_Mask_(complete))
 

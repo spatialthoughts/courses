@@ -186,7 +186,9 @@ Restart Anaconda Powershell for the new configuration to take effect.
 
 We will set VS Code as the default editor for **Terminal**. 
 
-> Make sure you have installed the `code` command from the [Configure VS Code](#configure-visual-studio-code) section before proceeding.
+{{< callout "warning" >}}
+Make sure you have installed the `code` command from the [Configure VS Code](#configure-visual-studio-code) section before proceeding.
+{{< /callout >}}
 
 1. Launch a Terminal window. Open your Zsh configuration profile by running the following command
 

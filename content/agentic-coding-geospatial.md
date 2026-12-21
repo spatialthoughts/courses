@@ -22,7 +22,9 @@ The code examples and reference materials used in this course are supplied to yo
 
 Download [agentic_coding_geospatial.zip](https://github.com/spatialthoughts/courses/releases/download/data/agentic_coding_geospatial.zip).
 
-> Note: Certification and Support are only available for participants in our paid instructor-led classes.
+{{< callout "info" >}}
+Note: Certification and Support are only available for participants in our paid instructor-led classes. [Learn more](https://spatialthoughts.com/academy/).
+{{< /callout >}}
 
 # Get the Presentations
 
@@ -207,7 +209,9 @@ claude
 
 7. You can also use the `/context` command to check if the file contents have been loaded into the current context. 
 
-> Note: Learn more about [Managing Context](https://code.claude.com/docs/en/best-practices#manage-context-aggressively)
+{{< callout "info" >}}
+Note: Learn more about [Managing Context](https://code.claude.com/docs/en/best-practices#manage-context-aggressively)
+{{< /callout >}}
 
 ```
 /context
@@ -253,7 +257,9 @@ Produce the output as a Python script and PNG images.
 
 4. Review the answers and select *Submit answers*. Press *Enter*.
 
-> Note: Depending on your operating system, Claude Code version, and selected model, you may see a slightly different set of questions.
+{{< callout "info" >}}
+Note: Depending on your operating system, Claude Code version, and selected model, you may see a slightly different set of questions.
+{{< /callout >}}
 
 ![](images/agentic_coding_geospatial/eda4.png)
 
@@ -800,7 +806,9 @@ path:notes  -file:log -file:index
 
 12. The Web Clipper lets you extract text from any web page and save it directly to your Obsidian vault. Many websites - such as ones requiring user login - are not accessible by AI Agents. The extension makes it easy to add such pages as notes. Visit the following post from LinkedIn and click the *Obsidian Web Clipper* icon.
 
-> Note: If you do not have a LinkedIn account, you can use any other web page for this step.
+{{< callout "info" >}}
+Note: If you do not have a LinkedIn account, you can use any other web page for this step.
+{{< /callout >}}
 
 ```
 https://www.linkedin.com/feed/update/urn:li:activity:7478690057026207745/
@@ -879,7 +887,9 @@ Push the changes
 
 10. The website is set up to auto-deploy whenever a new change is pushed. Let's test this. Enter a new note in your Obsidian vault.
 
-> Tip: You can indicate the main topic for the note by enclosing it in `[[ ]]`. This is the Obsidian syntax for indicating internal links.
+{{< callout "info" >}}
+Tip: You can indicate the main topic for the note by enclosing it in `[[ ]]`. This is the Obsidian syntax for indicating internal links.
+{{< /callout >}}
 
 ```
 https://www.geomermaids.com/cookbook/duckdb-spatial/ Optimizing DuckDB Spatial Queries [[SQL]]
@@ -948,7 +958,9 @@ mapping agriculture?
 
 2. Claude Code will follow the instructions in the skill. In this instance it started a background agent that worked from primary sources only, such as model papers, official model cards and benchmark papers. 
 
-> Research tasks can take a while, you may move to the next section of the course to explore other skills while the background agent is working. 
+{{< callout "info" >}}
+Research tasks can take a while, you may move to the next section of the course to explore other skills while the background agent is working.
+{{< /callout >}}
 
 ![](images/agentic_coding_geospatial/usingskill2.png)
 
@@ -984,7 +996,10 @@ Q2 - Mostly non-GIS users
 
 3. Claude Code will continue with more rounds of questions, covering topics such as the database setup, authentication, the user interface and how the plugin will be released. Review each round and reply with your choices. In this instance we accepted all recommendations, entering the prompt below after each round.
 
-> In practice, you must deliberate on each choice carefully, do additional research and discuss the requirements with each stakeholder. This is the most important part of your job in working with AI Agents.
+{{< callout "info" >}}
+In practice, you must deliberate on each choice carefully, do additional research and discuss the requirements with each stakeholder. This is the most important part of your job in working with AI Agents.
+{{< /callout >}}
+
 ```
 yes to all recommendations.
 ```
@@ -1100,7 +1115,9 @@ Setup the NASA EarthData MCP Server from https://github.com/nasa/earthdata-mcp
 
 2. Claude Code will add the server using the `claude mcp add` command and confirm that it is set up and connected. In this instance it added the server only for the current project folder. It also explained that searching for datasets needs no login, while downloading data files needs a free [Earthdata Login](https://urs.earthdata.nasa.gov/) account. 
 
-> Note: Servers can be added at different scopes. A *local* server is available only in the current project, while a *user* server is available in all your projects. You can learn more about scopes in the [Claude Code Documentation](https://code.claude.com/docs/en/mcp#mcp-installation-scopes).
+{{< callout "info" >}}
+Note: Servers can be added at different scopes. A *local* server is available only in the current project, while a *user* server is available in all your projects. You can learn more about scopes in the [Claude Code Documentation](https://code.claude.com/docs/en/mcp#mcp-installation-scopes).
+{{< /callout >}}
 
 ![](images/agentic_coding_geospatial/earthdata2.png)
 
@@ -1178,7 +1195,9 @@ We will go through each step and learn how to set up the server and use it from 
 
 6. *(Windows users)*: Search for Anaconda Powershell Prompt and launch it. *(Mac/Linux users)*: Launch a Terminal window. Activate the course environment and run the following command to add the QGIS MCP server to Claude Code configuration.
 
-> Note: The `-s user` option adds the QGIS MCP server at the *user* scope, so it is available in all your projects. 
+{{< callout "info" >}}
+Note: The `-s user` option adds the QGIS MCP server at the *user* scope, so it is available in all your projects.
+{{< /callout >}}
 
 ```bash
 conda activate claude_code_workshop

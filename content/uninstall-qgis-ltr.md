@@ -7,7 +7,9 @@ comments: true
 
 ## Uninstall QGIS on Windows
 
-> This is a guide to **Un-Install** QGIS from your system. If you need to install QGIS, please see our [Install QGIS-LTR on Windows](install-qgis-ltr.html#install-qgis-on-windows) guide. 
+{{< callout "info" >}}
+This is a guide to **Un-Install** QGIS from your system. If you need to install QGIS, please see our [Install QGIS-LTR on Windows](install-qgis-ltr.html#install-qgis-on-windows) guide.
+{{< /callout >}}
 
 Our installation guide recommends installing QGIS via the OSGeo4W installer. This is also the preferred way to remove it from your system.
 
@@ -68,7 +70,9 @@ You have now successfully removed QGIS from your Windows computer.
 
 ## Uninstall QGIS on Mac
 
-> This is a guide to **Un-Install** QGIS from your system. If you need to install QGIS, please see our [Install QGIS-LTR on Mac](install-qgis-ltr.html#install-qgis-on-mac) guide. 
+{{< callout "info" >}}
+This is a guide to **Un-Install** QGIS from your system. If you need to install QGIS, please see our [Install QGIS-LTR on Mac](install-qgis-ltr.html#install-qgis-on-mac) guide.
+{{< /callout >}}
 
 1. Go to the *Applications* folder. Find the **QGIS-LTR** application.
 
@@ -82,7 +86,9 @@ You have now successfully removed QGIS from your Mac.
 
 ## Uninstall QGIS on Ubuntu
 
-> This is a guide to **Un-Install** QGIS from your system. If you need to install QGIS, please see our [Install QGIS-LTR on Ubuntu](install-qgis-ltr.html#install-qgis-on-ubuntu) guide. 
+{{< callout "info" >}}
+This is a guide to **Un-Install** QGIS from your system. If you need to install QGIS, please see our [Install QGIS-LTR on Ubuntu](install-qgis-ltr.html#install-qgis-on-ubuntu) guide.
+{{< /callout >}}
 
 1. Open a terminal. Type the following command to remove all QGIS-related packages from your system.
 
@@ -99,6 +105,8 @@ sudo apt remove '*qgis*'
 
 ## Uninstall QGIS on Linux
 
-> This is a guide to **Un-Install** QGIS from your system. If you need to install QGIS, please see our [Install QGIS-LTR on Linux](install-qgis-ltr.html#install-qgis-on-linux) guide. 
+{{< callout "info" >}}
+This is a guide to **Un-Install** QGIS from your system. If you need to install QGIS, please see our [Install QGIS-LTR on Linux](install-qgis-ltr.html#install-qgis-on-linux) guide.
+{{< /callout >}}
 
 Please follow the instructions for your Linux distribution from [QGIS.org Downloads](https://qgis.org/en/site/forusers/alldownloads.html#linux).

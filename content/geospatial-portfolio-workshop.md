@@ -134,7 +134,9 @@ In this section, we will clone your GitHub repository to the computer, install t
 
 6. A new terminal will open and the current working directory will be set to the open folder in the editor. Also the conda environment will be initialized and you should see the `base` environment activated. 
 
-> On some Windows systems, you may get a Powershell `UnauthorizedAccess` error. Run this command and restart the terminal to fix it.
+{{< callout "info" >}}
+On some Windows systems, you may get a Powershell `UnauthorizedAccess` error. Run this command and restart the terminal to fix it.
+{{< /callout >}}
 
 ```
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
@@ -177,7 +179,9 @@ python -m pip install mkdocs-material mkdocs-jupyter
 
 10. Once the installation is successful, Next, we start a local MkDocs server which will build the portfolio website from the source content. The `--livereload` option tells the server to watch the files in the repository and automatically rebuild the site whenever we update any content.
 
-> A warning maybe displayed about the MkDocs 2.0 version. You can ignore it.
+{{< callout "info" >}}
+A warning maybe displayed about the MkDocs 2.0 version. You can ignore it.
+{{< /callout >}}
 
 ```bash
 mkdocs serve --livereload
@@ -204,7 +208,9 @@ Markdown is a simple formatting language to create structured documents. It allo
 
 3. Delete the existing text and enter new text about your repository in the Markdown format. Below is the sample text you can use. You can use the *Open Preview to the Side* button to see the rendered version of your text.
 
-> You can see Github's [Markdown Guide](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax) for help with syntax.
+{{< callout "info" >}}
+You can see Github's [Markdown Guide](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax) for help with syntax.
+{{< /callout >}}
 
 ```
 # [YOUR NAME]'s Portfolio
@@ -264,13 +270,17 @@ All the content pages as in the Markdown format (.md). We can edit these files a
 
 2. In the `docs/assets/` folder, copy your CV. You can name your file `<your name>-CV.pdf` (If your name is John, name the file `John-CV.pdf`).
 
-> GitHub has a limit of 25MB per file. Ensure your CV file is smaller than the limit. You can use a tool such as [Smallpdf](https://smallpdf.com/compress-pdf) to compress your file.
+{{< callout "warning" >}}
+GitHub has a limit of 25MB per file. Ensure your CV file is smaller than the limit. You can use a tool such as [Smallpdf](https://smallpdf.com/compress-pdf) to compress your file.
+{{< /callout >}}
 
 ![](images/geospatial_portfolio_workshop/homepage2.png)
 
 3. Next, replace the placeholder images in the `docs/assets/images/` folder with your own. Copy your profile photo named `profile.png` (case sensitive). Similarly, copy your about me picture named `about.png`. 
 
-> Ensure your photos are not too large. These photos are loaded every time someone visits your homepage. To ensure optimal experience, ensure the pictures are not too large. Use *Resize image* tool on your computer to reduce the size of the images to a maximum of 500px.
+{{< callout "warning" >}}
+Ensure your photos are not too large. These photos are loaded every time someone visits your homepage. To ensure optimal experience, ensure the pictures are not too large. Use *Resize image* tool on your computer to reduce the size of the images to a maximum of 500px.
+{{< /callout >}}
 
 ![](images/geospatial_portfolio_workshop/homepage3.png)
 
@@ -321,7 +331,9 @@ git commit -m "update"
 
 11. Next, we push the locally committed changes to the GitHub repository. 
 
-> If you get an error, make sure you have signed-in to your GitHub account using the [GitHub CLI](install-git-github.html#configure-github-cli)
+{{< callout "info" >}}
+If you get an error, make sure you have signed-in to your GitHub account using the [GitHub CLI](install-git-github.html#configure-github-cli)
+{{< /callout >}}
 
 ```bash
 git push
@@ -385,7 +397,9 @@ This is a one-time configuration. Now your repository is set to automatically bu
 
 You are now familiar with the process of updating the content of a page with Markdown text. You can update the `contact.md`, `experience.md` and `publications.md` with personalized content. Most of this content will already be present in your CV, LinkedIN profile or Google Scholar. In this section, we will learn how we can use LLM AI Assistants to automatically format existing content to Markdown for easily updating your portfolio. 
 
-> We recommend using [Claude AI](https://claude.ai/new) but you may use your favorite AI assistant.
+{{< callout "info" >}}
+We recommend using [Claude AI](https://claude.ai/new) but you may use your favorite AI assistant.
+{{< /callout >}}
 
 1. Locate and open the `experience.md` file in the `docs/` folder. This file is for the page on your portfolio that lists your work experience, education, certifications etc. We will automatically create this content from your CV. Click on the file and open it.
 
@@ -701,7 +715,9 @@ GitHub Pages allows to connect your site to your own domain name and host the Gi
 
 1. To use a custom domain, you need to purchase a domain name. There are many registrars who sell domain names. The cost depends on the uniqueness of the domain and the extension (like `.com`, `.in`, `.ai`). We recommend [Hover](https://www.hover.com/) for purchasing the domain but you can use any registrar of your choice. All you need is the access to the control panel.
 
-> Make sure to include [WHOIS privacy](https://support.hover.com/support/solutions/articles/201000064738-domain-whois-privacy) when purchasing a domain. Skipping this may expose your contact information to the public.
+{{< callout "warning" >}}
+Make sure to include [WHOIS privacy](https://support.hover.com/support/solutions/articles/201000064738-domain-whois-privacy) when purchasing a domain. Skipping this may expose your contact information to the public.
+{{< /callout >}}
 
 ![](images/geospatial_portfolio_workshop/domain1.png)
 
@@ -715,7 +731,9 @@ GitHub Pages allows to connect your site to your own domain name and host the Gi
 
 4. Now, go to your GitHub repository. Go to **Settings &rarr; Pages** and add the custom domain name. Make sure to prefix `www` to the name and click *Save*. The site URL will update and your portfolio will be visible at the new domain.
 
-> DNS propagation can take some time. So you may need to wait 15-30mins before the new domain starts working.
+{{< callout "info" >}}
+DNS propagation can take some time. So you may need to wait 15-30mins before the new domain starts working.
+{{< /callout >}}
 
 ![](images/geospatial_portfolio_workshop/domain4.png)
 

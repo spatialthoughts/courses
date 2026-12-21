@@ -26,7 +26,9 @@ The exercises and challenges in this course use a variety of datasets. All the r
 
 Download [introduction_to_qgis.zip](https://github.com/spatialthoughts/courses/releases/download/data/introduction_to_qgis.zip).
 
-> Note: Certification and Support are only available for participants in our paid instructor-led classes.
+{{< callout "info" >}}
+Note: Certification and Support are only available for participants in our paid instructor-led classes. [Learn more](https://spatialthoughts.com/academy/).
+{{< /callout >}}
 
 # Get the Presentations
 
@@ -118,7 +120,9 @@ This section is designed to help you get familiar with the basic workflow of imp
 
 7. Select the *Delimited Text* tab. Click the *...* button next to *File name* and browse to the data directory. Select the `significant_earthquakes_2000_2020.tsv` file. This is a text file in the *Tab-Separated Values (TSV) format*. In the *File Format* section, select *Custom delimiters*.
 
-> Note: Windows users may need to change the *File Type* as **All** in *Choose a Delimited Text File to Open* dialog to see the TSV file.
+{{< callout "info" >}}
+Note: Windows users may need to change the *File Type* as **All** in *Choose a Delimited Text File to Open* dialog to see the TSV file.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/earthquakes_part1_7.png)
 
@@ -132,7 +136,9 @@ This section is designed to help you get familiar with the basic workflow of imp
 
 10. We will now learn about some of the tools to query and select records. From the *Selection Toolbar*, click the *Select Features by Value...* button.
 
-> Note: If the selection toolbar is not enabled, right-click on the toolbar panel and check **Selection Toolbar**. 
+{{< callout "info" >}}
+Note: If the selection toolbar is not enabled, right-click on the toolbar panel and check **Selection Toolbar**.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/earthquakes_part1_10.png)
 
@@ -222,7 +228,9 @@ The symbology of a layer is its visual appearance on the map. We will now learn 
 
 8. In the *Input* section, select **Total Deaths** as the *Source*. Set the range of *Values from* **5000** *to* **500000**. In the *Output* section, set the range of *Size from* **3** *to* **10**. This will use the attribute value in the *Total Deaths* field to set the size of the circles. Click the *Go Back* button at the top of the panel to return to the previous menu.
 
-> The default *Scale method* used by QGIS is **Flannery**. This method applies a non-linear scaling to compensate for human perception of areas. [Learn more. &#8599;](https://makingmaps.net/2007/08/28/perceptual-scaling-of-map-symbols/)
+{{< callout "info" >}}
+The default *Scale method* used by QGIS is **Flannery**. This method applies a non-linear scaling to compensate for human perception of areas. [Learn more. &#8599;](https://makingmaps.net/2007/08/28/perceptual-scaling-of-map-symbols/)
+{{< /callout >}}
 
 
 ![](images/introduction_to_qgis/earthquakes_part2_8.png)
@@ -269,13 +277,17 @@ Labels are a useful way to convey additional information for any features. Label
 
 2. Switch to the *CRS* tab. Search *8857* and select the **WGS84 / Equal Earth Greenwich** CRS. Click *OK*.
 
-> Note: If you do not see any results after searching, expand the **Projected** section.
+{{< callout "info" >}}
+Note: If you do not see any results after searching, expand the **Projected** section.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/earthquakes_part3_2.png)
 
 3. Back in the QGIS Window, you will notice that the shape of the map looks different now. The bottom-right corner also displayed the current project CRS *EPSG:8857*. Select the ``large_earthquakes`` layer and open the *Layer Styling Panel*. Switch to the *Labels* tab.
 
-> Note: Changing the Project CRS does not change the CRS of the layers, but reprojects them on-the-fly to the chosen CRS for display.
+{{< callout "info" >}}
+Note: Changing the Project CRS does not change the CRS of the layers, but reprojects them on-the-fly to the chosen CRS for display.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/earthquakes_part3_3.png)
 
@@ -301,7 +313,9 @@ Labels are a useful way to convey additional information for any features. Label
 
 8. Next, we will change the appearance of the label text. Switch to the *Text* tab. Change the *Size* to **6** and set the *Color* to white.
 
-> Note: The exact font size will depend on your system and screen resolution. You may adjust it to ensure labels are legible.
+{{< callout "info" >}}
+Note: The exact font size will depend on your system and screen resolution. You may adjust it to ensure labels are legible.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/earthquakes_part3_8.png)
 
@@ -331,7 +345,9 @@ Labels are a useful way to convey additional information for any features. Label
 
 15. Click on the label again to start moving it. Drag your mouse to the new label location and click again to move the label.
 
-> Tip: If a label disappears after moving it, it means that it has been placed at a position that cannot be displayed on the map without colliding with other labels. You can see the unplaced labels by clicking the *Toggle Display of Unplaced Labels* button on the *Label Toolbar*. Once the label is shown, you can move it to another spot where it can be displayed.
+{{< callout "info" >}}
+Tip: If a label disappears after moving it, it means that it has been placed at a position that cannot be displayed on the map without colliding with other labels. You can see the unplaced labels by clicking the *Toggle Display of Unplaced Labels* button on the *Label Toolbar*. Once the label is shown, you can move it to another spot where it can be displayed.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/earthquakes_part3_15.png)
 
@@ -386,7 +402,9 @@ QGIS comes with a rich set of tools to create map layouts that allow you to add 
 
 10. Once the legend is added, Select **Manual** option for the *Legend Items*. This will allow us to customize the items in the legend. Select the ``ne_10m_land`` layer and click the *Remove selected item(s) from legend*. 
 
-> Note: In older versions of QGIS, you will need un-check the *Auto update* box.
+{{< callout "info" >}}
+Note: In older versions of QGIS, you will need un-check the *Auto update* box.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/earthquakes_part4_10.png)
 
@@ -708,13 +726,17 @@ In this section, you will learn how to load a scanned image, collect  GCPs (grou
 
 5. Before we start collecting GCPs, you may also dock the *Georeferencer* window to the main QGIS window. This makes it easier to find the tie-points. Close the *GCP table* window. Click and drag the georeferencer title bar to the bottom of the canvas. 
 
-> If the docking does not work - you can enable docking settings from *(Mac)* QGIS &rarr; Preferences &rarr; Configure Georeferencer or *(Windows)* Georeferencer &rarr; Configure Georeferencer. Check the *Show Georeferencer window docked* box to dock the georeferencer.
+{{< callout "info" >}}
+If the docking does not work - you can enable docking settings from *(Mac)* QGIS &rarr; Preferences &rarr; Configure Georeferencer or *(Windows)* Georeferencer &rarr; Configure Georeferencer. Check the *Show Georeferencer window docked* box to dock the georeferencer.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/georef_part2_5.png)
 
 6. Now we start collecting GCPs. Locate a feature that is visible in both the scanned map and the basemap. Click on the *Add Point* button. 
 
-> Note: You can use the *Space Bar* Key to toggle between moving the map and adding GCPs.
+{{< callout "info" >}}
+Note: You can use the *Space Bar* Key to toggle between moving the map and adding GCPs.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/georef_part2_6.png)
 
@@ -957,7 +979,9 @@ In this analysis, we will learn how to download vector data from OpenStreetMap a
 
 5. Once the query finishes, you will see a new layer, ``railway_station_Bangalore`` loaded in the canvas. The city has railway stations operated by two different agencies - one that operates the intercity trains and other that runs the metro service. We can apply a filter to select only the metro stations. Right-click the layer and select *Filter*.
 
-> Note: As the metro network for the city is rapidly growing, there maybe a few more stations resulting from the query compared to shown in the screenshot.
+{{< callout "info" >}}
+Note: As the metro network for the city is rapidly growing, there maybe a few more stations resulting from the query compared to shown in the screenshot.
+{{< /callout >}}
 
 ![](images/introduction_to_qgis/geoprocessing_part1_5.png)
 
