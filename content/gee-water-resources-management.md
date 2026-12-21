@@ -936,7 +936,7 @@ We just learned to mask permanent water using the GSW water dataset. Now mask th
 
 ## 06. Calculate Flooded Area
 
-We visually inspected the flooded regions in the previous exercise, now lets us calculate the total flooded area in hectares and compute the percentage of the area flooded. We have already discussed the technique for [calculating area]((#calculating-area)) in the earth engine.
+We visually inspected the flooded regions in the previous exercise, now lets us calculate the total flooded area in hectares and compute the percentage of the area flooded. We have already discussed the technique for [calculating area](#calculating-area) in the earth engine.
 
 [Open in Code Editor &#8599;](https://code.earthengine.google.com/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A05-Flood_Mapping%2F06b_Calculate_Flooded_Area_(complete))
 
@@ -948,7 +948,7 @@ We visually inspected the flooded regions in the previous exercise, now lets us 
 ### Exercise
 [Try in Code Editor &#8599;](https://code.earthengine.google.com/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3A05-Flood_Mapping%2F06c_Calculate_Flooded_Area_(exercise))
 
-Printing the results in the console may timeout for more extensive computations. Convert the flood area numeric value as Feature Collection and export the area as a CSV file. The technique to export numeric values is discussed in [Exporting Classified Result.](#exporting-classification-results)
+Printing the results in the console may timeout for more extensive computations. Convert the flood area numeric value as Feature Collection and export the area as a CSV file. The technique to export numeric values is discussed in [Exporting Classification Results](https://courses.spatialthoughts.com/gee-dynamic-world.html#exporting-classification-results).
 
 ```js
 // Export the result as a CSV
@@ -1220,7 +1220,7 @@ This section has been moved to the Supplement at [Chart Cumulative Rainfall](htt
 
 ### Exporting Precipitation Data
 
-This section has been moved to the Supplement at [Exporting Precipitation Data](https://courses.spatialthoughts.com/gee-water-resources-management-supplement#exporting-precipitation-data).
+This section has been moved to the Supplement at [Exporting Precipitation Data](https://courses.spatialthoughts.com/gee-water-resources-management-supplement#exporting-country-wide-precipitation-rasters).
 
 ### GPM Precipitation Time Series
 
@@ -1255,7 +1255,7 @@ This section has been moved to the Supplement at [Surface Water Explorer Split P
 
 ### Unsupervised Clustering Advanced
 
-This section has been moved to the Supplement at [Unsupervised Clustering Advanced](https://courses.spatialthoughts.com/gee-water-resources-management-supplement#unsupervised-clustering-advanced).
+This section has been moved to the Supplement at [Unsupervised Clustering Advanced](https://courses.spatialthoughts.com/gee-water-resources-management-supplement#unsupervised-clustering).
 
 ## SAR
 

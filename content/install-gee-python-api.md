@@ -131,7 +131,7 @@ earthengine
 
 ![](images/common/eeapi_auth02.png)
 
-3. If the installation is correct, you should get a summary of available commands in the earth engine. If you get an error, follow the steps in  our [installation guide](#introduction-to-the-python-api).
+3. If the installation is correct, you should get a summary of available commands in the earth engine. If you get an error, follow the steps in  our [installation guide](#install-earth-engine-api).
 
 ![](images/common/eeapi_auth03.png)
 

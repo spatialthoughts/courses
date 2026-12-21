@@ -908,7 +908,7 @@ Another common use of the GEE Python API is to automate data processing and expo
 
 This script below provides a complete example of automating a download using Google Earth Engine API. It uses the Google Earth Engine API to compute the average soil moisture for the given time period over all districts in a state. The result is then downloaded as a CSV file and saved locally.
 
-> Before running the script, please install the Earth Engine Python Client Library and commplete the authentication workflow on your machine using our [step-by-step instructions](#install-gee-python-api.html).
+> Before running the script, please install the Earth Engine Python Client Library and commplete the authentication workflow on your machine using our [step-by-step instructions](https://courses.spatialthoughts.com/install-gee-python-api.html).
 
 Once you have finished the authentication, follow the steps below to create a script to download data from GEE. 
 
@@ -933,7 +933,7 @@ python download_data.py
 
 If you want to automate Earth Engine jobs on a server, it is preferable to use a [Service Account](https://developers.google.com/earth-engine/guides/service_account) for authentication. A service account is a virtual account linked to a Google Cloud project. Once you create a service account and give necessary permissions, it can be used to authenticate your Earth Engine account instead of your own account. Each service account is identified by an email address in the form of `<account_name>@<project>.iam.gserviceaccount.com`. Along with them, the credentials are stored in a separate `.json` file. You need to keep this `.json` file safe on the system with appropriate permissions so external users do not have access to it.
 
-> Before running the script, please install the Earth Engine Python Client Library on the server using our [step-by-step instructions](#install-gee-python-api.html).
+> Before running the script, please install the Earth Engine Python Client Library on the server using our [step-by-step instructions](https://courses.spatialthoughts.com/install-gee-python-api.html).
 
 The below code example shows how to authenticate an Earth Engine Export job using a service account. The code snippet assumes that the private key file is in the same directory as the scirpt and saved as a file named `.private_key.json`.
 

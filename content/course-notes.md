@@ -63,7 +63,7 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
 - Expression to format labels for showing 'K' and 'L' suffix for thousands and millions [[Expression](https://pastebin.com/raw/i1U8qk7K)]
 - Flowmap Visualization : [[flowline](https://flowmap.blue/)]
 - Formatting labels with HTML [[expression](https://pastebin.com/raw/MQaUyjkD)]
-- HEX maps tutorial [[Course Material](https://courses.spatialthoughts.com/advanced-qgis.html#graphical-modeler)]
+- HEX maps tutorial [[Course Material](https://courses.spatialthoughts.com/advanced-qgis.html#model-designer)]
 - Indian cities population map [[blogs.ubc.ca](https://blogs.ubc.ca/dminney/2019/01/03/proportional-symbol-maps/)]
 - Live Cartography using QGIS and Illustrator by Daniel Huffman [[Video](https://www.youtube.com/watch?v=3-oJlmU9QSg)]
 - Locking items in Print Layout [[QGIS Docs](https://docs.qgis.org/3.40/en/docs/user_manual/print_composer/composer_items/composer_items_options.html#locking-items)]
@@ -146,7 +146,7 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
 ### Automation and Next Steps
 
 - 3D visualization and animations [[Advanced QGIS course material](https://courses.spatialthoughts.com/advanced-qgis.html#d-animations-1)]
-- Automating QGIS with Agentic AI [[QGIS MCP](https://courses.spatialthoughts.com/advanced-qgis.html#automating-qgis-with-agentic-ai)]
+- Automating QGIS with Agentic AI [[QGIS MCP](https://courses.spatialthoughts.com/advanced-qgis.html#qgis-and-ai)]
     - Live Demo on Day 1 [[vimeo.com](https://vimeo.com/1223579069/d2eee1bfe2?ts=10773315&share=copy&fl=cl&fe=ci)]
 - Batch processing - [[Tutorial](https://www.qgistutorials.com/en/docs/3/batch_processing.html)]
 - Building your Geospatial portfolio website [[Course Material](https://courses.spatialthoughts.com/geospatial-portfolio-workshop.html)]
@@ -595,7 +595,7 @@ Course material: [PyQGIS Masterclass](pyqgis-masterclass.html)
 - *classmethods* in Python : [[Tutorial](https://www.geeksforgeeks.org/classmethod-in-python/)]
 - Access ESRI .GDB in PyQGIS [[GIS StackExchange](https://gis.stackexchange.com/questions/127292/access-esri-gdb-in-pyqgis/127571#127571)]
 - Delete attribute by name [[GIS StackExchange](https://gis.stackexchange.com/questions/266428/deleting-only-specific-attributes-columns-by-name-in-an-attribute-table-in-qgi/266431#266431)]
-- Dropdown-menu to load projects [[course](https://courses.spatialthoughts.com/pyqgis-in-a-day.html#load-projects-using-a-dropdown-menu)]
+- Dropdown-menu to load projects [[course](https://courses.spatialthoughts.com/pyqgis-masterclass.html#load-projects-using-a-dropdown-menu)]
 - Generate hillshade layer for different angles [[Code](https://pastebin.com/raw/uaHkh2b7)]
 - Get the list of tools on the tool bar [[Code](https://pastebin.com/raw/CxtLVC1i)]
 - Loading a Point Cloud Layer using PyQGIS [[Code](https://gist.github.com/ThomasG77/ab738ee0d721842fbea501cc96296160)]
@@ -694,7 +694,7 @@ Course material: [Mastering GDAL Tools](gdal-tools.html)
     - Validating COGs [[supplement](https://courses.spatialthoughts.com/gdal-tools.html#validating-cogs)]
 - GDAL Virtual File system - Access Remote Datasets [[GDAL Docs](https://gdal.org/user/virtual_file_systems.html)]
 - How Postholer Went Serverless Using Cloud-Native Geospatial Data [[cloudnativegeo.org](https://cloudnativegeo.org/blog/2023/09/how-postholer-went-serverless-using-cloud-native-geospatial-data/)]
-- Loading a COG in QGIS [[Course Material](https://courses.spatialthoughts.com/spatial-data-viz.html#exercise-view-cloud-optimized-drone-imagery)]
+- Loading a COG in QGIS [[Course Material](https://courses.spatialthoughts.com/spatial-data-viz.html#exercise-view-drone-imagery)]
 - Online tools to work with COG [[Viewer](https://github.com/mykolakozyr/cogviewer)][[Validator](https://mykolakozyr-cogvalidator-appapp-jnzry7.streamlit.app/)]
 - STAC CAtalogs and COGs in QGIS [[STAC API Browser Plugin](https://stac-utils.github.io/qgis-stac-plugin/)]
 
@@ -1161,7 +1161,7 @@ Course material: [Cloud Native Remote Sensing with Python](python-remote-sensing
     - High Resolution Canopy Height Maps [[Meta](https://ai.meta.com/ai-for-good/datasets/canopy-height-maps/)]
     - DEFRA High Resolution Aerial Imagery for UK [[Data service platform](https://environment.data.gov.uk/survey)]
     - Landscape Fragmentation Analysis [[pylandstats](https://pylandstats.readthedocs.io/en/latest/landscape.html)]
-- Using GeoAI for Object Detection [[Course Material](https://courses.spatialthoughts.com/agentic-coding-geospatial.html#using-geoai-object-detection)]
+- Using GeoAI for Object Detection [[Course Material](https://courses.spatialthoughts.com/agentic-coding-geospatial.html#using-deep-learning-models-building-detection)]
 
 ### Spectral Indices and Applications
 
@@ -1271,7 +1271,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Using format function to round upto 2 decimal [[Script](https://code.earthengine.google.co.in/619a597d0843f7a3eda78d569a3970ce)]
 - Using inList for filtering the collection [[Script](https://code.earthengine.google.co.in/8f7978e546091eb10ed8fe63e72ce0e5)]
 - Using internal id for filtering using `system:index` [[Script](https://code.earthengine.google.co.in/7ae51a964f19c6ba83bbce6005c58601)]
-- Using Service Accounts with GEE [[GEE Docs](https://developers.google.com/earth-engine/guides/service_account)] [[example](https://courses.spatialthoughts.com/end-to-end-gee.html#using-service-accounts)]
+- Using Service Accounts with GEE [[GEE Docs](https://developers.google.com/earth-engine/guides/service_account)] [[example](https://courses.spatialthoughts.com/end-to-end-gee.html#automating-exports)]
 - Zoom to the location using centerObject [[Script](https://code.earthengine.google.co.in/f974747746151b2f630e25c4146cadca?accept_repo=users%2Fujavalgandhi%2FEnd-to-End-GEE)]
 
 ### Image Processing and Composites
@@ -2045,7 +2045,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - Classification with Uploaded Table [[Script](https://code.earthengine.google.co.in/e2e6097fe972e9043e5222cdb2ff8714)]
 - Entropy classifier : [[GEE Function](https://developers.google.com/earth-engine/apidocs/ee-classifier-amnhmaxent)]
 - Landcover classification using migrated training samples [[Paper](https://linkinghub.elsevier.com/retrieve/pii/S0924271620302008)]
-- Post-processing Classification Results [[Course Material](https://courses.spatialthoughts.com/end-to-end-gee.html#post-processing-classification-result)]
+- Post-processing Classification Results [[Course Material](https://courses.spatialthoughts.com/end-to-end-gee-supplement.html#post-processing-classification-results)]
 - Post-processing the classification result [[Supplementary material](https://courses.spatialthoughts.com/end-to-end-gee-supplement.html#post-processing-classification-results)]
 - ROC-AUC Curve in GEE [[forum post with code](https://groups.google.com/g/google-earth-engine-developers/c/ol6C4wwB-I8/m/uJxDMj0DBAAJ)]
 - Unsupervised Classification with Satellite Embedding Dataset [[GEE Docs](https://developers.google.com/earth-engine/tutorials/community/satellite-embedding-02-unsupervised-classification)]
@@ -2165,7 +2165,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - Manual of Digital Earth : [[Paper](https://link.springer.com/book/10.1007/978-981-32-9915-3#toc)]
 - QGIS color to GEE using chatGPT [[Twitter](https://twitter.com/spatialthoughts/status/1674837860061691904)]
 - QGIS EE Plugin [[GitHub](https://github.com/gee-community/qgis-earthengine-plugin)] [[Course Material](https://courses.spatialthoughts.com/end-to-end-gee.html#using-the-google-earth-engine-qgis-plugin)]
-- Using Python for bulk download - [[End to End GEE course](https://courses.spatialthoughts.com/end-to-end-gee.html#exporting-an-imagecollection)]
+- Using Python for bulk download - [[End to End GEE course](https://courses.spatialthoughts.com/end-to-end-gee.html#batch-exports)]
 - Web Mapping for Large Datasets
     - deck.gl [[Examples](https://deck.gl/examples)]
     - [[PostGIS + VectorTiles](https://blog.crunchydata.com/blog/dynamic-vector-tiles-from-postgis)] Can be served to [[LeafLet](https://leafletjs.com/plugins.html#vector-tiles)] or [[deck.gl](https://deck.gl/docs/api-reference/geo-layers/mvt-layer)]
@@ -2343,7 +2343,7 @@ Course material: [Building Your Geospatial Portfolio Website](geospatial-portfol
 - Geospatial and tabular data in Git [[Kart Project](https://kartproject.org/)]
 - Change default Git editor
     - By default, Git opens the Vi editor whenever it needs some input from the user. If you get stuck in a Vi editor, enter `Esc` key followed by `:wq` to close it.
-    - You can update your Git config to set VS Code as the default editor. [[Updated VS Code Config Instructions](https://courses.spatialthoughts.com/install-vscode.html#set-vs-code-as-the-default-git-editor)]
+    - You can update your Git config to set VS Code as the default editor. [[Updated VS Code Config Instructions](https://courses.spatialthoughts.com/install-vscode.html#set-as-the-default-git-editor)]
         - Mac users will have to do Step 5 of this section first. [[Add code command to PATH](https://courses.spatialthoughts.com/install-vscode.html#configure-visual-studio-code)]
 - Creating and highlighting code blocks in markdown file [[docs.github.com](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-and-highlighting-code-blocks)]
 
