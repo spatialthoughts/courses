@@ -48,7 +48,6 @@ This class needs about 2-hours of pre-work. Please watch the following videos to
 ## Install Conda and Set up an Environment
 
 All the notebooks in this course are structured so they can be run in any Jupyter-based notebook environment. We will be using [Google Colab](https://research.google.com/colaboratory/faq.html) as the main cloud-based environment for executing the notebooks in this course.
- provides a cloud-hosted Jupyter notebook environment. 
 
 You will also learn how to run the notebooks on your own machine. For this, we need to setup a new conda environment and install the required packages. Follow our step-by-step [Conda Installation Guide](install-conda.html) to install Miniconda for your operating system. Once you have a working conda installation, follow the steps below.
 

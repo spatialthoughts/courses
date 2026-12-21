@@ -6,7 +6,7 @@ title: "Spatial Thoughts OpenCourseWare"
 We offer a range of courses to help people upgrade their skills and use modern spatial analysis tools effectively. Our course materials are shared freely and under an open license suitable for self-study as well as adaptation by other trainers. You can access the courses through the links below.
 
 {{< callout "info" >}}
-These courses are also offered as online instructor-led classes. The online classes cover these materials in much more depth - with discussion, Q&A and support - in a unique teaching style that helps you to learn the nuances and apply these skills to your own spatial analysis problems. [Learn  more](https://spatialthoughts.com/academy/).
+These courses are also offered as online instructor-led classes with certification. The online classes cover these materials in much more depth - with discussion, Q&A and support - in a unique teaching style that helps you to learn the nuances and apply these skills to your own problems. [Learn  more](https://spatialthoughts.com/academy/).
 {{< /callout >}}
 
 ## Courses 

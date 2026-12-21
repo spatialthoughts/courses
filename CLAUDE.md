@@ -22,6 +22,7 @@ Source for the Spatial Thoughts OpenCourseWare site (courses.spatialthoughts.com
 - Preview: `hugo server`. Saved changes to pages and notebooks show up at once. Search only works on the published site.
 - Check before pushing: `HUGO_ENVIRONMENT=production hugo`. A wrong notebook or script path stops the build.
 - Pushing to `master` publishes the site.
+- Do not watch the deployment after pushing (no waiting for the GitHub Actions run or checking the live site), unless asked.
 - `<course>-package.sh` scripts are not part of the build. They copy code from or into sibling repos under `~/projects`, zip into `~/Downloads`, and upload to GitHub releases (some only with `--update-release`). Always ask before running one.
 - Lint Python/notebooks: `conda run -n ruff ruff check code/<course>`. PyQGIS course folders (`pyqgis`, `qgis_actions`, `qgis_plugin_workshop`, `advanced_qgis`) are excluded in `ruff.toml` (they rely on QGIS console globals like `iface`).
 - `python-remote-sensing-package.sh` requires zsh (array indexing); other scripts are bash.
