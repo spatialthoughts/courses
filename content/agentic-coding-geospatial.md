@@ -129,7 +129,7 @@ The following are some of the common terminal commands we will need to browse an
 ## 1.1 Introduction to Agentic Coding
 
 {{< intro-media image="/images/agentic_coding_geospatial/agentic_coding.png" alt="View Presentation" link="https://docs.google.com/presentation/d/1iRaSLeWlBHvqVOyt5BSy2gkpDyhYlCQi-7P1XgN1p7M/edit?usp=sharing" >}}
-
+Agentic coding involves setting high-level goals for a coding agent, rather than prompting line-by-line or copy/pasting code from an AI assistant. The agent plans the task, makes changes across multiple files, runs the code and checks the outputs. In this section, we will learn how to set up Claude Code for a project and guide it to explore, clean and analyze a spatial dataset.
 {{< /intro-media >}}
 
 ## 1.2 Setting up your Agent
@@ -394,20 +394,11 @@ Save the results as a GeoJSON london_theft_hotspots.geojson.
 
 # 2. Building Complex Workflows
 
-## 2.1 Using Web APIs (Network Analysis and Route Optimization)
-
 {{< intro-media image="/images/agentic_coding_geospatial/optimization.png" alt="View Presentation" link="https://docs.google.com/presentation/d/1qF0D-697kSUbosBGBZkNYfQ7sn4pxcvGI53OpWs9dGE/edit?usp=sharing" >}}
-In this section, we will learn how to use Claude Code to build Jupyter notebooks for data analysis and interactively guide the agent to reach the desired solution and validate the results. We will be implementing a real-world scenario of optimizing delivery routes based on a route optimization algorithm.
-
-In your data package, you will find the following files in the `data/route_optimization/` folder.
-
-* `Delivery_Locations.geojson`: A set of 100 addresses in Washington DC area representing delivery locations.
-* `Grocery_Store_Locations.geojson`: A set of 14 grocery store locations which need to fulfill the delivery to these locations.
-
-We will use Claude Code to build a Jupyter Notebook that builds an end-to-end workflow that loads the data, finds optimal delivery routes and writes PDF manifests with delivery schedule for each store.
+In this section, we will learn how to use Claude Code to build Jupyter notebooks for data analysis and interactively guide the agent to reach the desired solution and validate the results. We will implement a real-world scenario of optimizing delivery routes using a web API. The end-to-end workflow will load the data, find optimal delivery routes and write PDF manifests with the delivery schedule for each store.
 {{< /intro-media >}}
 
-## 2.2 Using Claude Code in VS Code
+## 2.1 Using Claude Code in VS Code
 
 Let's install the **Claude Code for VS Code** extension.
 
@@ -423,9 +414,14 @@ Let's install the **Claude Code for VS Code** extension.
 
 ![](images/agentic_coding_geospatial/vscode3.png)
 
-## 2.3 Building Notebooks
+## 2.2 Building Notebooks
 
 Now that we have Claude Code running inside VS Code, we can prompt it to build a Jupyter notebook for us.
+
+In your data package, you will find the following files in the `data/route_optimization/` folder.
+
+* `Delivery_Locations.geojson`: A set of 100 addresses in Washington DC area representing delivery locations.
+* `Grocery_Store_Locations.geojson`: A set of 14 grocery store locations which need to fulfill the delivery to these locations.
 
 1. Ensure the course folder `agentic_coding_geospatial` is open in VS Code. Enter the following prompt.
 
@@ -455,7 +451,7 @@ Update CLAUDE.md to use this as the default for folium based maps.
 
 ![](images/agentic_coding_geospatial/notebook4.png)
 
-## 2.4 Interactive Data Analysis
+## 2.3 Interactive Data Analysis (Route Optimization)
 
 Now, let's build the core of our data analysis to find the optimal delivery routes. This is a complex problem that requires a lot more context and direction. We will use the *Plan mode* and guide Claude Code towards building the code that solves the problem.
 
@@ -555,7 +551,7 @@ Instead, use the REST API directly from https://api.heigit.org/
 
 ![](images/agentic_coding_geospatial/interactive15.png)
 
-## 2.5 Validation and Export
+## 2.4 Validation and Export
 
 When building with AI - you need to spend most of your time validating the results and guiding the model. Let's learn some techniques for validation.
 
