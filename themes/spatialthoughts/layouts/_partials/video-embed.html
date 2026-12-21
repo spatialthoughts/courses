@@ -1,0 +1,84 @@
+{{/*
+  A YouTube or Vimeo embed, from the video's ordinary share URL.
+
+  The parsing and the markup live here rather than in the `video` shortcode,
+  because `intro-media` needs the same embed beside a paragraph. One copy: the
+  URL shapes this has to cope with are the interesting part, and two copies of
+  that is how one of them quietly stops handling Vimeo's unlisted hash.
+
+  Params: url (required), caption, title, class, pos (for the error message).
+*/}}
+{{- $pos := .pos -}}
+{{- $url := trim (.url | default "") " " -}}
+{{- with $url }}{{ else }}{{ errorf "video: needs a URL. %s" $pos }}{{ end -}}
+
+{{- $u := urls.Parse $url -}}
+{{- $host := strings.TrimPrefix "www." $u.Host -}}
+{{- $path := strings.TrimPrefix "/" $u.Path -}}
+{{- $q := $u.Query -}}
+
+{{- $provider := "" -}}{{- $id := "" -}}{{- $hash := "" -}}
+
+{{- if eq $host "youtu.be" -}}
+  {{- $provider = "youtube" }}{{ $id = index (split $path "/") 0 -}}
+{{- else if eq $host "youtube.com" -}}
+  {{- $provider = "youtube" -}}
+  {{- if eq $path "watch" -}}{{ $id = $q.Get "v" -}}
+  {{- else if or (hasPrefix $path "live/") (hasPrefix $path "embed/") (hasPrefix $path "shorts/") -}}
+    {{- $id = index (split $path "/") 1 -}}
+  {{- end -}}
+{{- else if eq $host "vimeo.com" -}}
+  {{- $provider = "vimeo" -}}
+  {{- $parts := split $path "/" -}}
+  {{- $id = index $parts 0 -}}
+  {{/* vimeo.com/{id}/{hash} is an unlisted video; the hash is required to play
+       it, and dropping it gives a private-video error rather than a video. */}}
+  {{- if gt (len $parts) 1 }}{{ $hash = index $parts 1 }}{{ end -}}
+  {{- with $q.Get "h" }}{{ $hash = . }}{{ end -}}
+{{- else if eq $host "player.vimeo.com" -}}
+  {{- $provider = "vimeo" -}}
+  {{- $id = index (split $path "/") 1 -}}
+  {{- with $q.Get "h" }}{{ $hash = . }}{{ end -}}
+{{- end -}}
+
+{{- if or (not $provider) (not $id) -}}
+  {{- errorf "video: %q is not a YouTube or Vimeo video URL. %s" $url $pos -}}
+{{- end -}}
+
+{{/* Start offset, from `t` on either provider or an explicit `start`. Only a
+     plain second count is honoured -- `t=428` or `t=43s`. Anything else (a
+     `1h2m3s` stamp) is ignored rather than silently mistranslated. */}}
+{{- $start := or .start ($q.Get "start") ($q.Get "t") "" -}}
+{{- $start = cond (findRE `^\d+s?$` $start | len | eq 1) (replaceRE `\D` "" $start) "" -}}
+
+{{- $src := "" -}}
+{{- if eq $provider "youtube" -}}
+  {{/* nocookie: no tracking cookie is set until the visitor presses play. */}}
+  {{- $src = printf "https://www.youtube-nocookie.com/embed/%s" $id -}}
+  {{- with $start }}{{ $src = printf "%s?start=%s" $src . }}{{ end -}}
+{{- else -}}
+  {{- $src = printf "https://player.vimeo.com/video/%s" $id -}}
+  {{- $args := slice -}}
+  {{- with $hash }}{{ $args = $args | append (printf "h=%s" .) }}{{ end -}}
+  {{- with $start }}{{ $args = $args | append (printf "#t=%ss" .) }}{{ end -}}
+  {{- with $args }}{{ $src = printf "%s?%s" $src (delimit . "&") }}{{ end -}}
+{{- end -}}
+
+{{- $caption := .caption -}}
+{{- $title := or .title $caption "Video" -}}
+
+<figure class="video-embed {{ .class | default "" }}">
+  {{/* The wrapper holds the 16:9 box. An iframe cannot be made responsive on
+       its own -- it has no intrinsic ratio -- so the ratio lives on the parent
+       and the iframe fills it. */}}
+  <div class="video-frame">
+    <iframe src="{{ $src }}" title="{{ $title }}" loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen></iframe>
+  </div>
+  {{/* Its own class, not a bare figcaption: PaperMod styles
+       `.md-content figure > figcaption` bold at 16px, which outweighs a
+       single-class selector. */}}
+  {{- with $caption }}<figcaption class="video-caption">{{ . | markdownify }}</figcaption>{{ end }}
+</figure>

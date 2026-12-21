@@ -1,0 +1,12 @@
+{{- /* Heading ids by Pandoc's rule, which built this site before, so every old
+       deep link works: drop punctuation (dots stay), and everything before the
+       first letter -- "1.2 Batch Processing" is #batch-processing. A repeated
+       heading gets -1, -2... */ -}}
+{{- $id := .PlainText | htmlUnescape | lower | replaceRE `[^\p{L}\p{N}_\s.-]` "" | strings.TrimSpace | replaceRE `\s+` "-" | replaceRE `^[^\p{L}]+` "" | default "section" -}}
+{{- $used := .Page.Store.Get "headingIds" | default slice -}}
+{{- if in $used $id -}}
+  {{- $base := $id -}}
+  {{- range seq 1 999 }}{{ $id = printf "%s-%d" $base . }}{{ if not (in $used $id) }}{{ break }}{{ end }}{{ end -}}
+{{- end -}}
+{{- .Page.Store.Set "headingIds" ($used | append $id) -}}
+<h{{ .Level }} id="{{ $id }}">{{ .Text }}</h{{ .Level }}>

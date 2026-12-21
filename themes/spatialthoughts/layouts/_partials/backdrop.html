@@ -1,0 +1,29 @@
+{{/* The page's backdrop photograph: which one, in what file, and a preload so
+     the browser fetches it at once instead of after the stylesheet and a
+     `:has()` match reveal it. Called from extend_head.html; the fixed layer
+     that paints it is `#top::before` in layout.css, which reads --backdrop.
+
+     The slot is the home page, /contact/, or everything else
+     ([params.backdrop] in hugo.toml). The JPEG is served as WebP at its own
+     size -- it sits under a 60-80% tint, so q70 is indistinguishable -- and
+     a narrow screen gets a centre crop at 3:4 instead. With
+     `background-size: cover` and `background-position: top center`, a
+     viewport no wider than 3:4 scales the image by its HEIGHT and shows only
+     a centre strip of it, so the crop paints exactly the same pixels for a
+     fraction of the bytes. */}}
+{{- $slot := "default" }}
+{{- if .IsHome }}{{ $slot = "home" }}{{ else if eq .Layout "contact" }}{{ $slot = "contact" }}{{ end }}
+{{- with site.Params.backdrop }}
+{{- with resources.Get (index . $slot) }}
+  {{- $full := .Resize (printf "%dx webp q70" .Width) }}
+  {{/* Rounded up, so the crop is never narrower than 3:4. */}}
+  {{- $cw := int (math.Ceil (div (mul .Height 3.0) 4)) }}
+  {{- $crop := .Crop (printf "%dx%d Center webp q70" $cw .Height) }}
+<link rel="preload" as="image" href="{{ $full.RelPermalink }}" media="(min-aspect-ratio: 3001/4000)" fetchpriority="high">
+<link rel="preload" as="image" href="{{ $crop.RelPermalink }}" media="(max-aspect-ratio: 3/4)" fetchpriority="high">
+<style>
+  :root { --backdrop: url("{{ $full.RelPermalink }}"); }
+  @media (max-aspect-ratio: 3/4) { :root { --backdrop: url("{{ $crop.RelPermalink }}"); } }
+</style>
+{{- end }}
+{{- end }}

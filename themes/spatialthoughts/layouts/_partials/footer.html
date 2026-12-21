@@ -1,0 +1,141 @@
+{{/*
+  The site footer, and the secondary navigation with it.
+
+  Overrides PaperMod's footer. The theme's is a single centred line; this one is
+  a brand column plus the link columns from data/footer.yaml, over a bottom bar
+  carrying the copyright and the policy links.
+
+  It exists because the top menu lost its "More" dropdown: six entries up top,
+  everything else down here, where a long list of links is normal and nothing
+  has to be hovered to be found.
+
+  Rendered on EVERY page, not only the home page. A footer that only appeared on
+  the home page would leave /courses/, an article, or a class page with no route
+  to /verify/ or /contact/ at all, now that the top menu no longer carries them.
+
+  Menu hrefs go through relURL for the same reason as in header.html: baseURL is
+  the live domain, so the absolute variants would send a local preview or the
+  *.github.io build off to the WordPress site.
+*/}}
+{{- if not (.Param "hideFooter") }}
+{{- $footer := site.Data.footer }}
+<footer class="site-footer">
+  <div class="footer-inner">
+
+    <div class="footer-brand">
+      {{/* Replaces the tagline paragraph that used to open this column.
+           NOTE: the lockup's dark blue circle is close to this band's own
+           colour -- at a large enough size it can read as a piece missing
+           rather than a dot, which is why this was text-only before. Kept
+           small for that reason; size back up with care. */}}
+      {{- with resources.Get "images/logo.png" }}
+      {{- $logo := .Resize "280x webp q90" }}
+      <img class="footer-logo" src="{{ $logo.RelPermalink }}"
+           width="{{ div $logo.Width 2 }}" height="{{ div $logo.Height 2 }}" alt="Spatial Thoughts">
+      {{- end }}
+      {{- with $footer.address }}
+      <address class="footer-address">
+        <span class="footer-address-label">Registered office</span>
+        {{ delimit . "<br>" | safeHTML }}
+      </address>
+      {{- end }}
+    </div>
+
+    {{- range $footer.columns }}
+    <nav class="footer-col" aria-label="{{ .title }}">
+      <h2 class="footer-col-title">{{ .title }}</h2>
+      <ul>
+        {{- range .links }}
+        <li><a href="{{ .url | relURL }}"{{ partial "external-attrs.html" .url }}>{{ .name }}</a></li>
+        {{- end }}
+      </ul>
+    </nav>
+    {{- end }}
+
+  </div>
+
+  <div class="footer-bar">
+    {{/* PaperMod asks that the credit be kept somewhere on the site; replacing
+         its footer partial removed the theme's own copy of it. */}}
+    <span>&copy; {{ now.Year }} {{ site.Title }}
+      &middot; Built with <a href="https://gohugo.io/" rel="noopener" target="_blank">Hugo</a>
+      &amp; <a href="https://github.com/adityatelange/hugo-PaperMod/" rel="noopener" target="_blank">PaperMod</a>
+      {{- with $footer.imageCredit }} &middot; {{ . }}{{ end }}</span>
+    {{- with $footer.policies }}
+    <ul class="footer-policies">
+      {{- range . }}
+      <li><a href="{{ .url | relURL }}"{{ partial "external-attrs.html" .url }}>{{ .name }}</a></li>
+      {{- end }}
+    </ul>
+    {{- end }}
+  </div>
+</footer>
+{{- end }}
+
+{{/* PaperMod's footer partial also carries the scroll-to-top button, the
+     extend_footer hook and the code-block copy buttons (`ShowCodeCopyButtons`).
+     Overriding the partial drops all of them unless they are carried over,
+     which is exactly how the home page once ended up blank -- see
+     layouts/_partials/extend_head.html -- and how the copy buttons silently
+     went missing. Kept verbatim. */}}
+{{- partial "extend_footer.html" . }}
+
+{{- if (not site.Params.disableScrollToTop) }}
+<a href="#top" id="top-link" class="top-link hidden" aria-label="go to top" title="Go to Top (Alt + G)" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevrons-up">
+        <polyline points="17 11 12 6 7 11"></polyline>
+        <polyline points="17 18 12 13 7 18"></polyline>
+    </svg>
+</a>
+{{- end }}
+
+{{- if (and (eq .Kind "page") (ne .Layout "archives") (ne .Layout "search") (.Param "ShowCodeCopyButtons")) }}
+<script>
+    document.querySelectorAll('pre > code').forEach((codeblock) => {
+        const container = codeblock.parentNode.parentNode;
+
+        const copybutton = document.createElement('button');
+        copybutton.classList.add('copy-code');
+        copybutton.innerHTML = '{{- i18n "code_copy" | default "copy" }}';
+
+        function copyingDone() {
+            copybutton.innerHTML = '{{- i18n "code_copied" | default "copied!" }}';
+            setTimeout(() => {
+                copybutton.innerHTML = '{{- i18n "code_copy" | default "copy" }}';
+            }, 2000);
+        }
+
+        copybutton.addEventListener('click', (cb) => {
+            if ('clipboard' in navigator) {
+                navigator.clipboard.writeText(codeblock.textContent);
+                copyingDone();
+                return;
+            }
+
+            const range = document.createRange();
+            range.selectNodeContents(codeblock);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            try {
+                document.execCommand('copy');
+                copyingDone();
+            } catch (e) { };
+            selection.removeRange(range);
+        });
+
+        if (container.classList.contains("highlight")) {
+            container.appendChild(copybutton);
+        } else if (container.parentNode.firstChild == container) {
+            // td containing LineNos
+        } else if (codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.nodeName == "TABLE") {
+            // table containing LineNos and code
+            codeblock.parentNode.parentNode.parentNode.parentNode.parentNode.appendChild(copybutton);
+        } else {
+            // code blocks not having highlight as parent class
+            codeblock.parentNode.appendChild(copybutton);
+        }
+    });
+</script>
+{{- end }}

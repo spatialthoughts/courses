@@ -1,0 +1,857 @@
+/* Brand layer: colour, type and the handful of primitives the new page design
+ * is built from.
+ *
+ * Sorted first of the extended/*.css files (Hugo concatenates that directory
+ * alphabetically), so every other file can lean on the tokens and
+ * primitives defined here, and still override a rule. The order of the rest is
+ * listed at the top of components.css.
+ *
+ * Nothing in this file is home-page-specific. The eyebrow, the section head,
+ * the arrow link and the panel are all usable from any
+ * layout or from a shortcode, which is what keeps the rest of the site looking
+ * like the home page rather than like PaperMod.
+ */
+
+/* ---------------------------------------------------------------- tokens -- */
+
+/* The four logo colours, measured off assets/images/logo.png rather than
+ * eyeballed. Only --brand-blue is ever used as text: at 18px on the page
+ * background green is 2.6:1 and cyan is worse, both well under the 4.5:1 that
+ * body-size text needs. Green, cyan and lime are therefore decoration only --
+ * rules, dots, washes and the gradient on a card edge.
+ */
+:root {
+    --brand-blue: #0e60c0;
+    --brand-cyan: #00afef;
+    --brand-green: #4db546;
+    --brand-lime: #a8cf45;
+
+    --st-bg: #f7f9fb;
+    --st-surface: #ffffff;
+    --st-ink: #14202b;
+    --st-muted: #5b6b7a;
+    --st-line: #dfe6ec;
+    --st-accent: var(--brand-blue);
+
+    /* The skills (data/catalogue.yaml): one colour for every skill pill, the
+     * skill bars and the /skills/ triangle. Deliberately outside the brand's
+     * green-cyan-blue, which already means a LEVEL (beginner, intermediate,
+     * advanced) on the learning paths -- a skill in those colours read as a
+     * level. Decoration and washes only, like green and cyan; text on it
+     * stays ink. */
+    --st-skill: #7353d1;
+
+    /* The page colour at high alpha: the ground of every translucent card --
+     * course, cohort and testimonial cards, callouts, the header band -- so
+     * each stays readable over the backdrop photograph (layout.css). The two
+     * percentages are the knob to turn when judging a new backdrop: up for a
+     * busier photo, down to let a calmer one show through. */
+    --st-wash: color-mix(in srgb, var(--st-bg) 78%, transparent);
+    --st-wash-strong: color-mix(in srgb, var(--st-bg) 90%, transparent);
+
+    /* The brand bar across the top of a card: on hover for a .card-link, and
+     * always on the verification card. */
+    --st-gradient: linear-gradient(90deg, var(--brand-green), var(--brand-cyan), var(--brand-blue));
+
+    --st-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --st-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* PaperMod's own variables, repointed. Every theme rule that paints a
+     * colour reads one of these, so remapping them here restyles the parts of
+     * the site this repo has no layout of its own for -- search, 404, the
+     * taxonomy pages, the footer. */
+    --theme: var(--st-bg);
+    --entry: var(--st-surface);
+    --primary: var(--st-ink);
+    --secondary: var(--st-muted);
+    --tertiary: var(--st-line);
+    --content: var(--st-ink);
+    --border: var(--st-line);
+    --code-bg: #eef3f7;
+    /* Code blocks light, like the rest of the page, not PaperMod's near-black;
+     * the syntax colours to match are chroma-light.css. */
+    --code-block-bg: #edf2f7;
+    --radius: 10px;
+}
+
+/* PaperMod paints list pages on --code-bg to separate the post cards from the
+ * page. With one flat background across the site that only makes /articles/
+ * and /courses/ a different shade from every other page. */
+.list {
+    background: var(--theme);
+}
+
+/* ------------------------------------------------------------ typography -- */
+
+/* ONE LEVER FOR THE WHOLE SCALE: the font-size on <html>.
+ *
+ * PaperMod sizes running text in px -- 18px on <body> -- and leaves the ROOT at
+ * the browser default of 16. Every `rem` in this repo therefore resolved
+ * against 16 while the prose beside it sat at 18, so every label, chip,
+ * caption, fact strip and menu item was computed off a smaller base than the
+ * text it accompanied. That is why they read as undersized: not one bad value
+ * anywhere, a base mismatch everywhere.
+ *
+ * The root carries the scale now and the body follows it, so `1rem` finally
+ * means "body size", which is what the rest of this file already assumes.
+ * Change the one number below to resize the site; everything in rem moves with
+ * it, in proportion.
+ *
+ * The rules under it are the theme's remaining px anchors, converted to rem at
+ * the size they already were, so they move with the lever instead of standing
+ * still while everything around them grows. */
+html { font-size: 16px; }
+body { font-size: 1rem; }
+
+.post-title { font-size: 2.1rem; }
+.breadcrumbs a { font-size: .9rem; }
+.menu a { font-size: 1rem; }
+.md-content h1 { font-size: 2.1rem; }
+.md-content h5 { font-size: .95rem; }
+.md-content h6 { font-size: .85rem; }
+
+h1, h2, h3, h4, h5, h6,
+.post-title,
+.entry-header h2,
+.article-group h2 {
+    font-family: var(--st-serif);
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+
+/* The theme sets 40px/1.2 for a post title and leaves h2/h3 at the browser
+ * default, which in a serif at this measure is tight and undersized. */
+.post-content h2 { font-size: 1.62rem; margin: 2.6rem 0 .9rem; }
+.post-content h3 { font-size: 1.28rem; margin: 2rem 0 .7rem; }
+.post-content h4 { font-size: 1.08rem; margin: 1.6rem 0 .6rem; }
+
+.post-title { line-height: 1.15; }
+
+/* An italic serif phrase is the one flourish the whole design hangs on: it
+ * marks the important half of a headline without a second weight or size. */
+.accent {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--st-accent);
+}
+
+/* ----------------------------------------------------------- primitives -- */
+
+/* Eyebrow: the small letterspaced mono label above a heading, led by a green
+ * dot. Set as a flex row so the dot stays put when the label wraps. */
+.eyebrow {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin: 0 0 1rem;
+    font-family: var(--st-mono);
+    font-size: .7rem;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--st-muted);
+}
+
+.eyebrow::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brand-green);
+}
+
+/* A variant with no dot, for use inside a card that already has a rule. */
+.eyebrow.bare::before { display: none; }
+
+/* Section head: the title, a short rule under it, then an optional link, all
+ * centred. Used for every "Upcoming classes" / "From the blog" band. The rule
+ * is the ::after, ordered between the two. */
+.section-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .6rem;
+    margin: 0 0 1.4rem;
+}
+
+.section-head h2 {
+    margin: 0;
+    font-size: 1.45rem;
+    white-space: nowrap;
+}
+
+.section-head::after {
+    content: "";
+    order: 1;
+    width: 3rem;
+    height: 1px;
+    background: var(--st-line);
+}
+
+/* The link after the title goes below the rule; a title with no link (the
+ * newsletter's) stays above it. */
+.section-head > :last-child:not(:first-child) { order: 2; }
+
+/* A long title does not fit across a phone on one line -- "What our
+ * participants say" alone is wider than the screen -- so it wraps, and the
+ * rule goes. */
+@media (max-width: 560px) {
+    .section-head::after { display: none; }
+    .section-head h2 { white-space: normal; }
+}
+
+/* Arrow link: the accent-coloured call to action. The arrow is a separate span
+ * so it can slide without dragging the underline with it. */
+.arrow-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .88rem;
+    font-weight: 600;
+    color: var(--st-accent);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.arrow-link::after {
+    content: "\2192";
+    transition: transform .2s ease;
+}
+
+.arrow-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.arrow-link:hover::after { transform: translateX(4px); }
+
+/* Mono numeral, for 01/02 counters and dates in a list. `tabular-nums` keeps a
+ * column of them on the same left edge. */
+.num {
+    font-family: var(--st-mono);
+    font-size: .72rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--st-accent);
+}
+
+.num-muted { color: var(--st-muted); }
+
+/* ------------------------------------------------------------ components --
+ *
+ * The site's boxes, pills and labels, defined once. A component's own class
+ * (.course-card, .testimonial, .verify-card ...) carries only its layout; how
+ * it looks as a box comes from these.
+ *
+ *   .card                   a hairline box on a white ground. A card inside
+ *                           another card takes the light tint instead, so it
+ *                           reads as part of it (a learning mode inside a
+ *                           course section, an outline module inside the
+ *                           outline).
+ *   .card-lg / -md / -sm    its size: a page section, an item in a list or
+ *                           grid, an item nested inside a section.
+ *   .card-link              a card that IS a link: lifts on hover and slides a
+ *                           brand bar along its top. Only for those -- a lift
+ *                           on a card you cannot click promises a click that
+ *                           does nothing.
+ *   .tone-success / -info /
+ *   .tone-warning           a card that says something: tinted, and its edge
+ *                           in the colour. With .note, the colour is a bar
+ *                           down the left side (callouts, the
+ *                           free-and-open banner).
+ *   .pill                   a rounded tag; tones .pill-green (available, open,
+ *                           free), .pill-lime (soon), .pill-amber (few seats
+ *                           left), .pill-blue (a badge),
+ *                           .pill-level (a learning-path level, from --lvl).
+ *   .label                  the small mono caps above a value or heading.
+ */
+.card {
+    position: relative;
+    border: 1px solid var(--st-line);
+    border-radius: var(--radius);
+    background: var(--st-surface);
+}
+.card .card { background: var(--st-wash); }
+.card > :last-child { margin-bottom: 0; }
+/* The type the old `.panel` gave the short cards -- a smaller title and a
+   muted body -- kept to the cards that had it. On `.card` itself it would
+   shrink the prose of the course blocks and class pages too. */
+:is(.feature-card, .mini-card, .course-card, .cta-band) h3 { margin: 0 0 .6rem; font-size: 1.22rem; }
+:is(.feature-card, .mini-card, .course-card, .cta-band) p { margin: 0 0 .9rem; color: var(--st-muted); font-size: .95rem; }
+
+.card-lg { padding: 1.5rem 1.6rem; }
+.card-md { padding: 1.2rem 1.3rem; }
+.card-sm { padding: .85rem 1.1rem; }
+@media (max-width: 640px) {
+    .card-lg { padding: 1.1rem 1rem; }
+    .card-md { padding: 1rem 1rem; }
+}
+
+.card-link {
+    overflow: hidden;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.card-link::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--st-gradient);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .35s ease;
+}
+.card-link:hover {
+    transform: translateY(-3px);
+    border-color: transparent;
+    box-shadow: 0 10px 30px rgba(20, 32, 43, .09);
+}
+.card-link:hover::before { transform: scaleX(1); }
+
+.tone-success { --tone: var(--brand-green); }
+.tone-info    { --tone: var(--brand-cyan); }
+.tone-warning { --tone: #d98300; }
+.card.tone-success,
+.card.tone-info,
+.card.tone-warning {
+    border-color: color-mix(in srgb, var(--tone) 40%, var(--st-line));
+    background: color-mix(in srgb, var(--tone) 9%, var(--st-surface));
+}
+.card.note { border-left: 3px solid var(--tone, var(--st-line)); }
+
+.pill {
+    display: inline-block;
+    padding: .12rem .6rem;
+    border: 1px solid var(--st-line);
+    border-radius: 999px;
+    background: var(--st-surface);
+    font-family: var(--st-mono);
+    font-size: .7rem;
+    line-height: 1.5;
+    letter-spacing: .03em;
+    color: var(--st-muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.pill-green { border-color: transparent; background: color-mix(in srgb, var(--brand-green) 20%, transparent); color: var(--st-ink); }
+.pill-lime  { border-color: transparent; background: color-mix(in srgb, var(--brand-lime) 26%, transparent); color: var(--st-ink); }
+.pill-amber { border-color: transparent; background: color-mix(in srgb, #d98300 18%, transparent); color: var(--st-ink); }
+.pill-blue  { border-color: transparent; background: color-mix(in srgb, var(--st-accent) 12%, transparent); color: var(--st-accent); }
+.pill-level {
+    background: color-mix(in srgb, var(--lvl) 14%, transparent);
+    border-color: color-mix(in srgb, var(--lvl) 40%, transparent);
+    color: var(--st-ink);
+}
+a.pill-green:hover { background: color-mix(in srgb, var(--brand-green) 34%, transparent); }
+
+.label, .course-strip dt, .verify-facts dt, .session-num {
+    font-family: var(--st-mono);
+    font-size: .7rem;
+    font-weight: 400;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--st-muted);
+}
+
+/* ------------------------------------------------------------- animation -- */
+
+/* No scroll-reveal: sections used to fade up as they scrolled into view, the
+ * generic default on every page, and motion that nobody asked for. Motion is
+ * kept for what a visitor does -- opening, expanding, hovering a card. */
+
+/* ---------------------------------------------------------------- chrome -- */
+
+/* The header is the one element that sits on every page above the fold, so it
+ * is the band that carries the brand: dark blue, the same in both themes, with
+ * light type on it. A solid bar needs no hairline to stop it floating -- its
+ * own edge does that -- so the border goes.
+ *
+ * The blue is the brand's own, darkened rather than picked separately, so it
+ * moves with --brand-blue. Mixed toward black and not toward --st-ink, which
+ * is near-white under the dark theme and would invert the band with it.
+ *
+ * Contrast: the ink below is about 10:1 on this ground, so the menu clears AA
+ * at its 16px and the wordmark clears it several times over. */
+:root {
+    --st-header: color-mix(in srgb, var(--brand-blue) 62%, #000);
+    --st-header-ink: #eaf1f8;
+}
+
+.header {
+    background: var(--st-header);
+    border-bottom: none;
+    /* Stays at the top while the page scrolls. Above the backdrop and the cards
+     * (z-index), and it must keep its solid ground or text would show through. */
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+/* With the header sticky, a jump to an anchor -- a heading, the contents box,
+ * an old #comment-1234 link -- would land its target under the header. This
+ * stops the scroll that far short. Roughly the header's height at desktop
+ * width; on a phone the header is shorter, so it errs on the side of space. */
+html { scroll-padding-top: 5rem; }
+
+/* The theme paints nothing in here itself -- menu links and the wordmark both
+ * inherit their colour -- so setting it on .header reaches all of them, the
+ * theme-toggle SVG included, since its strokes are currentColor. */
+.header,
+.header a,
+.header button { color: var(--st-header-ink); }
+
+.header a:hover,
+.header button:hover { color: #fff; }
+
+/* The underline under the current page was drawn in the body ink. */
+.header .menu .active { text-decoration-color: currentColor; }
+
+/* Size in rem, not the theme's 24px, so the wordmark grows with the scale
+ * lever at the top of this file like everything else. */
+.logo a { font-family: var(--st-serif); font-weight: 600; font-size: 1.3rem; }
+
+/* Body links: the theme underlines them with a 1px border-bottom on hover
+ * only. In a page this link-dense a visible accent reads better.
+ *
+ * Besides the page body (.post-content), the containers that hold prose
+ * outside it: the deprecation notice on a course page, the outline cards, the
+ * certification note, any callout (the notes on an event page sit outside the
+ * body: registration, finished, cancelled), a paragraph or list directly in
+ * a section card (the fee note, the Register text, the prerequisites, a
+ * course's outcomes), the "Read all reviews" line under a course's
+ * testimonials, a failed certificate lookup, the line
+ * pointing to /learning-paths/ at the foot of /courses/, and the private class pages --
+ * where a button is left alone, since it has its own colours.
+ *
+ * A button, pill or tile INSIDE .post-content is caught by this rule and by
+ * PaperMod's `.md-content a:not(.anchor)` underline, and each restates its own
+ * look at a higher specificity (`.post-content a.btn` and the like, beside the
+ * component). A zero-specificity rule here would not spare them that: the
+ * theme's rule would still apply, and win over this one. */
+:is(.post-content, .deprecation-notice, .outline-cards, .course-cert, .callout, .section-card > :is(p, ul, ol), .testimonials > p, .verify-invalid, .courses-paths-link) a,
+.class-page a:not(.btn) {
+    color: var(--st-accent);
+    box-shadow: none;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--st-accent) 35%, transparent);
+}
+
+:is(.post-content, .deprecation-notice, .outline-cards, .course-cert, .callout, .section-card > :is(p, ul, ol), .testimonials > p, .verify-invalid, .courses-paths-link) a:hover,
+.class-page a:not(.btn):hover {
+    text-decoration-color: currentColor;
+}
+
+/* ----------------------------------------------------- page title band -- */
+
+/* The breadcrumbs, title (and on the theme's own list pages, description) at
+ * the top of every inner page, on a card and centred, like the home hero. The
+ * hero itself reads fine straight on the backdrop -- large type, short lines
+ * -- so it has no card; this is smaller text over a less controlled part of
+ * the photograph.
+ *
+ * The breadcrumbs are a flex row (theme CSS), so text-align cannot move them:
+ * they need justify-content. So does the title on the theme's own single.html
+ * (/about/, /academy/, the policy pages): it is an h1.entry-hint-parent, which
+ * the theme makes `display: flex; justify-content: space-between` to seat a
+ * draft badge, and with no badge that plants the title at the left. */
+.post-header,
+.page-header {
+    background: var(--st-wash-strong);
+    border: 1px solid var(--st-line);
+    border-radius: var(--radius);
+    padding: 1.5rem 1.75rem 1.75rem;
+    text-align: center;
+}
+
+.post-header .breadcrumbs,
+.page-header .breadcrumbs,
+.post-header .entry-hint-parent,
+.page-header .entry-hint-parent {
+    justify-content: center;
+}
+
+/* ------------------------------------------------------ text alignment -- */
+
+/* The body text of every page is centred, and so are its headings -- except
+ * a blog post, whose long-form prose reads worse ragged on both edges, and the
+ * legal pages (pages.css), which are justified.
+ *
+ * `>` (direct child) on purpose. A Markdown paragraph or heading is a direct
+ * child of .post-content; a shortcode's card is not, and its own paragraphs
+ * and headings -- the feature cards, the steps, the CTA -- keep their own
+ * alignment. A descendant selector here once centred the title of each card
+ * while its text sat left beneath it. */
+.post-content > p,
+.post-content > h2,
+.post-content > h3,
+.post-content > h4 {
+    text-align: center;
+}
+
+/* layouts/blog/page.html puts .blog-post on the article. (Matching the
+ * breadcrumb's href instead never worked on the live site, where canonifyURLs
+ * makes that href absolute.) */
+.blog-post .post-content > p {
+    text-align: left;
+}
+
+/* PaperMod gives a heading anchor the same treatment; it should stay quiet. */
+.post-content .anchor { color: var(--st-muted); text-decoration: none; }
+
+/* PaperMod sets `.menu { overflow-x: auto; white-space: nowrap }` so a long menu
+ * scrolls sideways, which gives no hint that there are items past the edge.
+ * With six entries there is no need: let it wrap to a second row on a phone.
+ *
+ * (This rule outlived assets/css/extended/menu.css, which existed for the "More"
+ * dropdown and went with it. The wrap is not about dropdowns.)
+ *
+ * The theme vertically centres nav text with `line-height: var(--header-height)`
+ * (60px) on .header-nav -- a trick that only works for a single row, since every
+ * row it wraps to inherits the same 60px line box. Once the logo and the menu
+ * can each wrap onto their own line, or the menu wraps onto two, that 60px
+ * applies PER ROW, which is what reads as oversized padding around every item
+ * on a narrow screen. Centre with flex alignment instead and let the line
+ * height follow the type, so a wrapped row is only as tall as its text. */
+.header-nav {
+    align-items: center;
+    row-gap: .3rem;
+    padding-block: .9rem;
+    line-height: 1.3;
+}
+
+.menu {
+    overflow: visible;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: .3rem;
+}
+
+/* Hamburger on a phone. The toggle is a checkbox (see header.html), so the
+ * menu opens without JavaScript: `:checked ~ .menu` does the work. The box
+ * itself is visually hidden but stays focusable, and its label is the icon.
+ * Above the breakpoint neither shows and the menu is the row above. */
+.menu-toggle,
+.menu-button { display: none; }
+
+@media (max-width: 768px) {
+    .menu-toggle {
+        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+    }
+
+    .menu-button {
+        display: flex;
+        align-items: center;
+        padding: .3rem;
+        cursor: pointer;
+    }
+
+    .menu-toggle:focus-visible + .menu-button { outline: 2px solid currentColor; }
+
+    .menu-close,
+    .menu-toggle:checked + .menu-button .menu-open { display: none; }
+    .menu-toggle:checked + .menu-button .menu-close { display: block; }
+
+    /* Opens as a full-width column on its own row under the logo. */
+    .menu { display: none; }
+    .menu-toggle:checked ~ .menu {
+        display: flex;
+        flex-basis: 100%;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .menu a { padding: .5rem 0; }
+}
+
+/* The search link ends the menu: an icon beside the entries, and the word too
+ * once the menu is a column on a phone. */
+.menu-search { display: inline-flex; align-items: center; gap: .5rem; }
+.menu-search-label { display: none; }
+@media (max-width: 768px) {
+    .menu-search-label { display: inline; }
+}
+
+/* ---------------------------------------------------------- site footer -- */
+
+/* Replaces PaperMod's single centred line. The theme's `.footer` rules still
+ * exist but no longer match anything, since this markup uses `.site-footer`. */
+/* The same dark blue band as the header, so the page is bracketed by the brand
+ * colour top and bottom. No top hairline: the block is its own edge.
+ *
+ * The rules below already read --st-ink, --st-muted, --st-line and --st-accent,
+ * so rather than rewriting each one for light-on-dark, those tokens are
+ * REBOUND here and inherited by everything inside. The muted and line values
+ * are the footer ink at low alpha, which keeps one hue in the band instead of
+ * introducing a grey. --st-accent becomes white because the brand blue it
+ * normally holds is close to unreadable on this ground -- it is only used for
+ * hover states in here. */
+.site-footer {
+    margin-top: 3rem;
+    border-top: none;
+    background: var(--st-header);
+    color: var(--st-header-ink);
+
+    --st-ink: var(--st-header-ink);
+    --st-muted: rgba(234, 241, 248, .72);
+    --st-line: rgba(234, 241, 248, .18);
+    --st-accent: #fff;
+}
+
+.footer-inner,
+.footer-bar {
+    max-width: var(--main-width);
+    margin-inline: auto;
+    padding-inline: var(--gap);
+}
+
+.footer-inner {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    gap: 2rem 2rem;
+    padding-block: 2.5rem 2rem;
+}
+
+.footer-logo {
+    display: block;
+    width: 140px;
+    height: auto;
+}
+
+/* The registered office, under the logo. <address> is italic by default in
+ * every browser, which an address block does not want. The label is the same
+ * mono caption the column headings use, without being an h2: it names a block
+ * of text rather than heading a list of links. */
+.footer-address {
+    margin: 1.2rem 0 0;
+    font-style: normal;
+    font-size: .82rem;
+    line-height: 1.7;
+    color: var(--st-muted);
+}
+
+.footer-address-label {
+    display: block;
+    margin-bottom: .35rem;
+    font-family: var(--st-mono);
+    font-size: .7rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+/* The column headings are h2s for the document outline, so they have to be
+ * pulled back from heading size to label size. */
+.footer-col-title {
+    margin: 0 0 .9rem;
+    font-family: var(--st-mono);
+    font-size: .7rem;
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--st-muted);
+}
+
+.footer-col ul { margin: 0; padding: 0; list-style: none; }
+.footer-col li { margin: 0 0 .55rem; }
+
+.footer-col a {
+    font-size: .92rem;
+    color: var(--st-ink);
+    text-decoration: none;
+}
+
+.footer-col a:hover { color: var(--st-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+.footer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem 1.5rem;
+    padding-block: 1.1rem 1.4rem;
+    border-top: 1px solid var(--st-line);
+    font-family: var(--st-mono);
+    font-size: .72rem;
+    color: var(--st-muted);
+}
+
+.footer-policies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.footer-bar a { color: var(--st-muted); text-decoration: none; }
+.footer-bar a:hover { color: var(--st-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+.footer-policies a { color: var(--st-muted); text-decoration: none; }
+.footer-policies a:hover { color: var(--st-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Two columns on a tablet, one on a phone -- four 180px columns stop working
+ * well before the link text does. */
+@media (max-width: 900px) {
+    .footer-inner { grid-template-columns: repeat(2, 1fr); }
+    .footer-brand { grid-column: 1 / -1; }
+}
+
+@media (max-width: 520px) {
+    .footer-inner { grid-template-columns: 1fr; gap: 2rem; }
+    .footer-bar { justify-content: flex-start; }
+}
+
+/* ------------------------------------------------------------ blog posts -- */
+
+/* A post's body on a card, like the rest of the site's sections: the page's
+ * backdrop image runs behind everything, and long prose over it is hard to
+ * read. Posts (layouts/blog/page.html: the contents and the text together in
+ * .post-body) and the legal pages (layouts/legal.html). */
+/* The boxes themselves are `card card-lg` (components, above). */
+
+/* The table of contents inside the post's card: no box of its own (PaperMod
+ * gives it a background, border and radius), set off from the text below by
+ * a hairline. */
+.blog-post .post-body details.toc {
+    margin: 0 0 1.4rem;
+    padding: 0 0 .8rem;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--st-line);
+    border-radius: 0;
+}
+.blog-post .post-body details.toc summary { padding: .2rem 0; }
+
+/* The post runs at the site's full width, and PaperMod lets an image fill it:
+ * a screenshot at ~930px across dwarfs the text around it. Capped at roughly
+ * the old reading measure and centred; a smaller image keeps its own size. */
+.blog-post .post-content img {
+    display: block;
+    max-width: min(100%, 720px);
+    height: auto;
+    margin-inline: auto;
+}
+
+/* An image with a caption is a {{< figure >}}. PaperMod sets the caption bold
+ * and left-aligned, which reads as a sentence of the post; centred under the
+ * image, small and muted, it reads as the image's. */
+/* `.figure-caption` is the `figure` shortcode's, on any page (/about/ has
+ * two). Not a bare `figure > figcaption`: a testimonial is a figure too, and
+ * its figcaption is a left-aligned attribution. */
+.blog-post .post-content figure > figcaption,
+.post-content .figure-caption {
+    max-width: 720px;
+    margin: .5rem auto 0;
+    color: var(--st-muted);
+    font-size: .88rem;
+    font-weight: 400;
+    text-align: center;
+}
+/* The shortcode writes width and height so the page does not jump while it
+ * loads; without height:auto the height stays put as max-width narrows the
+ * image on a phone, and it squashes (the /about/ map). */
+.post-content figure > img { height: auto; }
+
+.blog-post .post-content figure > figcaption > p,
+.post-content .figure-caption > p { margin: 0; }
+
+/* A restored WordPress gallery (shortcodes/photo-grid.html): photos in a grid
+ * at the same 720px measure as a single image, cropped to one shape so each
+ * row lines up, as the old galleries were. */
+.blog-post .post-content .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 3), 1fr);
+    gap: .8rem;
+    max-width: 720px;
+    margin: 0 auto var(--content-gap);
+}
+.blog-post .post-content .photo-grid figure { margin: 0; }
+.blog-post .post-content .photo-grid img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+.blog-post .post-content .photo-grid-uncropped img { aspect-ratio: auto; height: auto; }
+.blog-post .post-content .photo-grid figcaption {
+    margin-top: .35rem;
+    color: var(--st-muted);
+    font-size: .82rem;
+    text-align: center;
+}
+.blog-post .post-content .photo-grid figcaption p { margin: 0; }
+@media (max-width: 560px) {
+    .blog-post .post-content .photo-grid { grid-template-columns: 1fr; }
+}
+
+/* The post's categories at its foot (layouts/blog/page.html): a label, then a
+ * blue pill per category, larger than a pill elsewhere so it is not missed. */
+.post-categories { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.post-categories ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.post-categories .pill { font-size: .85rem; padding: .3rem .85rem; }
+.post-categories a.pill-blue:hover { border-color: var(--st-accent); color: var(--st-accent); background: color-mix(in srgb, var(--st-accent) 20%, transparent); }
+
+/* The WordPress comments archive (partials/comments-archive.html), on a card
+ * like the post body, closed until opened. Replies indent under a hairline;
+ * the owner's replies carry a small badge rather than a colour, so a long
+ * thread still reads as one conversation. */
+.blog-post .comments,
+.comments-archive { margin-top: 1.6rem; }
+.blog-post .comments h2 { margin: 0 0 .6rem; font-size: 1.3rem; }
+.comments-archive summary { cursor: pointer; }
+.comments-archive summary h2 { display: inline; margin: 0; font-size: 1.3rem; }
+.comments-archive-note { margin: .8rem 0 0; color: var(--st-muted); font-size: .9rem; }
+.comment-thread, .comment-replies { list-style: none; margin: 0; padding: 0; }
+.comment-thread { display: grid; gap: .7rem; margin-top: 1rem; }
+.comment-thread > .comment {
+    padding: .85rem 1rem;
+    background: var(--st-wash);
+    border-radius: var(--radius);
+}
+.comment-replies {
+    margin: .8rem 0 0 .2rem;
+    padding-left: 1rem;
+    border-left: 2px solid color-mix(in srgb, var(--st-accent) 25%, var(--st-line));
+}
+.comment-replies > .comment + .comment { margin-top: .9rem; }
+.comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; font-size: .86rem; }
+.comment-head time { color: var(--st-muted); font-size: .82rem; }
+.comment-body {
+    margin-top: .3rem;
+    font-size: .88rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--st-ink) 82%, var(--st-surface));
+    overflow-wrap: anywhere;
+}
+.comment-body p { margin: 0 0 .5rem; }
+.comment-body p:last-child { margin-bottom: 0; }
+.comment-body a {
+    color: var(--st-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--st-accent) 35%, transparent);
+}
+
+@media (max-width: 640px) {
+    .comment-replies { margin-left: 0; padding-left: .7rem; }
+}
+
+/* ----------------------------------------------------------- code blocks -- */
+
+/* PaperMod sets code text for a dark block; on the light one it is the ink.
+ * The block is set apart from the prose around it by a blue-grey ground, a
+ * firmer border and an accent bar down its left edge -- a near-white ground
+ * with a hairline read as part of the page. */
+.md-content pre code { color: var(--st-ink); }
+.md-content .highlight:not(table) {
+    border: 1px solid color-mix(in srgb, var(--st-accent) 18%, var(--st-line));
+    border-left: 3px solid var(--st-accent);
+}
+.copy-code {
+    color: var(--st-muted);
+    background: var(--st-surface);
+    border: 1px solid var(--st-line);
+}
+.copy-code:hover { color: var(--st-ink); }

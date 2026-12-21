@@ -1,0 +1,42 @@
+{{/* A content image, resized for the page: returns (dict "src" "width" "height").
+
+       {{ $r := partial "resized-image.html" (dict "src" "/wp-content/..." "width" 1440) }}
+
+     Params:
+       src    the image's site path
+       width  the most it is served at -- twice the width it is drawn at, for a
+              2x screen. Never upscaled.
+       fill   instead of `width`, crop to exactly this box, e.g. "280x280 Center"
+              (a portrait)
+       q      WebP quality, default 80
+       filter resampling filter, default Hugo's (Box); "Lanczos" keeps small
+              text sharper (the certificates)
+
+     A file under static/wp-content is reachable here because hugo.toml mounts
+     it into assets/ as well; it is converted to WebP. Anything else -- an
+     external URL, a GIF (which would lose its animation), an SVG -- comes back
+     as it was, with no width or height, and the caller writes its own.
+
+     Every content image goes through this: the Markdown image render hook, and
+     the figure, photo-grid, intro-media, person and gallery shortcodes, and the
+     certificate on a course page. (The class photos on a private class page do
+     not: they are embedded as data: URIs, so they never get a URL at all.) */}}
+{{- $src := .src }}
+{{- $q := .q | default 80 }}
+{{- $filter := cond (isset . "filter") (printf " %s" .filter) "" }}
+{{- $out := dict "src" $src "width" 0 "height" 0 }}
+{{- if and (hasPrefix $src "/") (not (hasPrefix $src "//")) }}
+  {{- with resources.Get (strings.TrimPrefix "/" (index (split $src "?") 0)) }}
+    {{- if in (slice "jpeg" "png" "webp") .MediaType.SubType }}
+      {{- $img := "" }}
+      {{- if $.fill }}
+        {{- $img = .Fill (printf "%s webp q%d%s" $.fill $q $filter) }}
+      {{- else }}
+        {{- $w := cond (lt .Width $.width) .Width $.width }}
+        {{- $img = .Resize (printf "%dx webp q%d%s" $w $q $filter) }}
+      {{- end }}
+      {{- $out = dict "src" $img.RelPermalink "width" $img.Width "height" $img.Height }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- return $out }}

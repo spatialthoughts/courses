@@ -1,0 +1,57 @@
+{{- /* A Jupyter notebook, read straight from code/ -- no nbconvert step.
+
+         {{% notebook "python_foundation/01_variables.ipynb" %}}
+
+       Must be called with percent signs: it writes Markdown, so the notebook's headings get
+       ids and appear in the table of contents. Image outputs are published at
+       the address nbconvert gave them. */ -}}
+{{- $path := .Get 0 -}}
+{{- $res := resources.Get (printf "code/%s" $path) -}}
+{{- if not $res }}{{ errorf "notebook: code/%s not found. %s" $path .Position }}{{ end -}}
+{{- $nb := $res.Content | transform.Unmarshal -}}
+{{- $name := path.BaseName $path -}}
+{{- $parts := split (path.Dir $path) "/" -}}
+{{- $out := printf "%s-output/%s" (replace (index $parts 0) "_" "-") (delimit (after 1 $parts) "/") | strings.TrimSuffix "/" -}}
+{{- range $i, $cell := $nb.cells }}
+{{- $src := $cell.source }}{{ if reflect.IsSlice $src }}{{ $src = delimit $src "" }}{{ end }}
+{{- if eq $cell.cell_type "markdown" }}
+
+{{ $src | safeHTML }}
+
+{{- else if and (eq $cell.cell_type "code") (trim $src "\n ") }}
+
+````python
+{{ $src | safeHTML }}
+````
+{{ range $j, $o := $cell.outputs }}
+{{- $data := $o.data | default dict }}
+{{- $text := "" }}
+{{- if eq $o.output_type "stream" }}{{ $text = $o.text }}
+{{- else if eq $o.output_type "error" }}{{ $text = delimit $o.traceback "\n" | replaceRE "\x1b\\[[0-9;]*m" "" }}
+{{- else if index $data "text/html" }}
+{{ $h := index $data "text/html" }}{{ if reflect.IsSlice $h }}{{ $h = delimit $h "" }}{{ end }}
+<div class="nb-html">{{ replaceRE "\\n\\s*\\n" "\n" $h | safeHTML }}</div>
+{{ else if index $data "text/markdown" }}
+{{ $h := index $data "text/markdown" }}{{ if reflect.IsSlice $h }}{{ $h = delimit $h "" }}{{ end }}{{ $h | safeHTML }}
+{{ else if or (index $data "image/png") (index $data "image/jpeg") (index $data "image/svg+xml") }}
+{{- $ext := "png" }}{{ $b := index $data "image/png" }}
+{{- with index $data "image/jpeg" }}{{ $ext = "jpeg" }}{{ $b = . }}{{ end }}
+{{- with index $data "image/svg+xml" }}{{ $ext = "svg" }}{{ $b = . }}{{ end }}
+{{- if reflect.IsSlice $b }}{{ $b = delimit $b "" }}{{ end }}
+{{- if ne $ext "svg" }}{{ $b = base64Decode $b }}{{ end }}
+{{- $img := resources.FromString (printf "%s/%s_files/%s_%d_%d.%s" $out $name $name $i $j $ext) $b }}
+
+![]({{ $img.RelPermalink }})
+
+{{ else }}{{ $text = index $data "text/plain" }}{{ end }}
+{{- if reflect.IsSlice $text }}{{ $text = delimit $text "" }}{{ end }}
+{{- with $text }}
+
+````text {class="nb-output"}
+{{ strings.TrimRight "\n" . | safeHTML }}
+````
+{{ end }}
+{{- end }}
+{{- end }}
+{{- end }}
+
