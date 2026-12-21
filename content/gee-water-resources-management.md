@@ -602,7 +602,7 @@ Charting itself is vast, and all function are self explanatory. Google Earth Eng
 
 {{< code-file "gee_water_resources_management/03-Time_Series_Analysis/05b_Charting_Monthly_Rainfall_(complete)" js >}}
 
-![](images/gee_water_resources_management/charting_monthly_rainfall.png "2019 - Monthly rainfall")
+![](images/gee_water_resources_management/Charting_Monthly_Rainfall.png "2019 - Monthly rainfall")
 {width="100%"}
 
 ### Exercise
