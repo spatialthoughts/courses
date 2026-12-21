@@ -209,12 +209,4 @@ You can cite the course materials as follows
 
 # License
 
-The course material (text, images, presentation, videos) is licensed under a [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
-
-The code (scripts, Jupyter notebooks etc.) is licensed under the MIT License. For a copy, see [https://opensource.org/licenses/MIT](https://opensource.org/licenses/MIT)
-
-Kindly give appropriate credit to the original author as below:
-
-Copyright &copy; 2025 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-***
+{{< license title="Satellite Embedding Deep Dive" year="2025" >}}

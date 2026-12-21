@@ -24,12 +24,4 @@ This workshop is under development and not yet ready.
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-This workshop material is licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
-
-*Storytelling with GeoLibre* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-
-&copy; 2026 Spatial Thoughts [www.spatialthoughts.com](https://spatialthoughts.com)
-{{< /intro-media >}}
-
+{{< license title="Storytelling with GeoLibre" year="2026" >}}

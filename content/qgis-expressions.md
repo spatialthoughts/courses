@@ -513,9 +513,4 @@ QGIS expression editor allows you to [save expressions](https://docs.qgis.org/te
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-This workshop material is licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
-
-*QGIS Expressions Masterclass* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-{{< /intro-media >}}
-
+{{< license title="QGIS Expressions Masterclass" year="2026" >}}

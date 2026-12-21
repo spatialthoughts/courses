@@ -34,6 +34,7 @@ The `docs/` folder holds the previous version of the site and is no longer updat
 | Text with a video beside it | `{{< intro-media video="https://www.youtube.com/watch?v=..." >}}text{{< /intro-media >}}` |
 | Note or tip | `{{< callout "info" >}}Note: ...{{< /callout >}}` |
 | Warning | `{{< callout "warning" >}}Warning: ...{{< /callout >}}` |
+| License section | `{{< license title="Mastering GDAL Tools" year="2020" >}}` |
 
 ### Package scripts
 

@@ -12,15 +12,6 @@ comments: true
 
 {{< intro-media video="https://www.youtube.com/watch?v=ny-rH9FBpn8&list=PLppGmFLhQ1HIqNiNWxVqs5wBLiA_UrKTQ&index=1" >}}
 This class focuses on techniques for the automation of GIS workflows. You will learn techniques that will help you be more productive, create beautiful visualizations and solve complex spatial analysis problems. This class is ideal for participants who already use QGIS and want to take their skills to the next level.
-
-Below are the topics covered in this class
-
-- Processing Framework - Algorithms, Batch processing, and Modeler 
-- Animating time-series data
-- Creating 3D fly-through from aerial imagery
-- Advanced Expressions for enabling faster data editing, fuzzy matching, and more.
-
-Before we do the exercises, it will help you to learn a bit more about open-source and how the QGIS project operates.
 {{< /intro-media >}}
 
 # Software
@@ -1747,14 +1738,4 @@ Your output should match the contents of the `GPS_Animation_Checkpoint3.qgz` fil
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-This course material is licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
-
-*Advanced QGIS Course* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-
-
-***
-
-&copy; 2021 Spatial Thoughts [www.spatialthoughts.com](https://spatialthoughts.com)
-{{< /intro-media >}}
+{{< license title="Advanced QGIS" year="2021" >}}

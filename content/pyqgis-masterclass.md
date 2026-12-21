@@ -1927,20 +1927,4 @@ We have several step-by-step tutorials and guides on PyQGIS development. You can
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-This course material is licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
-
-*Customizing QGIS with Python Course* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-<!--
-If you would like to white-label these materials as part of a commercial offering, you can purchase a *Trainer License* for a small fee. Please [contact us](https://spatialthoughts.com/contact/) for pricing and terms.
-
-
-This material is part of the *Trainer's Package* and the buyer gets a non-exclusive, non-transferable, perpetual license to the material. You can fully customize and brand the materials to your requirements.
--->
-
-
-***
-
-&copy; 2020 Spatial Thoughts [www.spatialthoughts.com](https://spatialthoughts.com)
-{{< /intro-media >}}
+{{< license title="PyQGIS Masterclass - Customizing QGIS with Python" year="2020" >}}

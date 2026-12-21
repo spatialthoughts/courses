@@ -1322,12 +1322,4 @@ You can cite the course materials as follows
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-The course material (text, images, presentation, videos) is licensed under a [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
-
-The code (scripts, Jupyter notebooks) is licensed under the MIT License. For a copy, see [https://opensource.org/licenses/MIT](https://opensource.org/licenses/MIT)
-
-Kindly give appropriate credit to the original author as below:
-
-Copyright &copy; 2021 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-{{< /intro-media >}}
+{{< license title="Google Earth Engine for Water Resources Management" year="2021" >}}

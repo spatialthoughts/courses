@@ -175,12 +175,4 @@ If you enjoyed this workshop, check out our full course [PyQGIS Masterclass](pyq
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-This workshop material is licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
-
-*Building Your First QGIS Plugin Workshop* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-
-&copy; 2024 Spatial Thoughts [www.spatialthoughts.com](https://spatialthoughts.com)
-{{< /intro-media >}}
-
+{{< license title="Building Your First QGIS Plugin" year="2024" >}}

@@ -1908,11 +1908,4 @@ This command reads all 3 text files, filters them for matching features, combine
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-This course material is licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
-
-*Mastering GDAL Tools Course* by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-&copy; 2020 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-{{< /intro-media >}}
+{{< license title="Mastering GDAL Tools" year="2020" >}}

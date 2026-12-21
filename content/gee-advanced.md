@@ -127,14 +127,4 @@ You can cite the course materials as follows
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-The course material (text, images, presentation, videos) is licensed under a [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).
-
-The code (scripts, Jupyter notebooks) is licensed under the MIT License. For a copy, see [https://opensource.org/licenses/MIT](https://opensource.org/licenses/MIT)
-
-You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
-
-Copyright &copy; 2023 Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-{{< /intro-media >}}
-
-***
+{{< license title="Advanced Concepts in Google Earth Engine" year="2023" >}}

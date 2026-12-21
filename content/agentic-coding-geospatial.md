@@ -5,15 +5,10 @@ description: "A practical guide to using AI coding agents for real-world geospat
 comments: true
 ---
 
-
-
-
-
-
 # Introduction 
 
-{{< intro-media video="https://www.youtube.com/watch?v=tfSCoHd8g2g" >}}
-This course covers agentic coding workflows specializing in geospatial data science. You will get hands-on experience setting up your agent and understand how to use skills and MCP servers to augment domain-specific capabilities. We cover best practices for using coding agents to rapidly solve complex problems - grounded in established science and human-in-the-loop validation. We cover hands-on examples using Claude Code - including crime hotspot mapping, route optimization, and object detection from aerial imagery. You will also learn how to use agents to manage a personal knowledge base and create a website that automatically updates with new information.
+{{< intro-media video="https://www.youtube.com/watch?v=tfSCoHd8g2g">}}
+This course covers agentic coding workflows specializing in geospatial data science. You will get hands-on experience setting up your agent and understand how to use skills and MCP servers to augment domain-specific capabilities. We cover best practices for using coding agents to rapidly solve complex problems - grounded in established science and human-in-the-loop validation.
 {{< /intro-media >}}
 
 # Get the Data Package
@@ -1629,11 +1624,4 @@ Run the notebook on this image <paste URL here>
 
 # License
 
-{{< intro-media image="/images/spatial_thoughts_logo.png" alt="Spatial Thoughts" width="250" >}}
-This course material is licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). You are free to re-use and adapt the material but are required to give appropriate credit to the original author as below:
-
-*Agentic Coding for Geospatial* course by Ujaval Gandhi [www.spatialthoughts.com](https://spatialthoughts.com)
-
-&copy; 2026 Spatial Thoughts [www.spatialthoughts.com](https://spatialthoughts.com)
-{{< /intro-media >}}
-
+{{< license title="Agentic Coding for Geospatial" year="2026" >}}

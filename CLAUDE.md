@@ -43,6 +43,7 @@ Source for the Spatial Thoughts OpenCourseWare site (courses.spatialthoughts.com
 - Colab and GitHub buttons: `{{< notebook-links "spatialthoughts/courses/blob/master/code/<course>/<name>.ipynb" >}}`. Add `"inline"` for only the Colab button inside a sentence.
 - Video: `{{< video "https://www.youtube.com/watch?v=..." >}}`.
 - Introduction and module openings: `{{< intro-media video="..." >}}text{{< /intro-media >}}`, or `image="/images/..."`. Prefer the video. List presentations under "Get the Presentations", not in the introductions.
+- License section, last on every course page: `# License`, then `{{< license title="Course Name" year="2026" >}}`. The wording is in `layouts/_shortcodes/license.html`. The copyright holder is Ujaval Gandhi, not Spatial Thoughts.
 - Link anchors drop the number: "1.2 Batch Processing" is `#batch-processing`. Renaming a heading breaks links to it, so search `content/`, `code/` for the old anchor.
 
 ## Writing style (course pages)
