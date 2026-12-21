@@ -5,7 +5,7 @@ comments: true
 ---
 
 
-## About These Notes
+# About These Notes
 
 Every live class at Spatial Thoughts has a running set of notes: answers to participants' questions, tutorials and tools that came up in the discussion, datasets, and pointers for going further. This page collects those notes from all past cohorts of our courses in one place, so every participant can benefit from the questions asked in every class.
 
@@ -15,13 +15,13 @@ New notes are added here after each class ends.
 
 <!-- BEGIN NOTES -->
 
-*Last updated: November 26, 2026*
+*Last updated: December 21, 2026*
 
-## Introduction to QGIS
+# Introduction to QGIS
 
 Course material: [Introduction to QGIS](introduction-to-qgis.html)
 
-### Learning Resources and Community
+## Learning Resources and Community
 
 - QGIS Map Design Book [[Locate press](https://locatepress.com/book/qmd2)]
 - Video explaining datums, ellipsoids and projections [[Video](https://www.youtube.com/watch?v=YSuRw6-kVuY)]
@@ -44,7 +44,7 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
 - Understanding QGIS profiles [[Video](https://www.youtube.com/watch?v=i6L84WMVka4)]
 - Workflow and Best Practices for Packaging work using GeoPackage. [[Course Material](https://courses.spatialthoughts.com/automating-gis-workflows.html#packaging-your-work)]
 
-### Cartography and Styling
+## Cartography and Styling
 
 - Automating Map Creation with Print Layout Atlas [[Tutorial](https://www.qgistutorials.com/en/docs/3/automating_map_creation.html)]
 - Cartography Tricks. Making the border a darker shade of fill [[Tutorial](https://www.qgistutorials.com/en/docs/3/basic_vector_styling.html)]
@@ -78,7 +78,7 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
 - Styling line with proportional symbol—[[twitter post](https://twitter.com/geomenke/status/1406897308000833538)]
 - Tokyo's Heat Island Effect and Solutions [[Google Earth Interactive Story](https://earth.google.com/web/data=CiQSIhIgYTk3NzMwMDc0NjE3MTFlYWJjNDIyN2FkODE2NGU5Nzc)]
 
-### Projections and Coordinate Systems
+## Projections and Coordinate Systems
 
 - What UTM Zone am I in? [[mangomap](https://mangomap.com/robertyoung/maps/69585/what-utm-zone-am-i-in-#)]
 - Convert between Orthometric and Ellipsoidal Elevations using GDAL - [[Blog](https://spatialthoughts.com/2019/10/26/convert-between-orthometric-and-ellipsoidal-elevations-using-gdal/)]
@@ -87,7 +87,7 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
 - India NSF LCC Projection [[epsg.io](https://epsg.io/7755)]
 - UN Adopts Equal Earth as the official map projection [[News Article](https://www.bbc.com/news/articles/ce30vp55dnlo)]
 
-### Digitizing, Editing and Field Data Collection
+## Digitizing, Editing and Field Data Collection
 
 - Georeferencing toposheets [[Tutorial](https://www.qgistutorials.com/en/docs/3/georeferencing_basics.html)]
 - QGIS advanced digitization tools [[Video](https://www.youtube.com/watch?v=3H9X-ZkoHYY&list=PLppGmFLhQ1HL6dC1q8ZdfdD3h7S3HeDKC)]
@@ -106,7 +106,7 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
     - AI Digitizer/Georeferencer [[buntinglabs.com](https://buntinglabs.com/solutions/ai-vectorizer)]
     - Raster Tracer [[GitHub](https://github.com/mkondratyev85/raster_tracer/)]
 
-### Spatial Analysis
+## Spatial Analysis
 
 - Fuzzy Join [[Blog](https://spatialthoughts.com/2019/09/26/fuzzy-table-joins-in-qgis/)]
 - QGIS for Urban and Regional Planning [[Blog](https://spatialthoughts.com/2021/03/15/gis-in-urban-and-regional-planning/)]
@@ -143,7 +143,7 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
 - Spatial Index concept [[Video](https://youtu.be/TdIQMsNajng?feature=shared)]
 - Tutorial covering square buffer [[Tutorial](https://www.qgistutorials.com/en/docs/3/landuse_buffer.html)]
 
-### Automation and Next Steps
+## Automation and Next Steps
 
 - 3D visualization and animations [[Advanced QGIS course material](https://courses.spatialthoughts.com/advanced-qgis.html#d-animations-1)]
 - Automating QGIS with Agentic AI [[QGIS MCP](https://courses.spatialthoughts.com/advanced-qgis.html#qgis-and-ai)]
@@ -159,7 +159,7 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
     - Writing custom python standalone scripts [[Course Material](https://courses.spatialthoughts.com/pyqgis-in-a-day.html#writing-standalone-python-scripts)]
 - Web mapping service [[QGIS cloud](https://qgiscloud.com/ujaval/Earthquakes/)]
 
-### Data Sources
+## Data Sources
 
 - Scanned old maps [[Hipkiss](https://www.hipkiss.org/scannedmaps/index.html)][[David Rumsay](https://www.davidrumsey.com/)]
 - Altimetry data for India. SARAL [[mosdac.gov.in](https://www.mosdac.gov.in/saral-altika)]
@@ -195,11 +195,11 @@ Course material: [Introduction to QGIS](introduction-to-qgis.html)
 - SRTM data download [[dwtkns.com](https://dwtkns.com/srtm30m/)]
 - Water quality data for India [[opensource](https://thoreau.uchicago.edu)]
 
-## Advanced QGIS
+# Advanced QGIS
 
 Course material: [Advanced QGIS](advanced-qgis.html)
 
-### Learning Resources and Community
+## Learning Resources and Community
 
 - Video explaining datums, ellipsoids and projections [[Video](https://www.youtube.com/watch?v=YSuRw6-kVuY)]
 - Profiles and Startup
@@ -233,7 +233,7 @@ Course material: [Advanced QGIS](advanced-qgis.html)
 - Spatial Thoughts QGIS Tutorials [[Tutorial](https://www.qgistutorials.com/en/)]
 - Where we got the data? [[Spatial Thoughts Data Credits](https://courses.spatialthoughts.com/introduction-to-qgis.html#data-credits)]
 
-### Expressions
+## Expressions
 
 - Regular Expressions [[Cheatsheet](https://medium.com/factory-mind/regex-tutorial-a-simple-cheatsheet-by-examples-649dc1c3f285)]
 - QGIS expressions
@@ -268,7 +268,7 @@ Course material: [Advanced QGIS](advanced-qgis.html)
     - Styling a River Network with Expressions [[Tutorial](https://www.qgistutorials.com/en/docs/3/river_styling_expressions.html)]
     - Styling Contours in 3D [[Tutorial](https://www.qgistutorials.com/en/docs/3/contour_3d_styling.html)]
 
-### Cartography and Map Design
+## Cartography and Map Design
 
 - Color Brewer : [[colorbrewer2.org](https://colorbrewer2.org/)]
 - QGIS Map Design Book [[Locate press](https://locatepress.com/book/qmd2)]
@@ -309,7 +309,7 @@ Course material: [Advanced QGIS](advanced-qgis.html)
 - What Your Favorite Map Projection Says About You [[xkcd](https://xkcd.com/977/)]
 - Working with Vector Tiles [[Video](https://www.youtube.com/watch?v=RF4-Ddoti9A)]
 
-### Animation and Temporal Data
+## Animation and Temporal Data
 
 - Temporal Gap-Filling with Linear Interpolation in GEE [[Blog](https://spatialthoughts.com/2021/11/08/temporal-interpolation-gee/)]
 - Time handling and map animation [[Video](https://www.youtube.com/watch?v=vgDg5cRwPRw)]
@@ -340,14 +340,14 @@ Course material: [Advanced QGIS](advanced-qgis.html)
 - Storm animation [[Kurt Menke’s Post](https://www.linkedin.com/posts/kurtmenke_qgis-mesh-hurricanehelene-activity-7247964688666230787-7jcT/?utm_source=share&utm_medium=member_desktop)]
 - Time conversion for temporal controller. [[Course Material](https://courses.spatialthoughts.com/spatial-data-viz.html#exercise-visualize-gps-tracks)]
 
-### Print Layouts and Atlas
+## Print Layouts and Atlas
 
 - Automating Map Creation with Print Layout Atlas [[Tutorial](https://www.qgistutorials.com/en/docs/3/automating_map_creation.html)]
 - Exporting Print Layouts from Processing Scripts [[Blog](https://spatialthoughts.com/2020/02/09/exporting-map-layouts/)]
 - Print Layout on selected features.
     - Use 'Filter' in Atlas with `is_selected()` expression. [[details](https://gis.stackexchange.com/a/314375/5160)]
 
-### Processing, Models and Automation
+## Processing, Models and Automation
 
 - QGIS Actions Deep Dive ⁣ [[Video](https://www.youtube.com/watch?v=8rOe-9A84O8)]
 - Rendering Print Layouts from QGIS Models [[Blog](https://spatialthoughts.com/2024/04/08/rendering-print-layouts/)]
@@ -390,7 +390,7 @@ Course material: [Advanced QGIS](advanced-qgis.html)
 - Using "Calculate by Expression" in Batch Processing [[Video](https://www.youtube.com/watch?v=p-6MrppF1vE)]
 - Workflow Automation with QGIS: Case Studies and Tips [[FOSS44G Talk](https://www.youtube.com/watch?v=82RmkotU1gU)]
 
-### Spatial Analysis Techniques
+## Spatial Analysis Techniques
 
 - Fuzzy Join [[Blog](https://spatialthoughts.com/2019/09/26/fuzzy-table-joins-in-qgis/)]
 - QGIS for Urban and Regional Planning [[Blog](https://spatialthoughts.com/2021/03/15/gis-in-urban-and-regional-planning/)]
@@ -449,7 +449,7 @@ Course material: [Advanced QGIS](advanced-qgis.html)
 - Urban planning course material! [[Google Drive](https://drive.google.com/file/d/1F6ZepJPFyasN1jE3AcUTCDZfx19z8n3A/view)]
     - QGIS for Urban Planning Blog post with details [[Blog](https://spatialthoughts.com/2021/03/15/gis-in-urban-and-regional-planning/)]
 
-### 3D, Mesh and Terrain
+## 3D, Mesh and Terrain
 
 - Deep Learning for Creating Swiss style Hillshading [[Paper](https://arxiv.org/pdf/2010.01256.pdf)] [[software](https://eduard.earth/)]
 - Convert between Orthometric and Ellipsoidal Elevations using GDAL - [[Blog](https://spatialthoughts.com/2019/10/26/convert-between-orthometric-and-ellipsoidal-elevations-using-gdal/)]
@@ -484,7 +484,7 @@ Course material: [Advanced QGIS](advanced-qgis.html)
         - Right-click and set Tolerance to 0.
 - Working with point cloud data [[Video](https://www.youtube.com/watch?v=NLcD8Ov8Jlw&list=PLeuKJkIxCDj3OEdNMvd4U14csMIY3mhHo&index=6)]
 
-### Plugins and Related Tools
+## Plugins and Related Tools
 
 - Stream lit – [[streamlit.io](https://streamlit.io/)]
 - Artificial Intelligence for Geospatial Data [[GeoAI](https://opengeoai.org/)]
@@ -521,7 +521,7 @@ Course material: [Advanced QGIS](advanced-qgis.html)
 - Whitebox Tools [[jblindsay.github.io](https://jblindsay.github.io/wbt_book/intro.html)]
 - Whitebox Tools Plugin for QGIS [[jblindsay.github.io](https://jblindsay.github.io/wbt_book/qgis_plugin.html)]
 
-### Field Data Collection
+## Field Data Collection
 
 - Advaced Editing tools [[Youtube playlist](https://www.youtube.com/playlist?list=PLppGmFLhQ1HL6dC1q8ZdfdD3h7S3HeDKC)]
 - GIS data collection app [[merginmaps.com](https://merginmaps.com/)] [[qfield.org](https://qfield.org/)]
@@ -546,7 +546,7 @@ Course material: [Advanced QGIS](advanced-qgis.html)
 - Ride with GPS : Bike Navigation [[app](https://play.google.com/store/apps/details?id=com.ridewithgps.mobile)]
 - US FAA drone regulations [[faa.gov](https://www.faa.gov/uas/)]
 
-### Data Sources
+## Data Sources
 
 - Downloading OpenStreetMap data as shapefiles [[geofabrik](https://download.geofabrik.de/)]
 - Cloud native geospatial workflows [[Course Material](https://courses.spatialthoughts.com/qgis-cloud-native-geospatial.html)]
@@ -580,11 +580,11 @@ Course material: [Advanced QGIS](advanced-qgis.html)
         - Bhuvan [[bhuvan-vec2.nrsc.gov.in](https://bhuvan-vec2.nrsc.gov.in/bhuvan/wms)]
 - Wiki OSM [[wiki.openstreetmap.org](https://wiki.openstreetmap.org/wiki/Main_Page)]
 
-## PyQGIS Masterclass
+# PyQGIS Masterclass
 
 Course material: [PyQGIS Masterclass](pyqgis-masterclass.html)
 
-### PyQGIS and Plugin Development
+## PyQGIS and Plugin Development
 
 - Approximating Geodesic Buffers with PyQGIS [[blog](https://spatialthoughts.com/2019/04/05/geodesic-buffers-in-qgis/)]
 - Profiles and Startup
@@ -630,7 +630,7 @@ Course material: [PyQGIS Masterclass](pyqgis-masterclass.html)
 - Using Symbolic Links for Plugin Development [[Course Material](https://courses.spatialthoughts.com/pyqgis-masterclass.html#using-symbolic-links-for-plugin-development)]
 - Vector layer styling example [[QGIS Docs](https://docs.qgis.org/3.40/en/docs/pyqgis_developer_cookbook/vector.html#appearance-symbology-of-vector-layers)]
 
-### Books and References
+## Books and References
 
 - Information video on COG [[Video](https://www.youtube.com/watch?v=se2Xd7CKhHg)]
 - QGIS Actions Deep Dive ⁣ [[Video](https://www.youtube.com/watch?v=8rOe-9A84O8)]
@@ -658,18 +658,18 @@ Course material: [PyQGIS Masterclass](pyqgis-masterclass.html)
     - Qiusheng Wu's apps [[streamlit.gishub.org](https://streamlit.gishub.org/)]
 - Uninstalling QGIS [[Course Material](https://courses.spatialthoughts.com/uninstall-qgis-ltr.html#uninstall-qgis-on-windows)]
 
-### Data Sources
+## Data Sources
 
 - GEE community-catalog [[Dataset](https://gee-community-catalog.org/)]
 - List of Elevation Datasets : [[Twitter](https://twitter.com/mouthofmorrison/status/1538679755674984448)]
 - Predicting reservoir volumes in India [[wri.org](https://www.wri.org/research/using-deep-learning-framework-forecast-reservoir-water-availability-india)]
 - USDA NAIP data [[info and download instructions](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip)] [[NAIP in GEE](https://developers.google.com/earth-engine/datasets/catalog/USDA_NAIP_DOQQ)]
 
-## Mastering GDAL Tools
+# Mastering GDAL Tools
 
 Course material: [Mastering GDAL Tools](gdal-tools.html)
 
-### GDAL and OGR Reference
+## GDAL and OGR Reference
 
 - Available transformation algorithms [[QGIS Docs](https://docs.qgis.org/3.28/en/docs/user_manual/working_with_raster/georeferencer.html#available-transformation-algorithms)]
 - Elasticsearch with GDAL [[GDAL Docs](https://gdal.org/drivers/vector/elasticsearch.html)]
@@ -680,7 +680,7 @@ Course material: [Mastering GDAL Tools](gdal-tools.html)
 - Raster Common options = [[GDAL Docs](https://gdal.org/programs/raster_common_options.html)]
 - Working with GTFS files [[GDAL Docs](https://gdal.org/drivers/vector/gtfs.html)]
 
-### Cloud Optimized Formats and Remote Data
+## Cloud Optimized Formats and Remote Data
 
 - Information video on COG [[Video](https://www.youtube.com/watch?v=se2Xd7CKhHg)]
 - Examples of using COG in Leaflet. Notable examples [[GitHub](https://github.com/GeoTIFF/georaster-layer-for-leaflet-example)]
@@ -698,7 +698,7 @@ Course material: [Mastering GDAL Tools](gdal-tools.html)
 - Online tools to work with COG [[Viewer](https://github.com/mykolakozyr/cogviewer)][[Validator](https://mykolakozyr-cogvalidator-appapp-jnzry7.streamlit.app/)]
 - STAC CAtalogs and COGs in QGIS [[STAC API Browser Plugin](https://stac-utils.github.io/qgis-stac-plugin/)]
 
-### Raster Processing Workflows
+## Raster Processing Workflows
 
 - Histogram Matching in Google Earth Engine [[Blog](https://spatialthoughts.com/2020/07/14/histogram-matching-gee/)]
 - Georeferencing toposheets [[Tutorial](https://www.qgistutorials.com/en/docs/3/georeferencing_basics.html)]
@@ -723,7 +723,7 @@ Course material: [Mastering GDAL Tools](gdal-tools.html)
 - Weighted Multi-Criteria Overlay Analysis using GDAL Tools (Reclassification) [[Blog](https://spatialthoughts.com/2022/01/31/multi-criteria-overlay-gdal/)]
 - Working with GeoTIFF files using Meta AI Segment Anything models [[Notebook](https://colab.research.google.com/drive/1P24BlEq7G52VFIVXhGLOIQCh6mi16zBh?usp=sharing#scrollTo=OeFjtBlhKxh4)]
 
-### Command Line and Environment
+## Command Line and Environment
 
 - Code to extract the MAXIMUM value from the output
     - Download and install 'jq' command [[stedolan.github.io](https://stedolan.github.io/jq/download/)]
@@ -738,7 +738,7 @@ Course material: [Mastering GDAL Tools](gdal-tools.html)
     - Searchable Terminal History in the Cloud [[Bash Hub](https://bashhub.com/)]
 - The next generation command line [[warp.dev](https://www.warp.dev/)]
 
-### Related Tools and Projects
+## Related Tools and Projects
 
 - QGIS Actions Deep Dive ⁣ [[Video](https://www.youtube.com/watch?v=8rOe-9A84O8)]
 - Deep Learning for Creating Swiss style Hillshading [[Paper](https://arxiv.org/pdf/2010.01256.pdf)] [[software](https://eduard.earth/)]
@@ -757,7 +757,7 @@ Course material: [Mastering GDAL Tools](gdal-tools.html)
 - PyQGIS for creating custom applications [[QGIS Roam](https://github.com/roam-qgis/Roam)]
 - Reading Large KMLs with GeoPandas (Python) [[nbviewer.jupyter.org](https://nbviewer.jupyter.org/github/spatialthoughts/projects/blob/master/python/complex_kml_to_gpkg.ipynb)]
 
-### Data Sources
+## Data Sources
 
 - High Resolution Data [[Maxar Open Data](https://radiantearth.github.io/stac-browser/#/external/maxar-opendata.s3.dualstack.us-west-2.amazonaws.com/events/catalog.json?.language=en)]
 - Himawari Satellite data [[data](https://www.data.jma.go.jp/mscweb/data/himawari/)][[Zoom Earth Portal](https://zoom.earth/)]
@@ -770,11 +770,11 @@ Course material: [Mastering GDAL Tools](gdal-tools.html)
     - [[hipkiss.org](http://www.hipkiss.org/scannedmaps/maps.html)]
     - [[commons.wikimedia.org](https://commons.wikimedia.org/wiki/Old_maps)]
 
-## Python Foundation for Spatial Analysis
+# Python Foundation for Spatial Analysis
 
 Course material: [Python Foundation for Spatial Analysis](python-foundation.html)
 
-### Python Language
+## Python Language
 
 - Regular Expressions [[Cheatsheet](https://medium.com/factory-mind/regex-tutorial-a-simple-cheatsheet-by-examples-649dc1c3f285)]
 - Python String format() function [[Tutorial](https://www.w3schools.com/python/ref_string_format.asp)]
@@ -817,7 +817,7 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
 - Working with complex file structures in Python [[os.walk()](https://www.geeksforgeeks.org/os-walk-python/)]
 - Writing a clean code in Python [[DRY Code and Modularity](https://www.earthdatascience.org/courses/intro-to-earth-data-science/write-efficient-python-code/intro-to-clean-code/dry-modular-code/)]
 
-### Pandas and Data Wrangling
+## Pandas and Data Wrangling
 
 - Performing Fuzzy Table Joins [[Tutorial](https://www.geopythontutorials.com/notebooks/geopandas_fuzzy_table_join.html)]
 - Processing time-series data using pandas [[Course Material](https://courses.spatialthoughts.com/python-dataviz.html#elevation-profile-plot-from-a-gps-track)]
@@ -832,7 +832,7 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
 - Subset a Shapefile using a Spreadsheet [[Notebook](https://colab.research.google.com/github/spatialthoughts/python-tutorials/blob/main/geopandas_select_from_excel.ipynb)]
 - unpivoting using pandas [[GitHub](https://github.com/spatialthoughts/projects/blob/master/misc/unpivot.ipynb)]
 
-### GeoPandas and Vector Data
+## GeoPandas and Vector Data
 
 - What UTM Zone am I in? [[mangomap](https://mangomap.com/robertyoung/maps/69585/what-utm-zone-am-i-in-#)]
 - Using 'Execute SQL' tool to run SQL queries against vector layers. [[Tutorial](https://www.qgistutorials.com/en/docs/3/origin_destination_matrix.html)]
@@ -859,7 +859,7 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
     - Use the `to_parquet()` function. `mountain_gdf.to_parquet('mountains.parquet')`
 - Spatial Data Visualization in Jupyter notebooks by Anita Graser [[GitHub](https://github.com/anitagraser/ogd-at-lab)] [[mirror.as35701.net](https://mirror.as35701.net/video.fosdem.org/2021/D.geospatial/geopandasholoviews.webm)]
 
-### Raster Data
+## Raster Data
 
 - Information video on COG [[Video](https://www.youtube.com/watch?v=se2Xd7CKhHg)]
 - A Python Library to work with gridded data [[xarray](https://docs.xarray.dev/en/stable/)]
@@ -878,7 +878,7 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
 - Working with raster data using python [[Carpentries-lab](https://carpentries-incubator.github.io/geospatial-python/)] [[rasterstats](https://pythonhosted.org/rasterstats/)] [[Compute NDVI](https://github.com/grsguru/spatial_python/blob/master/PROJECT_NDVI_BBMP.ipynb)]
 - zonal stats [[automating-gis-processes.github.io](https://automating-gis-processes.github.io/CSC18/lessons/L6/zonal-statistics.html#zonal-statistics)]
 
-### APIs, Routing and Web Services
+## APIs, Routing and Web Services
 
 - Food delivery optimization using ORS – Code [[Notebook](https://colab.research.google.com/drive/1N3eQ_VJGv6ILHKDMCEfCpkpoLPvw0MGS?usp=sharing#scrollTo=LaV_ClLGqeG2)]
 - Snapping GPS tracks to Roads using PyQGIS and OSRM [[Blog](https://spatialthoughts.com/2020/02/22/snap-to-roads-qgis-and-osrm/)]
@@ -908,7 +908,7 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
     - OpenMeteo [[Free Weather API](https://open-meteo.com/)][[Example Notebook](https://colab.research.google.com/github/spatialthoughts/projects/blob/master/python/openmeteo_api.ipynb)]
 - Weather Forecast using OpenMeteo API [[Tutorial](https://www.geopythontutorials.com/notebooks/openmeteo_weather_forecast.html)]
 
-### Environment and Tools
+## Environment and Tools
 
 - Stream lit – [[streamlit.io](https://streamlit.io/)]
 - Open source alternative of conda [[mamba](https://mamba.readthedocs.io/en/latest/)]
@@ -939,12 +939,12 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
 - Spaces in filenames , why it is an issue? [[Blog](https://medium.com/@leedowthwaite/dealing-with-spaces-in-paths-f26856aef06f)]
 - Storing API keys in Jupyter Notebooks using environment variables [[vickiboykis.com](https://vickiboykis.com/2020/02/25/securely-storing-configuration-credentials-in-a-jupyter-notebook/)]
 
-### Remote Sensing and GeoAI
+## Remote Sensing and GeoAI
 
 - Segmentation of High Resolution Imagery [[samgeo](https://samgeo.gishub.org/)]
+- Calculating Standardized Precipitation Index (SPI) with XEE [[Tutorial](https://www.geopythontutorials.com/notebooks/xee_calculating_spi.html)]
 - Scalable Remote Sensing Workflows with Xarray [[Course Material](https://courses.spatialthoughts.com/python-remote-sensing.html#)]
 - Artificial Intelligence for Geospatial Data [[GeoAI](https://opengeoai.org/)]
-- Calculating Standardized Precipitation Index (SPI) with XEE (Xarray + Google Earth Engine) [[Tutorial](https://www.geopythontutorials.com/notebooks/xee_calculating_spi.html)]
 - Extracting Building Heights from GlobalBuildingAtlas (Python for Remote Sensing course) [[Course Material](https://courses.spatialthoughts.com/python-remote-sensing.html#extracting-building-heights-from-globalbuildingatlas)]
 - Satellite Embedding Deep Dive [[Workshop Material](https://courses.spatialthoughts.com/gee-satellite-embedding.html)]
 - Detecting Mine Perimeter with Segment Geospatial [[Notebook](https://colab.research.google.com/github/spatialthoughts/python-tutorials/blob/main/samgeo_mine_perimeter_detection.ipynb)]
@@ -960,7 +960,7 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
 - Segment satellite imagery using the Segment Anything Model (SAM) [[Notebook](https://colab.research.google.com/drive/1s8n8UWXzPZoIX7KmaaxUREOuJ9yji01Q?usp=sharing)]
 - Urban Heat Island trend and prediction implementation [[Paper](https://www.mdpi.com/2072-4292/10/9/1488/htm)] [[App](https://yceo.users.earthengine.app/view/uhimap)]
 
-### Example Projects and Notebooks
+## Example Projects and Notebooks
 
 - Spatial Thoughts python tutorials [[gitHub repo](https://github.com/spatialthoughts/python-tutorials)]
 - Uber Travel Time Prediction [[nbviewer.jupyter.org](https://nbviewer.jupyter.org/github/spatialthoughts/spatial-data-science/blob/master/travel_time_prediction/uber_osm_model.ipynb)] [[GitHub](https://github.com/spatialthoughts/spatial-data-science/tree/master/travel_time_prediction)]
@@ -976,7 +976,7 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
 - Spatial thoughts projects [[GitHub Notebooks](https://github.com/spatialthoughts/projects/blob/master/python/README.md)]
 - Trip Sheet Optimization - Code [[nbviewer.jupyter.org](https://nbviewer.jupyter.org/github/elh1964/Address_Collection_Route/blob/main/Address_Collection_Routing.ipynb)]
 
-### Further Learning
+## Further Learning
 
 - QGIS Network Analysis [[Video](https://www.youtube.com/watch?v=fL7udaJQEm8)]
 - Automating Map Creation with Print Layout Atlas [[Tutorial](https://www.qgistutorials.com/en/docs/3/automating_map_creation.html)]
@@ -1005,18 +1005,18 @@ Course material: [Python Foundation for Spatial Analysis](python-foundation.html
 - Python Graph Gallery [[python-graph-gallery.com](https://python-graph-gallery.com/)]
 - Work with mash data and create animation in QGIS [[Crayfish plugin](https://www.lutraconsulting.co.uk/projects/crayfish/)]
 
-### Trivia
+## Trivia
 
 - Why is there a total of 360 degrees longitude but only 180 degrees latitude? [[Quora](https://www.quora.com/Why-is-there-a-total-of-360-degrees-longitude-but-only-180-degrees-latitude)]
 - XKCD Comics
     - What Your Favorite Map Projection Says About You [[xkcd](https://www.explainxkcd.com/wiki/index.php/977:_Map_Projections)]
     - How Standards Proliferate [[xkcd](https://www.explainxkcd.com/wiki/index.php/927:_Standards)]
 
-## Mapping and Data Visualization with Python
+# Mapping and Data Visualization with Python
 
 Course material: [Mapping and Data Visualization with Python](python-dataviz.html)
 
-### Charts with Matplotlib
+## Charts with Matplotlib
 
 - Animated plots with Matplotlib [[Blog](https://spatialthoughts.com/2022/01/14/animated-plots-with-matplotlib/)]
 - Figure size in different units [[Matplotlib docs](https://matplotlib.org/stable/gallery/subplots_axes_and_figures/figure_size_units.html)]
@@ -1031,7 +1031,7 @@ Course material: [Mapping and Data Visualization with Python](python-dataviz.htm
 - Updated Notebook05 to to display all months [[Notebook](https://colab.research.google.com/drive/19wkXg9n2-5uLfk_gjJtW5H2ac44CGDfT?usp=sharing)]
 - Visualizing Meteorological Data [[MetPy](https://unidata.github.io/MetPy/latest/index.html)]
 
-### Static and Interactive Maps
+## Static and Interactive Maps
 
 - Starting with OSM [[GitHub](https://github.com/luicarboni/My_Projects/blob/master/Starting_with_OSMnx.ipynb)]
 - A Python package for creating interactive maps [[anymap](https://anymap.dev/)]
@@ -1051,13 +1051,13 @@ Course material: [Mapping and Data Visualization with Python](python-dataviz.htm
 - Query PostGIS from Python using GeoPandas [[Docs](https://geopandas.org/en/stable/docs/reference/api/geopandas.GeoDataFrame.from_postgis.html)]
 - Streamling Large Vector datasets with Leafmap and PMTiles [[leafmap.org](https://leafmap.org/notebooks/82_pmtiles/#overture-data)]
 
-### Web Apps and Dashboards
+## Web Apps and Dashboards
 
 - Google Cloud Storage with Streamlit [[docs.streamlit.io](https://docs.streamlit.io/knowledge-base/tutorials/databases/gcs)]
 - Protobuf issue while installing streamlit on Mac [[workaround](https://github.com/protocolbuffers/protobuf/issues/10571)]
 - Streamlit Button and Session State [[docs.streamlit.io](https://docs.streamlit.io/library/api-reference/session-state)] [[Video](https://www.youtube.com/watch?v=EnXJBsCIl_A&feature=emb_title)]
 
-### Raster and XArray
+## Raster and XArray
 
 - Information video on COG [[Video](https://www.youtube.com/watch?v=se2Xd7CKhHg)]
 - Aggregating Precipitation Time Series [[Tutorial](https://www.geopythontutorials.com/notebooks/xarray_aggregating_time_series.html)]
@@ -1079,7 +1079,7 @@ Course material: [Mapping and Data Visualization with Python](python-dataviz.htm
 - Using `xarray` and `rioxarray` libraries to read, transform, clip, subset and plot netcdf time-series data [[Working with NetCDF Files](https://github.com/spatialthoughts/projects/blob/master/python/xarray_netcdf.ipynb)]
 - Zonal stats in geopandas. Sampling Data from Rasters using GeoDataFrame [[Docs](https://geopandas.org/en/stable/gallery/geopandas_rasterio_sample.html)]
 
-### Further Learning
+## Further Learning
 
 - QGIS for Urban and Regional Planning [[Blog](https://spatialthoughts.com/2021/03/15/gis-in-urban-and-regional-planning/)]
     - Analyzing Street Intersection Density for Walkability [[Tutorial](https://www.qgistutorials.com/en/docs/3/calculating_intersection_density.html)]
@@ -1111,7 +1111,7 @@ Course material: [Mapping and Data Visualization with Python](python-dataviz.htm
 - Python Foundation Course [[OpenCourseWare](https://courses.spatialthoughts.com/python-foundation.html)]
 - SpatialThoughts Webinar recordings [[archive](https://spatialthoughts.com/public-speaking/)]
 
-### Data Sources
+## Data Sources
 
 - Introduction to Forest Change Analysis in Earth Engine [[Deforestation Data](https://developers.google.com/earth-engine/tutorials/tutorial_forest_01)]
 - Soil datasets [[Global Soil Grids](https://gee-community-catalog.org/projects/isric/)] [[Global Soil Salinity Maps](https://gee-community-catalog.org/projects/global_salinity/)]
@@ -1121,32 +1121,46 @@ Course material: [Mapping and Data Visualization with Python](python-dataviz.htm
 - Python Web Scraping [[RealPython](https://realpython.com/beautiful-soup-web-scraper-python/)][[Pandas](https://github.com/spatialthoughts/projects/blob/master/python/pandas_scraping.ipynb)][[DataMeet Mailing List](https://datameet.org/)]
 - VIIRS Nighttime data [[Earth Observation Group](https://eogdata.mines.edu/products/vnl/#monthly)]
 
-## Cloud Native Remote Sensing with Python
+# Cloud Native Remote Sensing with Python
 
 Course material: [Cloud Native Remote Sensing with Python](python-remote-sensing.html)
 
-### Data Access and STAC
+## Data Access and STAC
 
 - Tiling Large Exports in Google Earth Engine [[Blog](https://spatialthoughts.com/2024/10/23/large-image-exports-gee/)]
+- GEE Quota Monitoring [[Blog](https://spatialthoughts.com/2026/02/09/gee-quota-monitoring/)]
 - STAC Catalog Index [[stacindex.org](https://stacindex.org/)]
+- Access Private Data from Google Cloud Storage in GeoLibre [[Course Material](https://courses.spatialthoughts.com/google-cloud-storage.html#setup-access-for-a-private-bucket)]
+- Cloud Storage Services Price Comparison
+    - Amazon S3: Most popular. [[aws.amazon.com](https://aws.amazon.com/s3/pricing/)]
+    - Google Cloud Storage: Slightly cheaper than S3 [[cloud.google.com](https://cloud.google.com/storage/pricing)]
+    - Cloudflare R2: Free egress, cheapest for public data access [[developers.cloudflare.com](https://developers.cloudflare.com/r2/pricing/)]
+- Cubo: on-demand Earth System Data Cubes from STAC [[cubo.readthedocs.io](https://cubo.readthedocs.io/en/latest/index.html)]
+- Downloading Sentinel-2 Cloud-Free Mosaics [[Course Material](https://courses.spatialthoughts.com/python-remote-sensing.html#downloading-sentinel-2-cloud-free-mosaics)]
+    - Methodology (Omnicloudmask, Medoid, season-weighted composites) [[source.coop](https://source.coop/earthgenome/earthindeximagery-v7#how-it-is-made)]
 - DuckDB STAC extension [[duckdb.org](https://duckdb.org/community_extensions/extensions/stac)]
-- GEE quota monitoring [[Blog](https://spatialthoughts.com/2026/02/09/gee-quota-monitoring/)]
 - How does odc-stac group pixels?
     - Use `preserve_original_order=True` to control the overlap order [[odc-stac.readthedocs.io](https://odc-stac.readthedocs.io/en/latest/_api/odc.stac.load.html)]
 - Validating COGs [[Course Material](https://courses.spatialthoughts.com/python-remote-sensing.html#introduction-to-google-colab)]
 
-### XArray Workflows
+## XArray Workflows
 
+- Calculating Standardized Precipitation Index (SPI) with XEE [[Tutorial](https://www.geopythontutorials.com/notebooks/xee_calculating_spi.html)]
 - Geo-python tutorials [[spatialthoughts tutorials](https://www.geopythontutorials.com/introduction.html)]
 - Cloud-native geospatial data cube workflows with open-source tools
     - Tracking Glacier Movement [[e-marshall.github.io](https://e-marshall.github.io/cloud-open-source-geospatial-data-cube-workflows/itslive/nbs/1_accessing_itslive_s3_data.html)]
     - Sentinel-1 RTC Tutorial [[e-marshall.github.io](https://e-marshall.github.io/cloud-open-source-geospatial-data-cube-workflows/sentinel1/s1_intro.html)]
 - Create monthly medians for each year using 5 years of data [[Notebook](https://colab.research.google.com/drive/1jPs_6xYYMwJCbgeA86cF-nsgjGPbd5oh?usp=sharing)]
+- Discrete Global Grid System (DGGS)
+    - A5: New pentagonal grid system. Equal area cells [[a5geo.org](https://a5geo.org/docs)]
+    - H3: Most popular hexagonal grid [[h3geo.org](https://h3geo.org/)]
+    - Xarray Package to work with DGGS [[GitHub](https://github.com/xarray-contrib/xdggs)]
 - Extracting Time Series at Multiple Points with Xarray [[Geopython tutorial](https://www.geopythontutorials.com/notebooks/xarray_extracting_time_series_multiple.html)]
+- Medoid Composites [[Course Material](https://courses.spatialthoughts.com/python-remote-sensing.html#creating-pixel-composites)]
 - Precipitation Data Processing using XArray [[Notebook by Joaquín](https://github.com/Joaquin-Urruti/Precipitaciones_PMRA/blob/main/data.ipynb)]
 - Working with H3 data [[xdggs.readthedocs.io](https://xdggs.readthedocs.io/en/latest/tutorials/h3.html)] [[a5geo example](https://a5geo.org/examples/area)]
 
-### GeoAI, Foundation Models and Embeddings
+## GeoAI, Foundation Models and Embeddings
 
 - Extracting Building Heights from GlobalBuildingAtlas (Python for Remote Sensing course) [[Course Material](https://courses.spatialthoughts.com/python-remote-sensing.html#extracting-building-heights-from-globalbuildingatlas)]
 - Foundation Models and Embeddings
@@ -1155,40 +1169,78 @@ Course material: [Cloud Native Remote Sensing with Python](python-remote-sensing
 - `segment_length` vs. `iteration` parameter for smoothify [[GitHub](https://github.com/DPIRD-DMA/Smoothify/blob/main/examples/real_world_water_example.ipynb)]
 - Agentic coding for geospatial [[Course Material](https://courses.spatialthoughts.com/agentic-coding-geospatial.html)]
 - Building Classification with GeoAI – Google AlphaEarth in Python [[Video](https://www.youtube.com/watch?v=Vqoq1N0jLok)]
+- Feature Scaling in Machine Learning
+    - What algorithms require scaling [[Blog](https://medium.com/@post.gourang/feature-scaling-in-machine-learning-which-popular-algorithms-require-it-and-which-dont-a71f5585d664)]
+    - KMeans clustering, kNN classifier, PCA etc. requires scaling. *Random Forest does not need scaling*.
+- Fields of The World (FTW): Global field boundary predictions [[V1](https://fieldsofthe.world/ftw-inference-app/)], [[V2](https://research.taylorgeospatial.org/global-ftw-2e/)]
+- Generating Own Embeddings
+    - Request custom AEF Embeddings [[developers.google.com](https://developers.google.com/maps/documentation/custom-satellite-embeddings/overview)]
+    - Generate your own TESSERA Embeddings on Google Colab [[LinkedIn](https://www.linkedin.com/pulse/from-pixels-embeddings-tessera-earth-observation-gijs-van-den-dool-uti7e/)]
 - GeoTessera examples [[GitHub](https://github.com/ucam-eo/geotessera-examples)]
 - Mapping Tree Canopy Fragmentation
     - Extracting Tree Canopy Cover from High-Resolution Imagery using GeoAI [[samgeo.gishub.org](https://samgeo.gishub.org/examples/tree_mapping/?h=tree#tree-mapping-with-samgeo-and-segment-anything-model-2-sam-2)]
     - High Resolution Canopy Height Maps [[Meta](https://ai.meta.com/ai-for-good/datasets/canopy-height-maps/)]
     - DEFRA High Resolution Aerial Imagery for UK [[Data service platform](https://environment.data.gov.uk/survey)]
     - Landscape Fragmentation Analysis [[pylandstats](https://pylandstats.readthedocs.io/en/latest/landscape.html)]
+- OlmoEarth: Satellite Embeddings from Ai2 [[olmoearth.allenai.org](https://olmoearth.allenai.org/embeddings)]
+- Saving and Loading Trained scikit-learn Models [[geo-ai.medium.com](https://geo-ai.medium.com/random-forest-model-trained-with-scikit-learn-in-python-save-and-load-model-abd4611f5d71)]
 - Using GeoAI for Object Detection [[Course Material](https://courses.spatialthoughts.com/agentic-coding-geospatial.html#using-deep-learning-models-building-detection)]
 
-### Spectral Indices and Applications
+## Spectral Indices and Applications
 
+- Database of remote sensing indices [[indexdatabase.de](https://www.indexdatabase.de/)]
 - Detecting algal bloom using NDCI [[Course Material](https://courses.spatialthoughts.com/gee-water-resources-management-supplement#detecting-algal-blooms)]
 - Spectral Indices source
     - Awesome spectral indices [[GitHub](https://github.com/awesome-spectral-indices/awesome-spectral-indices)]
     - indexdatabase [[indexdatabase.de](https://www.indexdatabase.de/db/i.php)]
 - Creating Interactive Story Maps with GeoLibre [[Video](https://www.youtube.com/watch?v=fMXg-y4wg_8)]
+- Data Downscaling Examples
+    - What is Downscaling? [[Wikipedia](https://en.wikipedia.org/wiki/Downscaling)]
+    - Downscaling SMAP to MODIS [[Paper](https://www.tandfonline.com/doi/full/10.1080/20964471.2023.2257905)], [[Code](https://code.earthengine.google.com/9c68e30d0d7bfa0a4f58d06a6b217868)]
+    - Downscaling GRACE to ERA5+Terrain+Soil+Water table [[GitHub](https://github.com/montimaj/grace-grb/tree/main)]
+    - Downscaling DMSP to VIIRS [[GitHub](https://github.com/manmeet3591/xdownscale/tree/main)]
 - Earth engine code for adding the Spatial context [[Course Material](https://courses.spatialthoughts.com/end-to-end-gee-supplement.html#adding-spatial-context)]
 - Monitoring Economic Development from Space: Using Nighttime Light and Land Cover Data to Measure Economic Growth [[Paper](https://www.sciencedirect.com/science/article/abs/pii/S0305750X14002551?via%3Dihub)]
+- PhenoSensing: Phenology analysis with Python [[GitHub](https://github.com/JavierLopatin/PhenoSensing/)]
 - Spectral Indices for Land and Aquatic Applications [[Earthdata training](https://www.earthdata.nasa.gov/learn/trainings/spectral-indices-land-aquatic-applications)]
+- Terrain Illumination Correction (C-correction)
+    - Correcting terrain illumination in Landsat imagery [[kalishaweidemann.com](https://www.kalishaweidemann.com/correcting-terrain-illumination-in-landsat-imagery/)]
+    - fotocorpy: A Python Package for Topographic Correction of Optical Satellite Imagery [[Paper](https://www.mdpi.com/2072-4292/18/22/3922)], [[GitHub](https://github.com/KNU-GEL/fortocorrpy)]
 
-### Datasets
+## Datasets
 
+- Aggregating Gridded Population Data in Google Earth Engine [[Blog](https://spatialthoughts.com/2021/05/13/aggregating-population-data-gee/)]
 - Building Heights Datasets
     - Google Open Buildings Temporal 2.5D [[sites.research.google](https://sites.research.google/gr/open-buildings/temporal/)] [[Blog](https://spatialthoughts.com/2025/03/29/building_height_gee/)]
     - Global Building Atlas [[Course Material](https://courses.spatialthoughts.com/python-remote-sensing.html#extracting-building-heights-from-globalbuildingatlas)]
+- Canopy Heights Data
+    - Meta: Canopy Height Maps [[ai.meta.com](https://ai.meta.com/ai-for-good/datasets/canopy-height-maps/)]
+    - HealthyPlan.City [[healthyplan.city](https://healthyplan.city/en)]
 - Data for Celestian bodies in GeoLibre [[geolibre.app](https://geolibre.app/user-guide/adding-data/#other-celestial-bodies)]
 - Introduction to Population Grids [[Earthdata course](https://www.earthdata.nasa.gov/learn/trainings/introduction-population-grids-integration-remote-sensing-data-sustainable)]
+- Municipal Boundaries for Indian Cities [[GitHub](https://github.com/datameet/Municipal_Spatial_Data)]
 - OpenTopography Raster DEM Data Catalog [[GitHub](https://github.com/OpenTopography/OT_BulkAccess_COGs)]
+- Regional Landcover Datasets
+    - LCMS (USA) [[lcms-viewer.fs2c.usda.gov](https://lcms-viewer.fs2c.usda.gov/)]
+    - Mapbiomas (South America, Indonesia, Africa) [[mapbiomas.org](https://mapbiomas.org/)]
 - WorldCereal Data Download [[Zenodo](https://zenodo.org/records/7875105)]
 
-## End-to-End Google Earth Engine
+## Related Tools and Projects
+
+- Marimo Notebooks: Modern alternative to Jupyter Notebooks. [[marimo.io](https://marimo.io/)]
+    - Hosted version at [[molab.marimo.io](https://molab.marimo.io/notebooks)]
+    - Marimo Pair skill to work with Agents [[marimo.io](https://marimo.io/blog/marimo-pair)]
+
+## Further Learning
+
+- How Zonal Stats works in Earth Engine [[Blog](https://medium.com/google-earth/reduce-all-the-regions-how-earth-engine-sped-up-large-scale-zonal-statistics-computations-9d0f3f9b77c2)]
+- Kernel Density Estimation Basics [[Video](https://youtu.be/tfSCoHd8g2g?si=H7w2OzQNM87w0xwX&t=5936)]
+
+# End-to-End Google Earth Engine
 
 Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 
-### Earth Engine Fundamentals
+## Earth Engine Fundamentals
 
 - Functional programming concepts [[GEE Docs](https://developers.google.com/earth-engine/tutorials/tutorial_js_03)]
 - What UTM Zone am I in? [[mangomap](https://mangomap.com/robertyoung/maps/69585/what-utm-zone-am-i-in-#)]
@@ -1274,7 +1326,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Using Service Accounts with GEE [[GEE Docs](https://developers.google.com/earth-engine/guides/service_account)] [[example](https://courses.spatialthoughts.com/end-to-end-gee.html#automating-exports)]
 - Zoom to the location using centerObject [[Script](https://code.earthengine.google.co.in/f974747746151b2f630e25c4146cadca?accept_repo=users%2Fujavalgandhi%2FEnd-to-End-GEE)]
 
-### Image Processing and Composites
+## Image Processing and Composites
 
 - Working with QA Bands and Bitmasks in Google Earth Engine [[Blog](https://spatialthoughts.com/2021/08/19/qa-bands-bitmasks-gee/)]
 - Histogram Matching in Google Earth Engine [[Blog](https://spatialthoughts.com/2020/07/14/histogram-matching-gee/)]
@@ -1367,12 +1419,12 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Using a Percentile Reducer to create cloud-free composites in very cloudy regions [[Script](https://code.earthengine.google.com/0453b43a4190700d3a75aa22f08451bd)]
 - Working with CORONA imagery on GEE [[Script](https://code.earthengine.google.co.in/f707112b02d62e8b4940fda67b521686)]
 
-### Vectors, Zonal Statistics and Exports
+## Vectors, Zonal Statistics and Exports
 
 - Understanding Pixel Weights in Zonal Statistics [[Blog](https://spatialthoughts.com/2023/07/13/pixel-weights-zonal-stats/)]
 - Calculating Area in GEE [[Blog](https://spatialthoughts.com/2020/06/19/calculating-area-gee/)]
+- Aggregating Gridded Population Data in Google Earth Engine [[Blog](https://spatialthoughts.com/2021/05/13/aggregating-population-data-gee/)]
 - Tiling Large Exports in Google Earth Engine [[Blog](https://spatialthoughts.com/2024/10/23/large-image-exports-gee/)]
-- Aggregating gridded population data in GEE [[blog](https://spatialthoughts.com/2021/05/13/aggregating-population-data-gee/)]
 - Advanced vector operations [[eefa book Chapter](https://docs.google.com/document/d/1JJE_O6TmiRvZbzBn45eike3Ivnm-dxz51gkmtR_A3i8/edit)]
 - Advanced Vector Operations [[EEFA Chapter](https://docs.google.com/document/d/1JJE_O6TmiRvZbzBn45eike3Ivnm-dxz51gkmtR_A3i8/edit?tab=t.0#heading=h.fsqb83l2pl43)] [[Youtube playlist](https://www.youtube.com/playlist?list=PLu8jNJr6ZdtwifXeybHga4-C-Fmmp6RGP)]
 - Calculating Raster Area [[Tutorial using ESA World cover](https://www.qgistutorials.com/en/docs/3/calculating_raster_area.html)]
@@ -1416,7 +1468,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Weighted vs Unweighted - [[community guide](https://developers.google.com/earth-engine/tutorials/community/extract-raster-values-for-points?hl=en#weighted_vs_unweighted_region_reduction)]
 - Working with geometries [[Multi Point](https://code.earthengine.google.co.in/cb21ee8e312ee214b57fee5d0f344b04)] [[Bounding box](https://code.earthengine.google.co.in/264748182b7933916a170cc8201e88cd)]
 
-### Visualization, Charts and Maps
+## Visualization, Charts and Maps
 
 - Color Brewer : [[colorbrewer2.org](https://colorbrewer2.org/)]
 - Creating Publication Quality Charts with GEE [[Course Material](https://courses.spatialthoughts.com/gee-charts.html)] [[Multi-year time series](https://courses.spatialthoughts.com/gee-charts.html#multi-year-time-series)]
@@ -1464,7 +1516,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Trend line charting - [[Discussion](https://groups.google.com/g/google-earth-engine-developers/c/Ig5KcWJnr7k/m/obRsMeEOAwAJ)]
 - Visualize all bands as filmstrip [[GEE Docs](https://developers.google.com/earth-engine/guides/ic_visualization#filmstrip)] [[Course Material](https://courses.spatialthoughts.com/end-to-end-gee-supplement.html#visualizing-bands-of-an-image)]
 
-### Time Series and Change Detection
+## Time Series and Change Detection
 
 - Temporal Gap-Filling with Linear Interpolation in GEE [[Blog](https://spatialthoughts.com/2021/11/08/temporal-interpolation-gee/)]
 - Extracting Time Series using [[Blog](https://spatialthoughts.com/2020/04/13/extracting-time-series-ee/)]
@@ -1529,7 +1581,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
     - Example of GLAD alert of illegal road being constructed in forest [[slide](https://docs.google.com/presentation/d/1RMyufK1bD7_Mj0b0Pub-CADiBsmT8LqyGMXIgem3UW4/edit#slide=id.g9c111c1613_0_833)]
 - Trend analysis [[Script](https://code.earthengine.google.co.in/dfe90fe6513548275a11541e766163c6)]
 
-### Classification and Machine Learning
+## Classification and Machine Learning
 
 - Estimating Above Ground Biomass using RF Regression in GEE [[Blog](https://spatialthoughts.com/2024/02/07/agb-regression-gee/)]
 - Object based classification approach [[Paper](https://doi.org/10.3390/rs12223776)] [[Script](https://code.earthengine.google.com/c5ad1926a4ca9436d489b4b043a34803)]
@@ -1601,7 +1653,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Using GLCM Texture bands for classification [[Script](https://code.earthengine.google.co.in/8154846aedcf1426ea05d3409f47061b)]
 - Visualizing Random Forest Trees [[Notebook](https://colab.research.google.com/github/spatialthoughts/courses/blob/master/code/end_to_end_gee/supplement_rf_visualization.ipynb)]
 
-### Water, SAR and Hazards
+## Water, SAR and Hazards
 
 - Automated Coastline Extraction from Satellite Images [[Blog](https://spatialthoughts.com/2023/01/18/automated-coastline-extraction-gee/)]
 - Automated otsu thresholding [[Blog](https://medium.com/google-earth/otsus-method-for-image-segmentation-f5c48f405e)] [[Course Material](https://courses.spatialthoughts.com/gee-water-resources-management-supplement.html#otsu-dynamic-thresholding)]
@@ -1658,7 +1710,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Water Detection
     - Using SAR [[Script](https://code.earthengine.google.co.in/efb6d85b7eaf4c5a429297dac83e5e81)]
 
-### Apps and User Interface
+## Apps and User Interface
 
 - Interesting GEE Apps [[earthengine.app](https://www.earthengine.app/)]
 - GEE apps source code availability [[appshot](https://github.com/samapriya/ee-appshot)]
@@ -1693,7 +1745,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - User Interface Basics and Apps [[EEFA Book Chapter](https://docs.google.com/document/d/19vtaCajGFN4--z95xWdtbUboOcCyqRabx2QabW2ADX4/edit#heading=h.xf18mkhiye)]
 - Using script modules for apps [[Script](https://code.earthengine.google.co.in/d3856fe5c2dd782c2380eb072674806c)]
 
-### Applications and Research
+## Applications and Research
 
 - Mapping landcover in India's Open Natural Ecosystems [[gitHUB project](https://github.com/openlandcover/one7types)]
 - Mapping Building Density with Open Building Datasets [[Blog](https://spatialthoughts.com/2023/09/16/building-density-gee/)]
@@ -1762,7 +1814,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
     - Urban Growth with Building Counts [[code example](https://courses.spatialthoughts.com/gee-dw-monitoring.html#urban-growth-with-building-counts)]
     - Mapping Building Density with Open Building Datasets [[Blog](https://spatialthoughts.com/2023/09/16/building-density-gee/)]
 
-### Learning Resources and Tools
+## Learning Resources and Tools
 
 - Spatial Thoughts python tutorials [[gitHub repo](https://github.com/spatialthoughts/python-tutorials)]
 - Book Recommendations
@@ -1830,9 +1882,9 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Video explaining APIs [[Video](https://www.youtube.com/watch?v=WBip-hbQYnM&list=PLppGmFLhQ1HJspXSA0asH9kw1OhlLrxHT&index=18)]
 - Whitebox tools [[Useful Plugins](https://youtu.be/fQQoPpNiVxk?feature=shared)]
 
-### Datasets
+## Datasets
 
-- Database for remote sensing indices [[Index Database](https://www.indexdatabase.de/)]
+- Database of remote sensing indices [[indexdatabase.de](https://www.indexdatabase.de/)]
 - GEE community-catalog [[Dataset](https://gee-community-catalog.org/)]
 - Downloading OpenStreetMap data as shapefiles [[geofabrik](https://download.geofabrik.de/)]
 - GEE Community datasets - [[catalog](https://samapriya.github.io/awesome-gee-community-datasets/)]
@@ -1898,11 +1950,11 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - Watershed data [[hydroSHEDS](https://developers.google.com/earth-engine/datasets/catalog/WWF_HydroSHEDS_v1_Basins_hybas_9)]
 - WorldCover vs. Dynamic World App [[Script](https://code.earthengine.google.co.in/13ab31b8a1508d921597312c7f449698)]
 
-## Google Earth Engine for Water Resources Management
+# Google Earth Engine for Water Resources Management
 
 Course material: [Google Earth Engine for Water Resources Management](gee-water-resources-management.html)
 
-### Earth Engine Fundamentals
+## Earth Engine Fundamentals
 
 - Functional programming concepts [[GEE Docs](https://developers.google.com/earth-engine/tutorials/tutorial_js_03)]
 - GEE debugging guide [[GEE Docs](https://developers.google.com/earth-engine/guides/debugging)]
@@ -1926,7 +1978,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - Sort collection based on cloud cover [[Script](https://code.earthengine.google.co.in/e63bb69099f7a86f7f77c396551b5bb9)]
 - Timezone in GEE [[script1](https://code.earthengine.google.co.in/b6e4c67b71a3e7e7f71e6745c47cfde4)][[script2](https://code.earthengine.google.co.in/f5df63714a32e58882fe0867a434f350)]
 
-### Image Processing and Composites
+## Image Processing and Composites
 
 - Working with QA Bands and Bitmasks in Google Earth Engine [[Blog](https://spatialthoughts.com/2021/08/19/qa-bands-bitmasks-gee/)]
 - Histogram Matching in Google Earth Engine [[Blog](https://spatialthoughts.com/2020/07/14/histogram-matching-gee/)]
@@ -1960,7 +2012,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - STARFM MODIS-Landsat Fusion [[Paper](https://www.mdpi.com/2072-4292/8/5/425)]
 - Terrain Shadow Correction [[Script](https://code.earthengine.google.com/a71b62154efc0c62b3267b28f7362f83)]
 
-### Vectors, Zonal Statistics and Exports
+## Vectors, Zonal Statistics and Exports
 
 - Understanding Pixel Weights in Zonal Statistics [[Blog](https://spatialthoughts.com/2023/07/13/pixel-weights-zonal-stats/)]
 - Calculating Area in GEE [[Blog](https://spatialthoughts.com/2020/06/19/calculating-area-gee/)]
@@ -1974,7 +2026,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
     - Aggregating Gridded Population Data (Advance projections) : [[Blog](https://spatialthoughts.com/2021/05/13/aggregating-population-data-gee/)]
 - Weighted - Un-Weighted Reduction in GEE : [[GEE Docs](https://developers.google.com/earth-engine/guides/reducers_weighting?hl=en)] [[Blog](https://spatialthoughts.com/2021/05/13/aggregating-population-data-gee/)]
 
-### Visualization, Charts and Maps
+## Visualization, Charts and Maps
 
 - Color Brewer : [[colorbrewer2.org](https://colorbrewer2.org/)]
 - Creating Publication Quality Charts with GEE [[Course Material](https://courses.spatialthoughts.com/gee-charts.html)] [[Multi-year time series](https://courses.spatialthoughts.com/gee-charts.html#multi-year-time-series)]
@@ -1998,18 +2050,18 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - Vector data visualization [[GEE Docs](https://developers.google.com/earth-engine/guides/feature_collections_visualizing?hl=en)]
 - Wind Speed Animation in GEE [[Script](https://code.earthengine.google.co.in/1ca21dab40447f49ccc1c6fa4b64a2d7)]
 
-### Time Series and Change Detection
+## Time Series and Change Detection
 
 - Temporal Gap-Filling with Linear Interpolation in GEE [[Blog](https://spatialthoughts.com/2021/11/08/temporal-interpolation-gee/)]
 - Extracting Time Series using [[Blog](https://spatialthoughts.com/2020/04/13/extracting-time-series-ee/)]
 - Learning Joins in Earth Engine: Time-series processing using GEE [[Video](https://youtu.be/ncb5_zbvnaU?feature=shared)]
 - Working with Gridded Rainfall Data in GEE [[Blog](https://spatialthoughts.com/2020/10/28/rainfall-data-gee/)]
 - Performing linear regression in GEE [[GEE Docs](https://developers.google.com/earth-engine/guides/reducers_regression?hl=en)]
+- Calculating Standardized Precipitation Index (SPI) with XEE [[Tutorial](https://www.geopythontutorials.com/notebooks/xee_calculating_spi.html)]
 - Fitting Harmonic Model - Time Series Modelling [[GEE Tutorial](https://developers.google.com/earth-engine/tutorials/community/time-series-modeling)][[supplement script](https://code.earthengine.google.co.in/2571354fd245ad2bf4f0b42219a51340)]
 - Harmonized Landsat Time Series [[Course Material](https://courses.spatialthoughts.com/end-to-end-gee-supplement.html#harmonized-landsat-time-series)]
 - Reference material for LandTrender [[Interpreting Annual Time Series](https://docs.google.com/document/d/11oo1TuvXyEvReoYLDeTcoh16rEN90I8Bf5qp0KxVu7U/edit#heading=h.a480u2bjy8ur)] [[Introduction to CCDC Dataset](https://earthoutreachonair.withgoogle.com/events/geoforgood22/watch?talk=day2-tracktwo-talk1)]
 - Aggregating Precipitation Time Series [[Tutorial](https://www.geopythontutorials.com/notebooks/xarray_aggregating_time_series.html)]
-- Calculating Standardized Precipitation Index (SPI) with XEE (Xarray + Google Earth Engine) [[Tutorial](https://www.geopythontutorials.com/notebooks/xee_calculating_spi.html)]
 - Time-series at multiple location [[GFS data code](https://courses.spatialthoughts.com/gee-charts.html#time-series-at-multiple-locations)]
 - Change Detection using satellite image. [[Course Material](https://courses.spatialthoughts.com/end-to-end-gee.html#introduction-to-change-detection)]
 - Dynamic World time series [[GEE Docs](https://developers.google.com/earth-engine/tutorials/community/introduction-to-dynamic-world-pt-3)]
@@ -2031,7 +2083,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
     - IMD Number of rainy days [[Course Material](https://courses.spatialthoughts.com/gee-water-resources-management-supplement#imd-number-of-rainy-days)]
     - Process the IMD data to create ImageCollection [[Codes](https://github.com/spatialthoughts/projects/tree/master/imd)]
 
-### Classification and Machine Learning
+## Classification and Machine Learning
 
 - Estimating Above Ground Biomass using RF Regression in GEE [[Blog](https://spatialthoughts.com/2024/02/07/agb-regression-gee/)]
 - Object based classification approach [[Paper](https://doi.org/10.3390/rs12223776)] [[Script](https://code.earthengine.google.com/c5ad1926a4ca9436d489b4b043a34803)]
@@ -2041,16 +2093,15 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - Foundation Models and Embeddings
     - Using Foundation Models for Earth Observation [[developmentseed.org](https://developmentseed.org/blog/2024-11-01-geofm/)]
     - The Technical Debt of Earth Embedding Products [[cloudnativegeo.org](https://cloudnativegeo.org/blog/2026/02/the-technical-debt-of-earth-embedding-products/)]
+- Post-processing the classification result [[Supplementary material](https://courses.spatialthoughts.com/end-to-end-gee-supplement.html#post-processing-classification-results)]
 - Automatic Hyperparameter Tuning [[Script](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3ASupplement%2FLand_Use_Land_Cover_Classification%2FHyperparameter_Tuning)]
 - Classification with Uploaded Table [[Script](https://code.earthengine.google.co.in/e2e6097fe972e9043e5222cdb2ff8714)]
 - Entropy classifier : [[GEE Function](https://developers.google.com/earth-engine/apidocs/ee-classifier-amnhmaxent)]
 - Landcover classification using migrated training samples [[Paper](https://linkinghub.elsevier.com/retrieve/pii/S0924271620302008)]
-- Post-processing Classification Results [[Course Material](https://courses.spatialthoughts.com/end-to-end-gee-supplement.html#post-processing-classification-results)]
-- Post-processing the classification result [[Supplementary material](https://courses.spatialthoughts.com/end-to-end-gee-supplement.html#post-processing-classification-results)]
 - ROC-AUC Curve in GEE [[forum post with code](https://groups.google.com/g/google-earth-engine-developers/c/ol6C4wwB-I8/m/uJxDMj0DBAAJ)]
 - Unsupervised Classification with Satellite Embedding Dataset [[GEE Docs](https://developers.google.com/earth-engine/tutorials/community/satellite-embedding-02-unsupervised-classification)]
 
-### Water, SAR and Hazards
+## Water, SAR and Hazards
 
 - Automated Coastline Extraction from Satellite Images [[Blog](https://spatialthoughts.com/2023/01/18/automated-coastline-extraction-gee/)]
 - Calculate RiverWidth using Landsat [[RivWidthCloud](https://github.com/seanyx/RivWidthCloudPaper)]
@@ -2099,7 +2150,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - Water detection in Bright Areas [[Percentile Composite](https://code.earthengine.google.co.in/7005eb60cb5050827df6bc83c8160289)]
 - Water extraction using dynamic world [[Supplement script](https://code.earthengine.google.co.in/?scriptPath=users%2Fujavalgandhi%2FGEE-Water-Resources-Management%3ASupplement%2FSurface_Water%2FDynamic_World_Water_Detection)]
 
-### Apps and User Interface
+## Apps and User Interface
 
 - Interesting GEE Apps [[earthengine.app](https://www.earthengine.app/)]
 - Disaster Apps
@@ -2127,7 +2178,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - Streamlit GEE App for Creating TimeLapse [[app](https://geo.streamlitapp.com/)]
 - WorldPop Explorer App Code [[Script](https://code.earthengine.google.co.in/b967c46a5497669f92f5b85a564861f0)]
 
-### Applications and Research
+## Applications and Research
 
 - Mapping landcover in India's Open Natural Ecosystems [[gitHUB project](https://github.com/openlandcover/one7types)]
 - Mapping Building Density with Open Building Datasets [[Blog](https://spatialthoughts.com/2023/09/16/building-density-gee/)]
@@ -2139,7 +2190,7 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
 - SpatialTemporal Modeling of Urban Growth using Machine Learning [[Paper](https://www.mdpi.com/2072-4292/12/1/109/htm)] [[GEE repository](https://code.earthengine.google.com/?accept_repo=users/ujavalgandhi/urban-growth)] (click to add to Code Editor)
 - Species Modelling : [[Material](https://smithsonian.github.io/SDMinGEE/)]
 
-### Learning Resources and Tools
+## Learning Resources and Tools
 
 - Book Recommendations
     - Lillisend/Kiefer. Remote Sensing and Image Interpretation [[Book](https://www.wiley.com/en-us/Remote+Sensing+and+Image+Interpretation%2C+7th+Edition-p-9781118343289)]
@@ -2170,9 +2221,9 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
     - deck.gl [[Examples](https://deck.gl/examples)]
     - [[PostGIS + VectorTiles](https://blog.crunchydata.com/blog/dynamic-vector-tiles-from-postgis)] Can be served to [[LeafLet](https://leafletjs.com/plugins.html#vector-tiles)] or [[deck.gl](https://deck.gl/docs/api-reference/geo-layers/mvt-layer)]
 
-### Datasets
+## Datasets
 
-- Database for remote sensing indices [[Index Database](https://www.indexdatabase.de/)]
+- Database of remote sensing indices [[indexdatabase.de](https://www.indexdatabase.de/)]
 - GEE community-catalog [[Dataset](https://gee-community-catalog.org/)]
 - GEE Community datasets - [[catalog](https://samapriya.github.io/awesome-gee-community-datasets/)]
 - Introduction to Dynamic World [[GEE Docs](https://developers.google.com/earth-engine/tutorials/community/introduction-to-dynamic-world-pt-1)]
@@ -2216,11 +2267,11 @@ Course material: [Google Earth Engine for Water Resources Management](gee-water-
     - Tallo [[Dataset](https://gee-community-catalog.org/projects/tallo/)]
 - USGS spectral library [[dataset](https://www.sciencebase.gov/catalog/item/5807a2a2e4b0841e59e3a18d)]
 
-## Creating Publication Quality Charts with Google Earth Engine
+# Creating Publication Quality Charts with Google Earth Engine
 
 Course material: [Creating Publication Quality Charts with Google Earth Engine](gee-charts.html)
 
-### Charts and Visualization
+## Charts and Visualization
 
 - Animated plots with Matplotlib [[Blog](https://spatialthoughts.com/2022/01/14/animated-plots-with-matplotlib/)]
 - Adding a threshold line to chart [[Script](https://code.earthengine.google.co.in/25a8fb1faa820e55c0f391c61300d527)]
@@ -2237,7 +2288,7 @@ Course material: [Creating Publication Quality Charts with Google Earth Engine](
 - Removing gridlines [[Script](https://code.earthengine.google.co.in/888af285cb0a64554435c447c876416d)]
 - Showing mean value on box plot [[Script](https://code.earthengine.google.co.in/eaf6f378527bb9b7842ea6efa63b1e49)]
 
-### Time Series
+## Time Series
 
 - Extracting Time Series using [[Blog](https://spatialthoughts.com/2020/04/13/extracting-time-series-ee/)]
 - Learning Joins in Earth Engine: Time-series processing using GEE [[Video](https://youtu.be/ncb5_zbvnaU?feature=shared)]
@@ -2245,7 +2296,7 @@ Course material: [Creating Publication Quality Charts with Google Earth Engine](
 - Fit harmonic model to the NDVI time-series [[Script](https://code.earthengine.google.co.in/02a11e61483f59504ab6ae20a5d0440b)]
 - Plotting trend line with Forest Loss [[Script](https://code.earthengine.google.com/4af50cfb5d8b199b2a41d19666530769)]
 
-### Earth Engine Fundamentals and Code
+## Earth Engine Fundamentals and Code
 
 - Working with QA Bands and Bitmasks in Google Earth Engine [[Blog](https://spatialthoughts.com/2021/08/19/qa-bands-bitmasks-gee/)]
 - Functional programming concepts [[GEE Docs](https://developers.google.com/earth-engine/tutorials/tutorial_js_03)]
@@ -2261,7 +2312,7 @@ Course material: [Creating Publication Quality Charts with Google Earth Engine](
 - Otsu thresholding [[Script](https://code.earthengine.google.co.in/33ce1be2c7d978a191e48653bf434788)]
 - Single-sided buffer [[Script](https://code.earthengine.google.co.in/35ba00015af30a2aecccf2c0423bf391)] [[Video](https://youtu.be/YRcrxB3zNhw)]
 
-### Apps and User Interface
+## Apps and User Interface
 
 - Python library streamlit for apps [[Course Material](https://courses.spatialthoughts.com/python-dataviz.html#streamlit-basics)]
 - View source code of public apps [[GitHub](https://github.com/samapriya/ee-appshot/tree/main)]
@@ -2269,7 +2320,7 @@ Course material: [Creating Publication Quality Charts with Google Earth Engine](
 - GEE App [[Population Explorer](https://google.earthengine.app/view/population-explorer)]
 - SGV Viewer [[svgviewer.dev](https://www.svgviewer.dev/)]
 
-### Learning Resources and Tools
+## Learning Resources and Tools
 
 - Advanced vector operations [[book chapter](https://docs.google.com/document/d/1JJE_O6TmiRvZbzBn45eike3Ivnm-dxz51gkmtR_A3i8/edit#heading=h.fsqb83l2pl43)]
 - Calculating Walkability
@@ -2278,17 +2329,17 @@ Course material: [Creating Publication Quality Charts with Google Earth Engine](
     - QGIS Network Analysis Tutorial [[Video](https://www.youtube.com/watch?v=fL7udaJQEm8)]
 - GEE API via node.js [[GEE Docs](https://developers.google.com/earth-engine/guides/npm_install)]
 
-### Datasets
+## Datasets
 
 - Planet datasets [[Introducing Planetary Variables](https://www.planet.com/pulse/introducing-planetary-variables-soil-water-content-land-surface-temperature-and-vegetation-biomass/)]
 - Biomass Density Data [[GEE Catalog](https://developers.google.com/earth-engine/datasets/catalog/LARSE_GEDI_GEDI04_B_002)]
 - Global Forest Above Ground Biomass data [[GEE community catalog](https://gee-community-catalog.org/projects/cci_agb/?h=biomass)]
 
-## Agentic Coding for Geospatial
+# Agentic Coding for Geospatial
 
 Course material: [Agentic Coding for Geospatial](agentic-coding-geospatial.html)
 
-### Claude Code and Skills
+## Claude Code and Skills
 
 - Agent Skills to save tokens
     - Caveman - Skill that makes coding agents reply in short, terse language to save tokens [[GitHub](https://github.com/juliusbrussee/caveman)]
@@ -2320,7 +2371,7 @@ Course material: [Agentic Coding for Geospatial](agentic-coding-geospatial.html)
 - Website Design Guides from Evan Applegate
     - Designing beautiful websites with design inspired from other sources [[Twitter](https://x.com/youwillmakemaps/status/2115984033201148376)]
 
-### Tools and Integrations
+## Tools and Integrations
 
 - MarkItDown - Tool for Converting PDF to Markdown [[GitHub](https://github.com/microsoft/markitdown)]
 - AI-powered academic search engine [[consensus.app](https://consensus.app/)]
@@ -2333,11 +2384,11 @@ Course material: [Agentic Coding for Geospatial](agentic-coding-geospatial.html)
 - Use connectors to extend Claude's capabilities [[claude.com](https://claude.com/marketplace/connectors-plugins)]
 - Using .env configuration [[Blog](https://medium.com/@jojo3416jo/how-to-use-a-env-file-to-secure-your-config-credentials-83a5b7116991)]
 
-## Building Your Geospatial Portfolio Website
+# Building Your Geospatial Portfolio Website
 
 Course material: [Building Your Geospatial Portfolio Website](geospatial-portfolio-workshop.html)
 
-### Git and Markdown
+## Git and Markdown
 
 - MarkItDown - Tool for Converting PDF to Markdown [[GitHub](https://github.com/microsoft/markitdown)]
 - Geospatial and tabular data in Git [[Kart Project](https://kartproject.org/)]
@@ -2347,7 +2398,7 @@ Course material: [Building Your Geospatial Portfolio Website](geospatial-portfol
         - Mac users will have to do Step 5 of this section first. [[Add code command to PATH](https://courses.spatialthoughts.com/install-vscode.html#configure-visual-studio-code)]
 - Creating and highlighting code blocks in markdown file [[docs.github.com](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-and-highlighting-code-blocks)]
 
-### Websites and Publishing
+## Websites and Publishing
 
 - Andrej Karpathy's Personal Knowledge Base [[llm-wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)] [[Video](https://www.youtube.com/watch?v=iXd0t60YmMw)]
     - Ujaval's Simplified Version [[note website](https://spatialthoughts.github.io/notes/)] built with mkdocs [[instructions](https://github.com/spatialthoughts/notes/blob/main/CLAUDE.md)]
