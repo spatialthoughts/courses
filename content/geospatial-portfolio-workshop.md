@@ -80,14 +80,131 @@ We are also making combined full-length video for each module available on Vimeo
 
 
 
-# 1. Basics of Git and GitHub
+# 1. Basics of Web Development
 
-{{< intro-media image="/images/geospatial_portfolio_workshop/basics.png" alt="View Presentation" link="https://docs.google.com/presentation/d/1gPhdcBnQPbQLWJTkW2xqbuL9O-xT5E00iW625dGprP4/edit?usp=sharing" >}}
+Every web page is built from three types of files that your browser reads and displays. HTML (`.html`) defines the content and structure of the page. CSS (`.css`) controls how the content looks: colors, fonts and layout. JavaScript (`.js`) adds interactivity and makes the page respond to the user. We will now build a simple *Hello World* page and add each of these one at a time.
+
+1. On your computer, create a new folder named `geospatial_portfolio_workshop` on your `Desktop`. We will keep all files for this workshop in this folder.
+
+![](images/geospatial_portfolio_workshop/helloworld1.png)
+
+2. Launch *Visual Studio Code*. Click the *Explorer* button to open the file browser and click *Open Folder*. Browse to the `geospatial_portfolio_workshop` folder, select it and click *Open*. If you are prompted with a security warning, click *Yes, I trust the authors*.
+
+![](images/geospatial_portfolio_workshop/helloworld2.png)
+
+3. The folder is now open in the *Explorer*. Click the *New Folder...* button and name the folder `hello_world`.
+
+![](images/geospatial_portfolio_workshop/helloworld3.png)
+
+4. Right-click the `hello_world` folder and select *New File...*. Name the file `index.html`. Web servers show the `index.html` file by default when someone visits a folder, so it is the standard name for the main page of a website.
+
+![](images/geospatial_portfolio_workshop/helloworld4.png)
+
+5. Enter the following HTML in the `index.html` file and save it from **File &rarr; Save**. HTML uses *tags* to mark up the content. Here `<h2>` marks a heading and `<p>` marks a paragraph. Each tag has an opening tag and a closing tag starting with `/`.
+
+{{< code-file "geospatial_portfolio_workshop/hello_world/index1.html" html >}}
+
+![](images/geospatial_portfolio_workshop/helloworld5.png)
+
+6. Let's see how this page looks in a browser. Right-click `index.html` and select *Open in Integrated Browser*.
+
+![](images/geospatial_portfolio_workshop/helloworld6.png)
+
+7. The page opens in a new browser tab inside the editor. The browser shows the heading and the paragraph with its default styles. To see the code and the page side by side, right-click the browser tab and select **Split & Move &rarr; Move Right**.
+
+![](images/geospatial_portfolio_workshop/helloworld7.png)
+
+8. Now we will add some styles to the page with CSS. Right-click the `hello_world` folder, select *New File...* and name the file `style.css`.
+
+![](images/geospatial_portfolio_workshop/helloworld8.png)
+
+9. Enter the following CSS in the `style.css` file and save it. CSS allows us to apply styles such as fonts and colors to each element.
+
+{{< code-file "geospatial_portfolio_workshop/hello_world/style.css" css >}}
+
+![](images/geospatial_portfolio_workshop/helloworld9.png)
+
+10. Open `index.html` and add a `<link>` tag at the top that connects the stylesheet to the page. Save the file and refresh the browser tab. You will see the page with the new background color, the centered text and the heading in the *Pacifico* font.
+
+{{< code-file "geospatial_portfolio_workshop/hello_world/index2.html" html >}}
+
+![](images/geospatial_portfolio_workshop/helloworld10.png)
+
+11. Next, we will make the page interactive with JavaScript. Right-click the `hello_world` folder, select *New File...* and name the file `script.js`. Enter the following code and save the file. The code finds the heading and the button on the page and defines a function `dropLetters()` that makes each letter of the heading fall to the bottom of the page. The last line runs this function whenever the button is clicked.
+
+{{< code-file "geospatial_portfolio_workshop/hello_world/script.js" javascript >}}
+
+![](images/geospatial_portfolio_workshop/helloworld11.png)
+
+12. Open `index.html` and update it as shown below. The `<script>` tag loads `script.js`. We also add a `<button>` element. Save the file and refresh the browser tab. You will see the new *Click Me* button.
+
+{{< code-file "geospatial_portfolio_workshop/hello_world/index3.html" html >}}
+
+![](images/geospatial_portfolio_workshop/helloworld12.png)
+
+13. Click the *Click Me* button. The letters of the heading will fall down the page. Refresh the browser tab to bring them back. You have now built a complete web page with HTML, CSS and JavaScript.
+
+![](images/geospatial_portfolio_workshop/helloworld13.png)
+
+# 2. Basics of Git and GitHub
+
+Git is a version control system that keeps track of every change to the files in a folder. A folder tracked by Git is called a *repository*. GitHub is a platform that hosts Git repositories online so you can share and collaborate on them. GitHub also offers [GitHub Pages](https://pages.github.com/), a free service that publishes the HTML, CSS and JavaScript files in a repository as a website. In this section, we will create a GitHub repository, upload the *Hello World* page and publish it with GitHub Pages.
+
+1. Login to your GitHub account. Click the *+* button at the top and select *New repository*.
+
+![](images/geospatial_portfolio_workshop/github1.png)
+
+2. Under *General*, enter the *Repository name* as **hello-world**. Under *Configuration*, keep the visibility as *Public*. GitHub Pages is free for public repositories.
+
+![](images/geospatial_portfolio_workshop/github2.png)
+
+3. Scroll down and leave all other options as-is. Click *Create repository*.
+
+![](images/geospatial_portfolio_workshop/github3.png)
+
+4. Your new repository is empty. Under *Quick setup*, click the *uploading an existing file* link.
+
+![](images/geospatial_portfolio_workshop/github4.png)
+
+5. Click *choose your files* and browse to the `geospatial_portfolio_workshop/hello_world` folder on your computer. Select the `index.html`, `script.js` and `style.css` files and click *Open*. You can also drag and drop the files on this page. The selected files will be listed below.
+
+![](images/geospatial_portfolio_workshop/github5.png)
+
+6. Scroll down to the *Commit changes* section. A *commit* saves a snapshot of the changes to the repository along with a message that describes them. Keep the default message *Add files via upload* and click *Commit changes*.
+
+![](images/geospatial_portfolio_workshop/github6.png)
+
+7. The files are now in your repository. We will now set up GitHub Pages to publish them as a website. Click the *Settings* tab.
+
+![](images/geospatial_portfolio_workshop/github7.png)
+
+8. Select *Pages* from the left-hand panel. Under *Build and deployment*, the *Source* is set to *Deploy from a branch* and the *Branch* is set to *None*, which means GitHub Pages is not enabled yet.
+
+![](images/geospatial_portfolio_workshop/github8.png)
+
+9. Under *Branch*, select **main** from the dropdown and leave the folder as **/ (root)**. Click *Save*. GitHub Pages will now publish the files from the root of the `main` branch.
+
+![](images/geospatial_portfolio_workshop/github9.png)
+
+10. GitHub starts a job to build and deploy your site. Click the *Actions* tab to follow it. You will see a workflow run named *pages build and deployment*. Wait for a minute until the run is complete.
+
+![](images/geospatial_portfolio_workshop/github10.png)
+
+11. Go back to **Settings &rarr; Pages**. You will see the message *Your site is live at* along with the URL of your site. Click *Visit site*.
+
+![](images/geospatial_portfolio_workshop/github11.png)
+
+12. Your *Hello World* page is now published at `https://your-username.github.io/hello-world/`. Anyone with this link can open it. Click the *Click Me* button to check that the JavaScript works on the live site.
+
+![](images/geospatial_portfolio_workshop/github12.png)
+
+# 3. Introduction to Static Content Generators
+
+{{< intro-media image="/images/geospatial_portfolio_workshop/mkdocs1.png" >}}
+Writing every page of a website in HTML by hand is slow and repetitive. A static site generator lets you write the content in a simple format such as Markdown and creates the HTML, CSS and JavaScript files of the website for you. [MkDocs](https://www.mkdocs.org/) is a Python-based static site generator focused on building project documentation sites. The template we are using is setup to use MkDocs to create the portfolio website.
 {{< /intro-media >}}
 
-# 2. Setting up Your Local Development Environment
-
-In this section, we will clone your GitHub repository to the computer, install the required packages, and start a local preview server.
+In this section, we will clone your GitHub repository, install the required packages, and start a local preview server to preview the website created by the MkDocs.
 
 1. Login to your GitHub account. Go to the template repository at [https://github.com/spatialthoughts/portfolio-website-template/](https://github.com/spatialthoughts/portfolio-website-template/). Go to **Use this template &rarr; Create a new repository**.
 
@@ -101,7 +218,7 @@ In this section, we will clone your GitHub repository to the computer, install t
 
 ![](images/geospatial_portfolio_workshop/setup3.png)
 
-4. On your computer, launch *Visual Studio Code*. Click the *Explorer* button to open the file browser and click *Open Folder*. Browse to a folder on your computer where you want the Git repository. The `Desktop` folder is a good choice as you easily locate it for copy/pasting files. Select it and click *Open*. If you are prompted with a security warning, click *Yes, I truest the authors.*
+4. On your computer, launch *Visual Studio Code*. Click the *Explorer* button to open the file browser and click *Open Folder*. Browse to the `geospatial_portfolio_workshop` folder on your `Desktop` that we created in the [Basics of Web Development](#basics-of-web-development) section. We will clone the Git repository in this folder. Select it and click *Open*. If you are prompted with a security warning, click *Yes, I trust the authors*.
 
 ![](images/geospatial_portfolio_workshop/setup4.png)
 
@@ -175,7 +292,7 @@ mkdocs serve --livereload
 ![](images/geospatial_portfolio_workshop/setup12.png)
 
 
-# 3. Introduction to Markdown
+# 4. Introduction to Markdown
 
 Markdown is a simple formatting language to create structured documents. It allows you to write plain-text documents with simple markups that is both human and machine-readable. It is a widely used standard for creating documents, websites, and prompts for AI models. We will now practice writing Markdown by editing the `README.md` file in your repository.
 
@@ -213,16 +330,6 @@ This is the repository for my portfolio website. The portfolio is hosted at http
 
 ![](images/geospatial_portfolio_workshop/markdown4.png)
 
-
-# 4. Introduction to MkDocs
-
-{{< intro-media image="/images/geospatial_portfolio_workshop/mkdocs1.png" >}}
-[MkDocs](https://www.mkdocs.org/) is a Python-based static site generator focused on building project documentation sites. The template we are using is setup to use MkDocs to create the portfolio website using the following components.
-
-* **Content**: Each page is a Markdown (`.md`) file in the `docs/` folder.
-* **Configuration**: All configuration lives in a single `mkdocs.yml` file. The site name, navigation etc. are defined in a single place.
-* **Theme**: The template uses the popular [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) which supports responsive design with search, dark mode, and more.
-{{< /intro-media >}}
 
 # 5. Publishing Your Portfolio Site
 
