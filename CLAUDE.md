@@ -10,7 +10,7 @@ Source for the Spatial Thoughts OpenCourseWare site (courses.spatialthoughts.com
 - `code/<course_name>/`: notebooks, scripts and data for each course. Pages read them at build time.
 - `images/<course>/`: tutorial images.
 - `layouts/`, `assets/`, `hugo.toml`: templates, styles and settings of this site.
-- `themes/spatialthoughts/`: a copy of the main site's theme. Put changes for this site in `layouts/` and `assets/` instead.
+- `themes/spatialthoughts/`: the theme shared with spatialthoughts.com, a git submodule of the public repo github.com/spatialthoughts/spatialthoughts-hugo-theme. Do not edit it here: put changes for this site in `layouts/` and `assets/`, and shared design changes in the theme repo, then move the submodule pointer with `git submodule update --remote themes/spatialthoughts`. After cloning, run `git submodule update --init`.
 
 ## Do not edit
 
