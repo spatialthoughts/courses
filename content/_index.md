@@ -9,28 +9,28 @@ We offer a range of courses to help people upgrade their skills and use modern s
 These courses are also offered as online instructor-led classes with certification. The online classes cover these materials in much more depth - with discussion, Q&A and support - in a unique teaching style that helps you to learn the nuances and apply these skills to your own problems. [Learn  more](https://spatialthoughts.com/academy/).
 {{< /callout >}}
 
-## Courses 
+# Courses 
 
-### QGIS
+## QGIS
 
 * [Introduction to QGIS](introduction-to-qgis.html)
 * [Advanced QGIS](advanced-qgis.html)
 * [PyQGIS Masterclass - Customizing QGIS with Python](pyqgis-masterclass.html)
 
-### Python
+## Python
 
 * [Python Foundation for Spatial Analysis](python-foundation.html)
 * [Mapping and Data Visualization with Python](python-dataviz.html)
 * [Cloud Native Remote Sensing with Python](python-remote-sensing.html) ^new!^
 
-### Geospatial Development
+## Geospatial Development
 
 * [Agentic Coding for Geospatial](agentic-coding-geospatial.html) ^new!^
 * [Building Your Geospatial Portfolio Website](geospatial-portfolio-workshop.html) 
 * [Mastering GDAL Tools](gdal-tools.html)
 
 
-### Google Earth Engine
+## Google Earth Engine
 
 * [End-to-End Google Earth Engine](end-to-end-gee.html)
 * [Creating Publication Quality Charts with GEE](gee-charts.html)
@@ -39,18 +39,18 @@ These courses are also offered as online instructor-led classes with certificati
 
 ---
 
-## Workshops
+# Workshops
 
 We offer short hands-on workshops on a variety of topics. The links below contain the materials and handouts from our workshops.
 
-### Google Earth Engine
+## Google Earth Engine
 
 * [Introduction to Google Earth Engine](gee-introduction.html)
 * [Hands-on Introduction to Dynamic World](gee-dynamic-world.html)
 * [Monitoring Landcover Changes with Dynamic World](gee-dw-monitoring.html)
 * [Satellite Embedding Deep Dive](gee-satellite-embedding.html)
 
-### QGIS
+## QGIS
 
 * [QGIS Automation using Actions](qgis-actions.html)
 * [Building Your First QGIS Plugin](qgis-plugin-workshop.html)
@@ -60,7 +60,7 @@ We offer short hands-on workshops on a variety of topics. The links below contai
 
 ---
 
-## Guides
+# Guides
 
 * [QGIS-LTR Installation Guide](install-qgis-ltr.html)
 * [QGIS-LTR Uninstallation Guide](uninstall-qgis-ltr.html)
@@ -73,7 +73,7 @@ We offer short hands-on workshops on a variety of topics. The links below contai
 * [Google Cloud Storage (GCS) Setup Guide](google-cloud-storage.html)
 * [Claude Code Installation Guide](install-claude-code.html)
 
-## Notes
+# Notes
 
 Links, tips and resources for our course materials.
 
