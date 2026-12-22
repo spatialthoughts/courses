@@ -8,7 +8,7 @@ comments: true
 
 
 {{< callout "info" >}}
-See our new course [Cloud Native Remote Sensing with Python](https://courses.spatialthoughts.com/python-remote-sensing.html) for doing remote sensing using a fully open-source and platform independent approach.
+Prefer a fully open-source workflow that doesn't depend on any one platform? Our new course, [Cloud Native Remote Sensing with Python](https://spatialthoughts.com/courses/python-remote-sensing/), teaches you to process satellite data at scale using Python.
 {{< /callout >}}
 
 

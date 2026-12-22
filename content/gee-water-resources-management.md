@@ -5,16 +5,8 @@ description: "Application-focused Introduction to Google Earth Engine."
 comments: true
 ---
 
-
-<!--- Install package vembedr to get YouTube videos rendered -->
-
-
-
-
-
-
 {{< callout "info" >}}
-See our new course [Cloud Native Remote Sensing with Python](https://courses.spatialthoughts.com/python-remote-sensing.html) for doing remote sensing using a fully open-source and platform independent approach.
+Prefer a fully open-source workflow that doesn't depend on any one platform? Our new course, [Cloud Native Remote Sensing with Python](https://spatialthoughts.com/courses/python-remote-sensing/), teaches you to process satellite data at scale using Python.
 {{< /callout >}}
 
 
@@ -22,19 +14,8 @@ See our new course [Cloud Native Remote Sensing with Python](https://courses.spa
 # Introduction 
 
 {{< intro-media video="https://www.youtube.com/watch?v=TcQ60TIqXf0&list=PLppGmFLhQ1HI0YeA5zQHxdNlmxihvBawF&index=2" >}}
-GIS and Remote Sensing plays a critical role in the management of water resources. Many practitioners in this field are constrained by the availability of tools and computing resources to use these techniques effectively. Recent advances in cloud computing technology have given rise to platforms such as Google Earth Engine, which provide free access to a large pool of computational resources and datasets. The course is designed for researchers in the water sector, academicians, water managers, and stakeholders with basic knowledge of Remote Sensing. It will enable them to leverage this platform for water resource management applications.
+GIS and Remote Sensing plays a critical role in the management of water resources. Many practitioners in this field are constrained by the availability of tools and computing resources to use these techniques effectively. Recent advances in cloud computing technology have given rise to platforms such as Google Earth Engine, which provide free access to a large pool of computational resources and datasets. The course is designed for researchers in the water sector, academicians, water managers, and stakeholders with basic knowledge of Remote Sensing.
 
-You will learn Google Earth Engine programming by building the following 5 complete applications:
-
-1. Surface Water Mapping
-2. Precipitation Time Series Analysis
-3. Land Use Land Cover Classification
-4. Flood Mapping
-5. Drought Monitoring
-
-{{< callout "info" >}}
-Note: Certification and Support are only available for participants in our paid instructor-led classes. [Learn more](https://spatialthoughts.com/academy/).
-{{< /callout >}}
 {{< /intro-media >}}
 
 # Setting up the Environment
@@ -520,9 +501,6 @@ But to fully leverage the computation power of Earth Engine for our analysis, we
 
 ----
 
-{{< intro-media video="https://www.youtube.com/watch?v=t73sL6DPiiY&list=PLppGmFLhQ1HI0YeA5zQHxdNlmxihvBawF&index=42" >}}
-
-{{< /intro-media >}}
 
 ## 01. Mapping a Function
 
