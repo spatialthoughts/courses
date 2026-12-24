@@ -35,7 +35,6 @@ These courses are also offered as online instructor-led classes with certificati
 * [End-to-End Google Earth Engine](end-to-end-gee.html)
 * [Creating Publication Quality Charts with GEE](gee-charts.html)
 * [Google Earth Engine for Water Resources Management](gee-water-resources-management.html)
-* [Advanced Concepts in Google Earth Engine ](gee-advanced.html)
 
 ---
 
@@ -49,6 +48,7 @@ We offer short hands-on workshops on a variety of topics. The links below contai
 * [Hands-on Introduction to Dynamic World](gee-dynamic-world.html)
 * [Monitoring Landcover Changes with Dynamic World](gee-dw-monitoring.html)
 * [Satellite Embedding Deep Dive](gee-satellite-embedding.html)
+* [Mastering Reducers in Google Earth Engine](gee-reducers.html)
 
 ## QGIS
 

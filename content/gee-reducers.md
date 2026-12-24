@@ -1,21 +1,14 @@
 ---
-title: "Advanced Concepts in Google Earth Engine (Full Course)"
-description: "A Deep-dive into Reducers, Joins, Regressions and Vector Data Processing in GEE."
+title: "Mastering Reducers in Google Earth Engine (Full Workshop)"
+description: "A Deep-dive into Reducers in GEE."
 comments: true
+aliases:
+  - /gee-advanced.html
 ---
-
-
-
-
 
 # Introduction 
 
-This is an advanced-level course that is suited for participants who are familiar with the Google Earth Engine API and want to learn advanced data processing techniques and understand the inner-workings in Earth Engine. This class covers the following topics:
-
-* Reducers
-* Joins *(coming soon)*
-* Regressions *(coming soon)*
-* Vector Data Processing and Visualization *(coming soon)*
+This is an advanced-level workshop that is suited for participants who are familiar with the Google Earth Engine API and want to learn how to compute statistics and aggregations with Reducers. You will learn how to combine, repeat, group and weight reducers, and how to compute zonal statistics for vector and raster data.
 
 # Sign-up for Google Earth Engine
 
@@ -26,7 +19,7 @@ Visit our [GEE Sign-Up Guide](gee-sign-up.html) for step-by-step instructions.
 
 # Get the Course Materials
 
-The course material and exercises are in the form of Earth Engine scripts shared via a code repository.
+The workshop material and exercises are in the form of Earth Engine scripts shared via a code repository.
 
 1. [Click this link](https://code.earthengine.google.co.in/?accept_repo=users/ujavalgandhi/GEE-Advanced) to open Google Earth Engine code editor and add the repository to your account.
 2. If successful, you will have a new repository named `users/ujavalgandhi/GEE-Advanced` in the *Scripts* tab in the *Reader* section.
@@ -42,13 +35,13 @@ If you do not see the repository in the *Reader* section, click *Refresh reposit
 
 # Get the Presentations
 
-The presentation used in this course is available as Google Slides.
+The presentation used in this workshop is available as Google Slides and PDF.
 
-- Reducers: [Google Slides](https://docs.google.com/presentation/d/1l3C4p-mwYyDQaERn6QkixMavkKeSz8MzxK9et89ED2E/edit?usp=sharing)
+- Reducers: [Google Slides](https://docs.google.com/presentation/d/1l3C4p-mwYyDQaERn6QkixMavkKeSz8MzxK9et89ED2E/edit?usp=sharing) | [PDF](https://github.com/spatialthoughts/courses/releases/download/presentations/Mastering_Reducers_in_Google_Earth_Engine.pdf)
 
-# 1. Reducers
+# Reducers
 
-{{< intro-media video="https://vimeo.com/855669629" >}}
+{{< intro-media video="https://youtu.be/ips3z7Cga2Q" >}}
 Reducer is an object used to compute statistics or perform aggregations. Reducers can aggregate data over time, space, bands, lists and other data structures in Earth Engine. Each reducer can take one or more input and generate one of more outputs.
 {{< /intro-media >}}
 
@@ -105,26 +98,14 @@ Default calculations in Earth Engine uses weighted reducers. Weighted reducers a
 
 {{< code-file "gee_advanced/01-Reducers/06b_Zonal_Statistics_Raster_(complete)" js >}}
 
-# Joins
-
-*Coming Soon...*
-
-# Regressions
-
-*Coming Soon...*
-
-# Vector Data Processing and Visualization
-
-*Coming Soon...*
-
 ----
 
 # Citing and Referencing
 
-You can cite the course materials as follows
+You can cite the workshop materials as follows
 
-* Gandhi, Ujaval, 2023. *Advanced Concepts in Google Earth Engine* course. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-advanced.html](https://courses.spatialthoughts.com/gee-advanced.html)
+* Gandhi, Ujaval, 2023. *Mastering Reducers in Google Earth Engine* workshop. Spatial Thoughts. [https://courses.spatialthoughts.com/gee-reducers.html](https://courses.spatialthoughts.com/gee-reducers.html)
 
 # License
 
-{{< license title="Advanced Concepts in Google Earth Engine" year="2023" >}}
+{{< license title="Mastering Reducers in Google Earth Engine" year="2023" >}}

@@ -1267,7 +1267,7 @@ Course material: [End-to-End Google Earth Engine](end-to-end-gee.html)
 - code to demo calendar range : [[Script](https://code.earthengine.google.co.in/b695154322c703a3e7ca4ae4aadb69a4)]
     - Joins : [[Script](https://code.earthengine.google.co.in/5a5bb288b78cb0a4974236fde0d73e32)]
 - Code to get unique pixel values in an image [[Script](https://code.earthengine.google.com/54d05bb80b9faec4868d9b97b8152d44)]
-- Combined Reducers [[Advanced concepts course material](https://courses.spatialthoughts.com/gee-advanced.html#combined-reducers)]
+- Combined Reducers [[Mastering Reducers workshop material](https://courses.spatialthoughts.com/gee-reducers.html#combined-reducers)]
 - Conditional Operators in GEE [[sample code](https://code.earthengine.google.co.in/94d2a50a97d9cd437fc2b14ce5b3eb7c)]
 - Converting timestamps into the local time-zone [[Script](https://code.earthengine.google.co.in/9365816fafc041308babd08bcb0634f8)]
 - Coordinate Precision [[xkcd](https://xkcd.com/2170/)][[stackexchange post](https://gis.stackexchange.com/a/8674/5160)]
