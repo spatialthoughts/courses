@@ -450,6 +450,7 @@ You may want to check out this [Awesome Geospatial](https://github.com/sacridini
 
 Below are some projects that our previous participants worked on. These are good examples of what complete beginners can achieve after completing this course. Use these as inspiration to come up with your own project and start working on it!
 
+* [Building Change Detection from Aerial Imagery using SamGeo](https://github.com/Kleber-geo/geochange-nl) by Kleber Pereira
 * [Data-driven Framework for Quantifying Helicopter Demand](https://colab.research.google.com/github/SiloSolutionist/Abitibi-QC-Heli-Risk-Analysis/blob/main/Abitibi_QC_Heli_Logistics_Risk_Analysis.ipynb) by Kayla Helt
 * [Karnataka Assembly Election Dashboard](https://karnatakaassemblyresultsdashboard.netlify.app/) by Srinidhi HV
 * [Geocoding Addresses from a spreadsheet](https://colab.research.google.com/github/KlausAgerskov/Python_geocode_internships/blob/master/klaus_danish_geocode_final.ipynb) by Klaus Agerskov
