@@ -790,6 +790,12 @@ These are meant to be run sequentially. Each generates an output which is used i
 
 {{% notebook "python_remote_sensing/supplement/tessera_unsupervised_classification.ipynb" %}}
 
+## Supervised Classification with OlmoEarth Embeddings
+
+{{< notebook-links "spatialthoughts/courses/blob/master/code/python_remote_sensing/supplement/olmoearth_supervised_classification.ipynb" >}}
+
+{{% notebook "python_remote_sensing/supplement/olmoearth_supervised_classification.ipynb" %}}
+
 ## Calculating Radar Vegetation Index (RVI) with Sentinel-1
 
 {{< notebook-links "spatialthoughts/courses/blob/master/code/python_remote_sensing/supplement/s1_calculating_rvi.ipynb" >}}
@@ -972,6 +978,7 @@ Here are curated learning materials to that cover additional topics and datasets
 * Zhang, X., Zhao, T., Xu, H., Liu, W., Wang, J., Chen, X., and Liu, L. (2024). GLC_FCS30D: the first global 30 m land-cover dynamics monitoring product with a fine classification system for the period from 1985 to 2022. Earth Syst. Sci. Data, 16, 1353–1381. [https://doi.org/10.5194/essd-16-1353-2024](https://doi.org/10.5194/essd-16-1353-2024)
 * Brown, C. F., Kazmierski, M. R., Pasquarella, V. J., et al. (2025). AlphaEarth Foundations: An embedding field model for accurate and efficient global mapping from sparse label data. arXiv:2507.22291.
 * Feng, Z., Atzberger, C., Jaffer, S., et al. (2025). TESSERA: Temporal Embeddings of Surface Spectra for Earth Representation and Analysis. arXiv:2506.20380.
+* Team OlmoEarth, Tseng, G., Bastani, F., et al. (2026). OlmoEarth v1.3: Embeddings. arXiv:2610.32294.
 * Earth Genome. Sentinel-2 Cloud Free Temporal Mosaics. [https://earthgenome.org](https://earthgenome.org)
 * Lang, N., Jetz, W., Schindler, K., & Wegner, J. D. (2023). A high-resolution canopy height model of the Earth. Nature Ecology & Evolution, 7, 1778-1789. [https://doi.org/10.1038/s41559-023-02206-6](https://doi.org/10.1038/s41559-023-02206-6)
 * GEM-15: This dataset is produced by Google. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
